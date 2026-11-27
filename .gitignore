@@ -1,0 +1,16 @@
+# Compilación
+bin/
+obj/
+*.user
+.vs/
+.idea/
+TestResults/
+
+# Dependencias de frontend
+node_modules/
+
+# Entorno local de PostgreSQL portable y registros
+.tools/
+
+# Datos de ejecución (correos de desarrollo y archivos subidos)
+src/LocalBusinessDirectory.Web/App_Data/

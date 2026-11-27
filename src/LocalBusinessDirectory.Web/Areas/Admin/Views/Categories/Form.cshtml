@@ -1,0 +1,60 @@
+@model LocalBusinessDirectory.Application.Catalog.CategoryInput
+@{
+    ViewData["Robots"] = "noindex";
+    var id = ViewData["Id"] as int?;
+    var parents = ViewData["Parents"] as IReadOnlyList<LocalBusinessDirectory.Application.Catalog.CategoryDto> ?? [];
+    string[] icons = ["store", "utensils", "heart", "sparkles", "home", "car", "academic", "computer", "globe", "briefcase", "shopping", "paw", "bolt", "music", "wrench", "star", "photo", "megaphone"];
+}
+<div class="container-page max-w-2xl py-8">
+    <h1 class="mb-4 text-3xl font-black">@ViewData["Title"]</h1>
+    <partial name="_AdminNav" />
+    <form method="post" action="@(id is null ? "/admin/categorias/nueva" : $"/admin/categorias/{id}/editar")" class="card space-y-4 p-6" novalidate>
+        <partial name="_ValidationSummary" />
+        <div>
+            <label asp-for="ParentId" class="label">Categoría padre</label>
+            <select asp-for="ParentId" class="input">
+                <option value="">(Ninguna: categoría principal)</option>
+                @foreach (var p in parents)
+                {
+                    <option value="@p.Id" selected="@(Model.ParentId == p.Id)">@p.Name</option>
+                }
+            </select>
+            <span asp-validation-for="ParentId" class="input-error"></span>
+        </div>
+        <div>
+            <label asp-for="Name" class="label"></label>
+            <input asp-for="Name" class="input" />
+            <span asp-validation-for="Name" class="input-error"></span>
+        </div>
+        <div>
+            <label asp-for="Slug" class="label"></label>
+            <input asp-for="Slug" class="input" placeholder="Se genera desde el nombre" />
+            <span asp-validation-for="Slug" class="input-error"></span>
+        </div>
+        <div>
+            <label asp-for="Description" class="label"></label>
+            <textarea asp-for="Description" class="input" rows="3"></textarea>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-3">
+            <div>
+                <label asp-for="Icon" class="label"></label>
+                <select asp-for="Icon" class="input">
+                    @foreach (var icon in icons)
+                    {
+                        <option value="@icon" selected="@(Model.Icon == icon)">@icon</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label asp-for="SortOrder" class="label"></label>
+                <input asp-for="SortOrder" class="input" type="number" />
+            </div>
+            <label class="flex items-center gap-2 pt-7 text-sm"><input asp-for="IsActive" class="h-4 w-4" /> Activa</label>
+        </div>
+        <span asp-validation-for="IsActive" class="input-error"></span>
+        <div class="flex justify-end gap-2">
+            <a href="/admin/categorias" class="btn-ghost">Cancelar</a>
+            <button type="submit" class="btn-primary">Guardar</button>
+        </div>
+    </form>
+</div>

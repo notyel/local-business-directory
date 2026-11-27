@@ -1,0 +1,50 @@
+@model IReadOnlyList<LocalBusinessDirectory.Application.Monetization.PlanDto>
+@{
+    ViewData["Title"] = "Planes para negocios";
+    ViewData["Description"] = "Planes de suscripción y posicionamiento destacado para negocios del directorio.";
+    ViewData["Canonical"] = "/planes";
+    var offers = ViewData["Offers"] as IReadOnlyList<LocalBusinessDirectory.Application.Monetization.FeaturedOfferDto> ?? [];
+}
+<section class="container-page py-12">
+    <h1 class="text-3xl font-black">Planes para tu negocio</h1>
+    <p class="mt-2 max-w-2xl text-slate-600">Registrar tu negocio es gratis. Con un plan pago amplías tu ficha, obtienes estadísticas detalladas y ganas visibilidad en las búsquedas.</p>
+    <div class="mt-8 grid gap-6 md:grid-cols-3">
+        @foreach (var plan in Model)
+        {
+            <div class="card flex flex-col p-6 @(plan.Code == "profesional" ? "ring-2 ring-brand-600" : "")">
+                <h2 class="text-xl font-bold">@plan.Name</h2>
+                <p class="mt-1 text-sm text-slate-600">@plan.Description</p>
+                <p class="mt-4 text-3xl font-black">
+                    @(plan.MonthlyPriceCop == 0 ? "Gratis" : Format.Cop(plan.MonthlyPriceCop))
+                    @if (plan.MonthlyPriceCop > 0)
+                    {
+                        <span class="text-sm font-medium text-slate-500">/mes</span>
+                    }
+                </p>
+                <ul class="mt-4 space-y-2 text-sm">
+                    <li>✓ Hasta @plan.MaxGalleryPhotos fotos en la galería</li>
+                    <li>✓ Hasta @plan.MaxServices servicios o productos</li>
+                    <li>@(plan.IncludesAnalytics ? "✓ Estadísticas diarias y por tipo de contacto" : "• Estadísticas básicas de 30 días")</li>
+                    <li>@(plan.SearchBoost > 0 ? $"✓ Impulso x{plan.SearchBoost} en resultados" : "• Posicionamiento estándar")</li>
+                </ul>
+                <a href="/mis-negocios" class="btn-primary mt-auto pt-2.5">Elegir plan</a>
+            </div>
+        }
+    </div>
+    @if (offers.Count > 0)
+    {
+        <h2 class="mt-14 text-2xl font-bold">Destaca tu negocio</h2>
+        <p class="mt-1 text-slate-600">Aparece en el bloque de destacados de las búsquedas de tu municipio, departamento o de todo el país.</p>
+        <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            @foreach (var offer in offers)
+            {
+                <div class="card p-5">
+                    <p class="badge-brand">@Format.Scope(offer.Scope)</p>
+                    <h3 class="mt-2 font-semibold">@offer.Name</h3>
+                    <p class="mt-2 text-2xl font-black">@Format.Cop(offer.PriceCop)</p>
+                    <p class="text-sm text-slate-500">@offer.DurationDays días</p>
+                </div>
+            }
+        </div>
+    }
+</section>

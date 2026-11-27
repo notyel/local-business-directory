@@ -1,0 +1,49 @@
+@model IReadOnlyList<LocalBusinessDirectory.Application.Monetization.AdCampaignRow>
+@using LocalBusinessDirectory.Domain.Monetization
+@{
+    ViewData["Robots"] = "noindex";
+}
+<div class="container-page py-8">
+    <div class="mb-4 flex items-center justify-between">
+        <h1 class="text-3xl font-black">Publicidad</h1>
+        <a href="/admin/anuncios/nuevo" class="btn-primary"><partial name="_Icon" model='"plus"' />Nueva campaña</a>
+    </div>
+    <partial name="_AdminNav" />
+    <div class="card overflow-x-auto">
+        <table class="table">
+            <thead><tr><th>Campaña</th><th>Espacio</th><th>Vigencia</th><th>Desempeño</th><th>Estado</th><th></th></tr></thead>
+            <tbody class="divide-y divide-slate-100">
+                @foreach (var a in Model)
+                {
+                    <tr>
+                        <td><a href="/admin/anuncios/@a.Id" class="font-medium link">@a.Title</a><p class="text-xs text-slate-500">@a.AdvertiserName@(a.OrderNumber is null ? "" : $" · {a.OrderNumber} ({Format.Order(a.OrderStatus!.Value)})")</p></td>
+                        <td>@Format.Slot(a.Slot)</td>
+                        <td class="whitespace-nowrap text-xs">@Format.Date(a.StartsAt) – @Format.Date(a.EndsAt.AddSeconds(-1))</td>
+                        <td class="whitespace-nowrap text-xs">@Format.Number(a.Impressions) impresiones · @Format.Number(a.Clicks) clics · CTR @((a.ClickThroughRate * 100).ToString("0.00"))%</td>
+                        <td><span class="@(a.Status switch { AdStatus.Active => "badge-green", AdStatus.Paused => "badge-amber", AdStatus.Draft => "badge-slate", _ => "badge-red" })">@a.Status</span></td>
+                        <td>
+                            <form method="post" action="/admin/anuncios/@a.Id/estado" class="flex gap-1">
+                                @if (a.Status != AdStatus.Active && a.Status != AdStatus.Ended)
+                                {
+                                    <button name="status" value="Active" class="btn-secondary btn-sm">Activar</button>
+                                }
+                                @if (a.Status == AdStatus.Active)
+                                {
+                                    <button name="status" value="Paused" class="btn-ghost btn-sm">Pausar</button>
+                                }
+                                @if (a.Status != AdStatus.Ended)
+                                {
+                                    <button name="status" value="Ended" class="btn-ghost btn-sm text-red-600">Finalizar</button>
+                                }
+                            </form>
+                        </td>
+                    </tr>
+                }
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="6" class="py-8 text-center text-slate-500">No hay campañas.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

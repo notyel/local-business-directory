@@ -1,0 +1,20 @@
+@model LocalBusinessDirectory.Application.Monetization.AdDto?
+@if (Model is not null)
+{
+    <aside class="card overflow-hidden" aria-label="Publicidad">
+        <a href="/anuncios/@Model.Id/clic" rel="sponsored noopener" target="_blank" class="flex items-center gap-4 p-4 hover:bg-slate-50">
+            @if (Model.ImageUrl is not null)
+            {
+                <img src="@Model.ImageUrl" alt="" loading="lazy" width="96" height="96" class="h-20 w-20 shrink-0 rounded-xl object-cover" />
+            }
+            <div class="min-w-0">
+                <p class="text-[10px] font-semibold tracking-wider text-slate-400 uppercase">Publicidad · @Model.AdvertiserName</p>
+                <p class="font-semibold text-slate-900">@Model.Title</p>
+                @if (!string.IsNullOrEmpty(Model.Body))
+                {
+                    <p class="text-sm text-slate-600">@Model.Body</p>
+                }
+            </div>
+        </a>
+    </aside>
+}

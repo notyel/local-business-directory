@@ -1,0 +1,151 @@
+using LocalBusinessDirectory.Application.Administration;
+using LocalBusinessDirectory.Application.Analytics;
+using LocalBusinessDirectory.Application.Notifications;
+using LocalBusinessDirectory.Application.Seo;
+using LocalBusinessDirectory.Domain.Businesses;
+using LocalBusinessDirectory.Domain.Engagement;
+using LocalBusinessDirectory.Domain.Identity;
+using LocalBusinessDirectory.Domain.Monetization;
+using LocalBusinessDirectory.Domain.Operations;
+using LocalBusinessDirectory.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace LocalBusinessDirectory.Infrastructure.Repositories;
+
+public sealed class EmailRepository(AppDbContext db) : EfRepository<EmailMessage>(db), IEmailRepository
+{
+    public async Task<IReadOnlyList<EmailMessage>> GetDueAsync(DateTime utcNow, int take, CancellationToken cancellationToken = default) =>
+        await Db.EmailMessages.Where(m => m.Status == EmailStatus.Pending && m.NextAttemptAt <= utcNow)
+            .OrderBy(m => m.CreatedAt).Take(take).ToListAsync(cancellationToken);
+}
+
+public sealed class AnalyticsRepository(AppDbContext db) : IAnalyticsRepository
+{
+    private const string ColombiaTz = "America/Bogota";
+
+    public void Add(BusinessEvent businessEvent) => db.BusinessEvents.Add(businessEvent);
+
+    public void AddRange(IEnumerable<BusinessEvent> events) => db.BusinessEvents.AddRange(events);
+
+    public Task<bool> ExistsSinceAsync(Guid businessId, BusinessEventType type, string visitorHash, DateTime sinceUtc, CancellationToken cancellationToken = default) =>
+        db.BusinessEvents.AnyAsync(e => e.BusinessId == businessId && e.Type == type && e.VisitorHash == visitorHash && e.OccurredAt >= sinceUtc, cancellationToken);
+
+    public async Task<IReadOnlyDictionary<BusinessEventType, int>> GetTotalsAsync(Guid businessId, DateTime fromUtc, CancellationToken cancellationToken = default)
+    {
+        var rows = await db.BusinessEvents.AsNoTracking().Where(e => e.BusinessId == businessId && e.OccurredAt >= fromUtc)
+            .GroupBy(e => e.Type).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(cancellationToken);
+        return Enum.GetValues<BusinessEventType>().ToDictionary(t => t, t => rows.FirstOrDefault(r => r.Key == t)?.Count ?? 0);
+    }
+
+    public Task<IReadOnlyList<DailyCount>> GetDailyAsync(Guid? businessId, IReadOnlyCollection<BusinessEventType> types, DateTime fromUtc, CancellationToken cancellationToken = default)
+    {
+        var typeValues = types.Select(t => (int)t).ToArray();
+        return Daily(businessId is { } id
+            ? db.Database.SqlQuery<DayRow>($"""
+                SELECT (occurred_at AT TIME ZONE {ColombiaTz})::date AS "Day", count(*)::int AS "Count"
+                FROM business_events WHERE business_id = {id} AND type = ANY({typeValues}) AND occurred_at >= {fromUtc}
+                GROUP BY 1
+                """)
+            : db.Database.SqlQuery<DayRow>($"""
+                SELECT (occurred_at AT TIME ZONE {ColombiaTz})::date AS "Day", count(*)::int AS "Count"
+                FROM business_events WHERE type = ANY({typeValues}) AND occurred_at >= {fromUtc}
+                GROUP BY 1
+                """), cancellationToken);
+    }
+
+    public Task<IReadOnlyList<DailyCount>> GetDailyNewBusinessesAsync(DateTime fromUtc, CancellationToken cancellationToken = default) =>
+        Daily(db.Database.SqlQuery<DayRow>($"""
+            SELECT (created_at AT TIME ZONE {ColombiaTz})::date AS "Day", count(*)::int AS "Count"
+            FROM businesses WHERE created_at >= {fromUtc} AND NOT is_deleted GROUP BY 1
+            """), cancellationToken);
+
+    public Task<IReadOnlyList<DailyCount>> GetDailyNewUsersAsync(DateTime fromUtc, CancellationToken cancellationToken = default) =>
+        Daily(db.Database.SqlQuery<DayRow>($"""
+            SELECT (created_at AT TIME ZONE {ColombiaTz})::date AS "Day", count(*)::int AS "Count"
+            FROM users WHERE created_at >= {fromUtc} GROUP BY 1
+            """), cancellationToken);
+
+    public Task<IReadOnlyList<DailyCount>> GetDailyNewReviewsAsync(DateTime fromUtc, CancellationToken cancellationToken = default) =>
+        Daily(db.Database.SqlQuery<DayRow>($"""
+            SELECT (created_at AT TIME ZONE {ColombiaTz})::date AS "Day", count(*)::int AS "Count"
+            FROM reviews WHERE created_at >= {fromUtc} GROUP BY 1
+            """), cancellationToken);
+
+    public async Task<IReadOnlyList<TopBusinessRow>> GetTopViewedAsync(DateTime fromUtc, int take, CancellationToken cancellationToken = default) =>
+        await db.BusinessEvents.AsNoTracking()
+            .Where(e => e.Type == BusinessEventType.View && e.OccurredAt >= fromUtc)
+            .GroupBy(e => e.BusinessId)
+            .Select(g => new { BusinessId = g.Key, Views = g.Count() })
+            .OrderByDescending(g => g.Views).Take(take)
+            .Join(db.Businesses, g => g.BusinessId, b => b.Id, (g, b) => new TopBusinessRow(b.Id, b.Name, b.Slug, g.Views))
+            .ToListAsync(cancellationToken);
+
+    public Task<int> DeleteOlderThanAsync(DateTime utc, CancellationToken cancellationToken = default) =>
+        db.BusinessEvents.Where(e => e.OccurredAt < utc).ExecuteDeleteAsync(cancellationToken);
+
+    private static async Task<IReadOnlyList<DailyCount>> Daily(IQueryable<DayRow> query, CancellationToken cancellationToken) =>
+        (await query.ToListAsync(cancellationToken)).Select(r => new DailyCount(r.Day, r.Count)).ToList();
+
+    public sealed class DayRow
+    {
+        public DateOnly Day { get; set; }
+        public int Count { get; set; }
+    }
+}
+
+public sealed class SeoRepository(AppDbContext db) : ISeoRepository
+{
+    public Task<int> CountPublishedAsync(CancellationToken cancellationToken = default) =>
+        db.Businesses.CountAsync(b => b.Status == BusinessStatus.Published, cancellationToken);
+
+    public async Task<IReadOnlyList<(string Slug, DateTime UpdatedAt)>> GetBusinessPageAsync(int page, int pageSize, CancellationToken cancellationToken = default) =>
+        (await db.Businesses.AsNoTracking().Where(b => b.Status == BusinessStatus.Published).OrderBy(b => b.Id)
+            .Skip((page - 1) * pageSize).Take(pageSize).Select(b => new { b.Slug, b.UpdatedAt }).ToListAsync(cancellationToken))
+        .Select(b => (b.Slug, b.UpdatedAt)).ToList();
+
+    public async Task<IReadOnlyList<LocationWithBusinesses>> GetLocationsAsync(CancellationToken cancellationToken = default)
+    {
+        var municipalities = await db.Businesses.AsNoTracking().Where(b => b.Status == BusinessStatus.Published)
+            .GroupBy(b => new { DepartmentSlug = b.Municipality.Department.Slug, MunicipalitySlug = b.Municipality.Slug })
+            .Select(g => new { g.Key.DepartmentSlug, g.Key.MunicipalitySlug, LastModified = g.Max(b => b.UpdatedAt) })
+            .ToListAsync(cancellationToken);
+        var departments = municipalities.GroupBy(m => m.DepartmentSlug)
+            .Select(g => new LocationWithBusinesses(g.Key, null, g.Max(x => x.LastModified)));
+        return departments.Concat(municipalities.Select(m => new LocationWithBusinesses(m.DepartmentSlug, m.MunicipalitySlug, m.LastModified)))
+            .OrderBy(l => l.DepartmentSlug).ThenBy(l => l.MunicipalitySlug).ToList();
+    }
+
+    public async Task<IReadOnlyList<(string Slug, DateTime LastModified)>> GetCategoriesAsync(CancellationToken cancellationToken = default) =>
+        (await db.Businesses.AsNoTracking().Where(b => b.Status == BusinessStatus.Published && b.PrimaryCategory.IsActive)
+            .GroupBy(b => b.PrimaryCategory.Slug).Select(g => new { Slug = g.Key, LastModified = g.Max(b => b.UpdatedAt) })
+            .ToListAsync(cancellationToken))
+        .Select(c => (c.Slug, c.LastModified)).ToList();
+
+    public async Task<IReadOnlyList<CategoryLocationWithBusinesses>> GetCategoryLocationsAsync(CancellationToken cancellationToken = default) =>
+        await db.Businesses.AsNoTracking().Where(b => b.Status == BusinessStatus.Published && b.PrimaryCategory.IsActive)
+            .GroupBy(b => new { DepartmentSlug = b.Municipality.Department.Slug, MunicipalitySlug = b.Municipality.Slug, CategorySlug = b.PrimaryCategory.Slug })
+            .Select(g => new CategoryLocationWithBusinesses(g.Key.DepartmentSlug, g.Key.MunicipalitySlug, g.Key.CategorySlug, g.Max(b => b.UpdatedAt)))
+            .ToListAsync(cancellationToken);
+}
+
+public sealed class DashboardRepository(AppDbContext db) : IDashboardRepository
+{
+    public async Task<DashboardDto> GetAsync(DateTime utcNow, CancellationToken cancellationToken = default)
+    {
+        var byStatus = await db.Businesses.AsNoTracking().GroupBy(b => b.Status).Select(g => new { g.Key, Count = g.Count() }).ToListAsync(cancellationToken);
+        var from30 = utcNow.AddDays(-30);
+        return new DashboardDto(
+            await db.Users.CountAsync(u => u.Status != UserStatus.Deleted, cancellationToken),
+            await db.Users.CountAsync(u => u.CreatedAt >= utcNow.AddDays(-7), cancellationToken),
+            Enum.GetValues<BusinessStatus>().ToDictionary(s => s, s => byStatus.FirstOrDefault(x => x.Key == s)?.Count ?? 0),
+            await db.Businesses.CountAsync(b => b.IsVerified, cancellationToken),
+            await db.Reviews.CountAsync(cancellationToken),
+            await db.Reports.CountAsync(r => r.Status == ReportStatus.Open, cancellationToken),
+            await db.OwnershipClaims.CountAsync(c => c.Status == ClaimStatus.Pending, cancellationToken),
+            await db.BillingOrders.CountAsync(o => o.Status == OrderStatus.Pending, cancellationToken),
+            await db.BillingOrders.Where(o => o.Status == OrderStatus.Paid && o.PaidAt >= from30).SumAsync(o => (long?)o.AmountCop, cancellationToken) ?? 0,
+            await db.BusinessSubscriptions.CountAsync(s => s.Status == EntitlementStatus.Active && s.StartsAt <= utcNow && s.EndsAt > utcNow, cancellationToken),
+            await db.FeaturedListings.CountAsync(f => f.Status == EntitlementStatus.Active && f.StartsAt <= utcNow && f.EndsAt > utcNow, cancellationToken),
+            await db.AdCampaigns.CountAsync(a => a.Status == AdStatus.Active && a.StartsAt <= utcNow && a.EndsAt > utcNow, cancellationToken));
+    }
+}

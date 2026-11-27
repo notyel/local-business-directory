@@ -1,0 +1,27 @@
+@model PagerModel
+@if (Model.TotalPages > 1)
+{
+    var start = Math.Max(1, Model.Page - 2);
+    var end = Math.Min(Model.TotalPages, Model.Page + 2);
+    <nav class="mt-8 flex flex-wrap items-center justify-center gap-1" aria-label="Paginación">
+        @if (Model.Page > 1)
+        {
+            <a href="@Model.UrlFor(Model.Page - 1)" class="btn-secondary btn-sm" rel="prev">Anterior</a>
+        }
+        @for (var i = start; i <= end; i++)
+        {
+            if (i == Model.Page)
+            {
+                <span class="btn-primary btn-sm" aria-current="page">@i</span>
+            }
+            else
+            {
+                <a href="@Model.UrlFor(i)" class="btn-ghost btn-sm">@i</a>
+            }
+        }
+        @if (Model.Page < Model.TotalPages)
+        {
+            <a href="@Model.UrlFor(Model.Page + 1)" class="btn-secondary btn-sm" rel="next">Siguiente</a>
+        }
+    </nav>
+}

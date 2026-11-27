@@ -1,0 +1,33 @@
+@model LocalBusinessDirectory.Application.Identity.ProfileDto
+<div class="container-page max-w-3xl py-10">
+    <h1 class="mb-4 text-3xl font-black">Mi cuenta</h1>
+    <partial name="_ProfileNav" />
+    <div class="card p-6">
+        <dl class="grid gap-4 sm:grid-cols-2">
+            <div>
+                <dt class="text-sm text-slate-500">Correo</dt>
+                <dd class="font-medium">@Model.Email
+                    @if (Model.EmailVerified)
+                    {
+                        <span class="badge-green ml-1">Verificado</span>
+                    }
+                    else
+                    {
+                        <span class="badge-amber ml-1">Sin verificar</span>
+                    }
+                </dd>
+            </div>
+            <div>
+                <dt class="text-sm text-slate-500">Miembro desde</dt>
+                <dd class="font-medium">@Format.Date(Model.CreatedAt)</dd>
+            </div>
+        </dl>
+        <form method="post" action="/perfil" class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-end">
+            <div class="flex-1">
+                <label for="displayName" class="label">Nombre visible</label>
+                <input id="displayName" name="displayName" value="@Model.DisplayName" class="input" minlength="2" maxlength="80" required />
+            </div>
+            <button type="submit" class="btn-primary">Guardar</button>
+        </form>
+    </div>
+</div>

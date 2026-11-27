@@ -1,0 +1,67 @@
+@model PagedResult<LocalBusinessDirectory.Application.Monetization.OrderRow>
+@using LocalBusinessDirectory.Domain.Monetization
+@{
+    ViewData["Robots"] = "noindex";
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+<div class="container-page py-8">
+    <h1 class="mb-4 text-3xl font-black">Órdenes de cobro</h1>
+    <partial name="_AdminNav" />
+    <form method="get" class="mb-4 flex flex-wrap gap-2">
+        <input name="q" value="@Context.Request.Query["q"]" placeholder="Número, concepto o referencia" class="input max-w-xs" />
+        <select name="estado" class="input w-auto">
+            <option value="">Todos los estados</option>
+            @foreach (var s in Enum.GetValues<OrderStatus>())
+            {
+                <option value="@s" selected="@(Context.Request.Query["estado"] == s.ToString())">@Format.Order(s)</option>
+            }
+        </select>
+        <select name="tipo" class="input w-auto">
+            <option value="">Todos los tipos</option>
+            @foreach (var k in Enum.GetValues<OrderKind>())
+            {
+                <option value="@k" selected="@(Context.Request.Query["tipo"] == k.ToString())">@Format.OrderKindName(k)</option>
+            }
+        </select>
+        <button class="btn-secondary">Filtrar</button>
+    </form>
+    <div class="card overflow-x-auto">
+        <table class="table">
+            <thead><tr><th>Orden</th><th>Concepto</th><th>Valor</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <tbody class="divide-y divide-slate-100">
+                @foreach (var o in Model.Items)
+                {
+                    <tr>
+                        <td class="whitespace-nowrap"><span class="font-mono font-semibold">@o.Number</span><p class="text-xs text-slate-500">@Format.DateTime(o.CreatedAt)</p></td>
+                        <td>@o.Description<p class="text-xs text-slate-500">@Format.OrderKindName(o.Kind) · @o.UserEmail</p></td>
+                        <td class="whitespace-nowrap">@Format.Cop(o.AmountCop)</td>
+                        <td><span class="@(o.Status switch { OrderStatus.Paid => "badge-green", OrderStatus.Pending => "badge-amber", _ => "badge-slate" })">@Format.Order(o.Status)</span>
+                            @if (o.Status == OrderStatus.Paid) { <p class="mt-1 text-xs text-slate-500">@Format.Payment(o.PaymentMethod) · @o.PaymentReference</p> }</td>
+                        <td>
+                            @if (o.Status == OrderStatus.Pending)
+                            {
+                                <form method="post" action="/admin/facturacion/ordenes/@o.Id/confirmar" class="flex flex-wrap gap-1">
+                                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                    <select name="PaymentMethod" class="input w-auto py-1 text-xs" aria-label="Método de pago">
+                                        @foreach (var m in Enum.GetValues<PaymentMethod>())
+                                        {
+                                            <option value="@m">@Format.Payment(m)</option>
+                                        }
+                                    </select>
+                                    <input name="PaymentReference" required maxlength="100" placeholder="Referencia" class="input w-32 py-1 text-xs" />
+                                    <button class="btn-primary btn-sm">Confirmar pago</button>
+                                </form>
+                                <form method="post" action="/admin/facturacion/ordenes/@o.Id/anular" class="mt-1" data-confirm="¿Anular la orden @o.Number?">
+                                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                    <input type="hidden" name="reason" value="Anulada por administración." />
+                                    <button class="text-xs text-red-600 hover:underline">Anular</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_Pager" model='new PagerModel(Model.Page, Model.TotalPages, p => QueryHelpers.Replace(Context.Request, "pagina", p.ToString()))' />
+</div>

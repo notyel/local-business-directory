@@ -1,0 +1,42 @@
+@model LocalBusinessDirectory.Application.Identity.RegisterInput
+@{
+    var returnUrl = ViewData["ReturnUrl"] as string;
+}
+<div class="container-page flex justify-center py-12">
+    <div class="card w-full max-w-md p-8">
+        <h1 class="text-2xl font-black">Crea tu cuenta</h1>
+        <p class="mt-1 text-sm text-slate-600">Guarda favoritos, escribe reseñas y registra tu negocio gratis.</p>
+        <form method="post" action="/cuenta/registro@(returnUrl is null ? "" : "?returnUrl=" + Uri.EscapeDataString(returnUrl))" class="mt-6 space-y-4" novalidate>
+            <partial name="_ValidationSummary" />
+            <div>
+                <label asp-for="DisplayName" class="label"></label>
+                <input asp-for="DisplayName" class="input" autocomplete="name" />
+                <span asp-validation-for="DisplayName" class="input-error"></span>
+            </div>
+            <div>
+                <label asp-for="Email" class="label"></label>
+                <input asp-for="Email" class="input" autocomplete="email" type="email" />
+                <span asp-validation-for="Email" class="input-error"></span>
+            </div>
+            <div>
+                <label asp-for="Password" class="label"></label>
+                <input asp-for="Password" class="input" autocomplete="new-password" minlength="10" maxlength="128" />
+                <p class="mt-1 text-xs text-slate-500">Mínimo 10 caracteres. Usa una frase fácil de recordar y difícil de adivinar.</p>
+                <span asp-validation-for="Password" class="input-error"></span>
+            </div>
+            <div>
+                <label asp-for="ConfirmPassword" class="label"></label>
+                <input asp-for="ConfirmPassword" class="input" autocomplete="new-password" />
+                <span asp-validation-for="ConfirmPassword" class="input-error"></span>
+            </div>
+            <label class="flex items-start gap-2 text-sm">
+                <input asp-for="AcceptTerms" class="mt-0.5 h-4 w-4 rounded border-slate-300" />
+                <span>Acepto los <a href="/terminos" class="link" target="_blank">términos de uso</a> y la <a href="/privacidad" class="link" target="_blank">política de tratamiento de datos</a>.</span>
+            </label>
+            <span asp-validation-for="AcceptTerms" class="input-error"></span>
+            <button type="submit" class="btn-primary w-full">Crear cuenta</button>
+        </form>
+        <partial name="_ExternalButtons" />
+        <p class="mt-6 text-center text-sm text-slate-600">¿Ya tienes cuenta? <a href="/cuenta/ingresar@(returnUrl is null ? "" : "?returnUrl=" + Uri.EscapeDataString(returnUrl))" class="link">Ingresa</a></p>
+    </div>
+</div>

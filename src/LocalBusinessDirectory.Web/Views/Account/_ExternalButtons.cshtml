@@ -1,0 +1,17 @@
+@{
+    var providers = ViewData["Providers"] as IReadOnlyList<string> ?? [];
+    var returnUrl = ViewData["ReturnUrl"] as string;
+}
+@if (providers.Count > 0)
+{
+    <div class="my-6 flex items-center gap-3 text-xs text-slate-400"><span class="h-px flex-1 bg-slate-200"></span>o continúa con<span class="h-px flex-1 bg-slate-200"></span></div>
+    <div class="grid gap-2">
+        @foreach (var provider in providers)
+        {
+            <form method="post" action="/cuenta/externo/@provider">
+                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                <button type="submit" class="btn-secondary w-full">Continuar con @provider</button>
+            </form>
+        }
+    </div>
+}

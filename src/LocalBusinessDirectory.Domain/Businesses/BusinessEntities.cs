@@ -1,0 +1,147 @@
+using LocalBusinessDirectory.Domain.Catalog;
+using LocalBusinessDirectory.Domain.Common;
+using LocalBusinessDirectory.Domain.Geography;
+using LocalBusinessDirectory.Domain.Identity;
+using NetTopologySuite.Geometries;
+
+namespace LocalBusinessDirectory.Domain.Businesses;
+
+public enum BusinessStatus
+{
+    Published = 1,
+    UnderReview = 2,
+    Unpublished = 3,
+    Suspended = 4
+}
+
+public class Business : Entity, IAuditable, ISoftDeletable
+{
+    public const int MaxSecondaryCategories = 3;
+
+    public Guid? OwnerId { get; set; }
+    public User? Owner { get; set; }
+
+    public string Name { get; set; } = string.Empty;
+    public string NormalizedName { get; set; } = string.Empty;
+    public string Slug { get; set; } = string.Empty;
+    public string ShortDescription { get; set; } = string.Empty;
+    public string? Description { get; set; }
+
+    /// <summary>Texto adicional indexado (servicios y categorías), mantenido por los servicios.</summary>
+    public string SearchKeywords { get; set; } = string.Empty;
+
+    public int PrimaryCategoryId { get; set; }
+    public Category PrimaryCategory { get; set; } = null!;
+    public ICollection<BusinessCategory> SecondaryCategories { get; set; } = new List<BusinessCategory>();
+
+    public string MunicipalityCode { get; set; } = string.Empty;
+    public Municipality Municipality { get; set; } = null!;
+    public string Address { get; set; } = string.Empty;
+    public string? Neighborhood { get; set; }
+    public Point Location { get; set; } = null!;
+
+    public string? Phone { get; set; }
+    public string? WhatsApp { get; set; }
+    public string? Email { get; set; }
+    public string? Website { get; set; }
+    public string? FacebookUrl { get; set; }
+    public string? InstagramUrl { get; set; }
+    public string? TikTokUrl { get; set; }
+    public string? XUrl { get; set; }
+    public string? YouTubeUrl { get; set; }
+
+    public string? LogoKey { get; set; }
+    public string? CoverKey { get; set; }
+
+    public BusinessStatus Status { get; set; } = BusinessStatus.Published;
+    public string? StatusReason { get; set; }
+    public bool IsVerified { get; set; }
+    public DateTime? VerifiedAt { get; set; }
+
+    public decimal RatingAverage { get; set; }
+    public int ReviewCount { get; set; }
+    public int FavoriteCount { get; set; }
+
+    public DateTime? PublishedAt { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
+    public bool IsDeleted { get; set; }
+    public DateTime? DeletedAt { get; set; }
+
+    public ICollection<BusinessHour> Hours { get; set; } = new List<BusinessHour>();
+    public ICollection<BusinessHourException> HourExceptions { get; set; } = new List<BusinessHourException>();
+    public ICollection<BusinessOffering> Services { get; set; } = new List<BusinessOffering>();
+    public ICollection<BusinessImage> Images { get; set; } = new List<BusinessImage>();
+
+    public double Latitude => Location.Y;
+    public double Longitude => Location.X;
+
+    public bool IsOwnedBy(Guid userId) => OwnerId == userId;
+
+    public void Publish(DateTime utcNow)
+    {
+        Status = BusinessStatus.Published;
+        StatusReason = null;
+        PublishedAt ??= utcNow;
+    }
+}
+
+public class BusinessCategory
+{
+    public Guid BusinessId { get; set; }
+    public int CategoryId { get; set; }
+    public Category Category { get; set; } = null!;
+}
+
+public class BusinessSlugHistory
+{
+    public string OldSlug { get; set; } = string.Empty;
+    public Guid BusinessId { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+public class BusinessHour : Entity
+{
+    public Guid BusinessId { get; set; }
+    public DayOfWeek Day { get; set; }
+    public TimeOnly OpensAt { get; set; }
+    public TimeOnly ClosesAt { get; set; }
+}
+
+public class BusinessHourException : Entity
+{
+    public Guid BusinessId { get; set; }
+    public DateOnly Date { get; set; }
+    public bool IsClosed { get; set; }
+    public TimeOnly? OpensAt { get; set; }
+    public TimeOnly? ClosesAt { get; set; }
+    public string? Note { get; set; }
+}
+
+public class BusinessOffering : Entity
+{
+    public Guid BusinessId { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public long? PriceFrom { get; set; }
+    public int SortOrder { get; set; }
+}
+
+public enum ImageKind
+{
+    Logo = 1,
+    Cover = 2,
+    Gallery = 3
+}
+
+public class BusinessImage : Entity
+{
+    public Guid BusinessId { get; set; }
+    public ImageKind Kind { get; set; }
+    public string StorageKey { get; set; } = string.Empty;
+    public string ContentType { get; set; } = string.Empty;
+    public long SizeBytes { get; set; }
+    public string? Caption { get; set; }
+    public int SortOrder { get; set; }
+    public DateTime CreatedAt { get; set; }
+}

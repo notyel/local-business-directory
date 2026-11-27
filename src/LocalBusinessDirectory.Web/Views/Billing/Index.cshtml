@@ -1,0 +1,39 @@
+@model IReadOnlyList<LocalBusinessDirectory.Application.Monetization.OrderRow>
+@using LocalBusinessDirectory.Domain.Monetization
+<div class="container-page max-w-5xl py-10">
+    <h1 class="mb-4 text-3xl font-black">Mi cuenta</h1>
+    <partial name="_ProfileNav" />
+    <div class="card overflow-x-auto">
+        <table class="table">
+            <thead><tr><th>Orden</th><th>Concepto</th><th>Valor</th><th>Estado</th><th>Fecha</th><th></th></tr></thead>
+            <tbody class="divide-y divide-slate-100">
+                @foreach (var o in Model)
+                {
+                    <tr>
+                        <td class="font-mono font-semibold">@o.Number</td>
+                        <td>@o.Description<span class="block text-xs text-slate-500">@Format.OrderKindName(o.Kind)</span></td>
+                        <td class="whitespace-nowrap">@Format.Cop(o.AmountCop)</td>
+                        <td><span class="@(o.Status switch { OrderStatus.Paid => "badge-green", OrderStatus.Pending => "badge-amber", _ => "badge-slate" })">@Format.Order(o.Status)</span></td>
+                        <td class="whitespace-nowrap">@Format.Date(o.CreatedAt)</td>
+                        <td>
+                            @if (o.Status == OrderStatus.Pending)
+                            {
+                                <form method="post" action="/mis-pagos/@o.Id/anular" data-confirm="¿Anular la orden @o.Number?">
+                                    <button type="submit" class="btn-ghost btn-sm text-red-600">Anular</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="6" class="py-8 text-center text-slate-500">No tienes órdenes.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <section class="card mt-6 p-6 text-sm">
+        <h2 class="font-bold">Instrucciones de pago</h2>
+        <p class="mt-2 text-slate-700">@ViewData["PaymentInstructions"]</p>
+    </section>
+</div>

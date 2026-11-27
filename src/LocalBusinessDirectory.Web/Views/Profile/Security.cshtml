@@ -1,0 +1,96 @@
+@model SecurityViewModel
+<div class="container-page max-w-3xl py-10">
+    <h1 class="mb-4 text-3xl font-black">Mi cuenta</h1>
+    <partial name="_ProfileNav" />
+
+    <section class="card p-6" aria-labelledby="pwd">
+        <h2 id="pwd" class="text-lg font-bold">@(Model.Profile.HasPassword ? "Cambiar contraseña" : "Crear una contraseña")</h2>
+        @if (!Model.Profile.HasPassword)
+        {
+            <p class="mt-1 text-sm text-slate-600">Ingresas con un proveedor externo. Crea una contraseña para poder ingresar también con tu correo.</p>
+        }
+        <form method="post" action="/perfil/seguridad/contrasena" class="mt-4 grid gap-4 sm:grid-cols-2" novalidate>
+            <div class="sm:col-span-2"><partial name="_ValidationSummary" /></div>
+            @if (Model.Profile.HasPassword)
+            {
+                <div class="sm:col-span-2">
+                    <label asp-for="ChangePassword.CurrentPassword" class="label"></label>
+                    <input asp-for="ChangePassword.CurrentPassword" class="input" autocomplete="current-password" />
+                    <span asp-validation-for="ChangePassword.CurrentPassword" class="input-error"></span>
+                </div>
+            }
+            <div>
+                <label asp-for="ChangePassword.NewPassword" class="label"></label>
+                <input asp-for="ChangePassword.NewPassword" class="input" autocomplete="new-password" />
+                <span asp-validation-for="ChangePassword.NewPassword" class="input-error"></span>
+            </div>
+            <div>
+                <label asp-for="ChangePassword.ConfirmPassword" class="label"></label>
+                <input asp-for="ChangePassword.ConfirmPassword" class="input" autocomplete="new-password" />
+                <span asp-validation-for="ChangePassword.ConfirmPassword" class="input-error"></span>
+            </div>
+            <div class="sm:col-span-2"><button type="submit" class="btn-primary">Guardar contraseña</button></div>
+        </form>
+    </section>
+
+    <section class="card mt-6 p-6" aria-labelledby="providers">
+        <h2 id="providers" class="text-lg font-bold">Cuentas vinculadas</h2>
+        <ul class="mt-4 space-y-2">
+            @foreach (var provider in Model.Profile.LinkedProviders)
+            {
+                <li class="flex items-center justify-between rounded-xl border border-slate-200 p-3">
+                    <span class="font-medium">@provider</span>
+                    <form method="post" action="/perfil/seguridad/proveedores/@provider/desvincular">
+                        <button type="submit" class="btn-ghost btn-sm text-red-600">Desvincular</button>
+                    </form>
+                </li>
+            }
+            @foreach (var provider in Model.AvailableProviders)
+            {
+                <li class="flex items-center justify-between rounded-xl border border-dashed border-slate-300 p-3">
+                    <span class="text-slate-600">@provider</span>
+                    <form method="post" action="/cuenta/externo/vincular/@provider">
+                        <button type="submit" class="btn-secondary btn-sm">Vincular</button>
+                    </form>
+                </li>
+            }
+            @if (Model.Profile.LinkedProviders.Count == 0 && Model.AvailableProviders.Count == 0)
+            {
+                <li class="text-sm text-slate-500">No hay proveedores externos habilitados.</li>
+            }
+        </ul>
+    </section>
+
+    <section class="card mt-6 p-6" aria-labelledby="sessions">
+        <div class="flex items-center justify-between">
+            <h2 id="sessions" class="text-lg font-bold">Sesiones activas</h2>
+            @if (Model.Sessions.Count > 1)
+            {
+                <form method="post" action="/perfil/seguridad/sesiones/cerrar-otras">
+                    <button type="submit" class="btn-secondary btn-sm">Cerrar las demás</button>
+                </form>
+            }
+        </div>
+        <ul class="mt-4 divide-y divide-slate-100">
+            @foreach (var session in Model.Sessions)
+            {
+                <li class="flex flex-wrap items-center justify-between gap-2 py-3">
+                    <div class="min-w-0 text-sm">
+                        <p class="truncate font-medium">@(string.IsNullOrEmpty(session.UserAgent) ? "Navegador desconocido" : session.UserAgent)</p>
+                        <p class="text-slate-500">@session.AuthMethod · IP @(session.IpAddress ?? "—") · último uso @Format.DateTime(session.LastSeenAt)</p>
+                    </div>
+                    @if (session.IsCurrent)
+                    {
+                        <span class="badge-green">Esta sesión</span>
+                    }
+                    else
+                    {
+                        <form method="post" action="/perfil/seguridad/sesiones/@session.Id/cerrar">
+                            <button type="submit" class="btn-ghost btn-sm text-red-600">Cerrar</button>
+                        </form>
+                    }
+                </li>
+            }
+        </ul>
+    </section>
+</div>

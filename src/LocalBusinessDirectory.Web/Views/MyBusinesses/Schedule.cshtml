@@ -1,0 +1,83 @@
+@model ScheduleViewModel
+@{
+    var s = Model.Schedule;
+    var index = 0;
+}
+<div class="container-page max-w-5xl py-10">
+    <partial name="_ManageNav" model="(s.BusinessId, s.BusinessName, s.Slug)" />
+
+    <section class="card p-6">
+        <h2 class="text-lg font-bold">Horario semanal</h2>
+        <p class="mt-1 text-sm text-slate-600">Hasta 3 intervalos por día. Si cierras después de medianoche, indica la hora de cierre del día siguiente (ej. 18:00 a 02:00). Deja un día vacío si no abres.</p>
+        <form method="post" action="/mis-negocios/@s.BusinessId/horarios" class="mt-4 space-y-3" data-schedule-form>
+            @foreach (var day in OpeningHours.WeekOrder)
+            {
+                var intervals = s.Weekly.Where(w => w.Day == day).ToList();
+                <fieldset class="grid gap-2 rounded-xl border border-slate-200 p-3 sm:grid-cols-[8rem_1fr]" data-day="@((int)day)">
+                    <legend class="sr-only">@OpeningHours.DayName(day)</legend>
+                    <p class="pt-2 font-semibold">@OpeningHours.DayName(day)</p>
+                    <div class="space-y-2" data-intervals>
+                        @for (var slot = 0; slot < OpeningHours.MaxIntervalsPerDay; slot++)
+                        {
+                            var interval = slot < intervals.Count ? intervals[slot] : (HourInterval?)null;
+                            <div class="flex flex-wrap items-center gap-2 @(slot > 0 && interval is null ? "hidden" : "")" data-interval>
+                                <input type="hidden" name="intervals[@index].Day" value="@((int)day)" />
+                                <label class="sr-only" for="open-@index">Abre</label>
+                                <input id="open-@index" type="time" name="intervals[@index].OpensAt" value="@interval?.OpensAt.ToString("HH:mm")" class="input w-36" />
+                                <span class="text-slate-400">a</span>
+                                <label class="sr-only" for="close-@index">Cierra</label>
+                                <input id="close-@index" type="time" name="intervals[@index].ClosesAt" value="@interval?.ClosesAt.ToString("HH:mm")" class="input w-36" />
+                                <button type="button" class="btn-ghost btn-sm" data-clear-interval title="Quitar intervalo"><partial name="_Icon" model='"x"' /></button>
+                            </div>
+                            index++;
+                        }
+                        <button type="button" class="text-sm link" data-add-interval>+ Agregar intervalo</button>
+                    </div>
+                </fieldset>
+            }
+            <div class="flex flex-wrap justify-end gap-2">
+                <button type="button" class="btn-secondary" data-copy-monday>Copiar lunes a días hábiles</button>
+                <button type="submit" class="btn-primary">Guardar horario</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="card mt-6 p-6">
+        <h2 class="text-lg font-bold">Horarios especiales y festivos</h2>
+        <p class="mt-1 text-sm text-slate-600">Las excepciones reemplazan el horario semanal en esa fecha.</p>
+        @if (s.Exceptions.Count > 0)
+        {
+            <ul class="mt-4 divide-y divide-slate-100">
+                @foreach (var e in s.Exceptions)
+                {
+                    <li class="flex items-center justify-between py-2 text-sm">
+                        <span><strong>@Format.Date(e.Date)</strong> — @(e.IsClosed ? "Cerrado" : Format.Interval(e.OpensAt!.Value, e.ClosesAt!.Value))@(e.Note is null ? "" : $" · {e.Note}")</span>
+                        <form method="post" action="/mis-negocios/@s.BusinessId/horarios/excepciones/@e.Id/eliminar">
+                            <button type="submit" class="btn-ghost btn-sm text-red-600">Eliminar</button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        }
+        <form method="post" action="/mis-negocios/@s.BusinessId/horarios/excepciones" class="mt-4 grid gap-3 sm:grid-cols-6 sm:items-end">
+            <div class="sm:col-span-2">
+                <label asp-for="NewException.Date" class="label"></label>
+                <input asp-for="NewException.Date" type="date" class="input" required />
+            </div>
+            <label class="flex items-center gap-2 text-sm sm:col-span-1 sm:pb-3"><input asp-for="NewException.IsClosed" class="h-4 w-4" data-exception-closed /> Cerrado</label>
+            <div>
+                <label asp-for="NewException.OpensAt" class="label"></label>
+                <input asp-for="NewException.OpensAt" type="time" class="input" data-exception-time />
+            </div>
+            <div>
+                <label asp-for="NewException.ClosesAt" class="label"></label>
+                <input asp-for="NewException.ClosesAt" type="time" class="input" data-exception-time />
+            </div>
+            <div>
+                <label asp-for="NewException.Note" class="label"></label>
+                <input asp-for="NewException.Note" class="input" placeholder="Festivo" />
+            </div>
+            <div class="sm:col-span-6"><button type="submit" class="btn-secondary">Agregar excepción</button></div>
+        </form>
+    </section>
+</div>

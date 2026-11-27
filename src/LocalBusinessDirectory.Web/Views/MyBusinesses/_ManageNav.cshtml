@@ -1,0 +1,25 @@
+@model (Guid Id, string Name, string Slug)
+@{
+    var current = Context.Request.Path.Value ?? string.Empty;
+    var basePath = $"/mis-negocios/{Model.Id}";
+    var links = new[]
+    {
+        (basePath, "Resumen", "store"),
+        ($"{basePath}/editar", "Información", "pencil"),
+        ($"{basePath}/horarios", "Horarios", "clock"),
+        ($"{basePath}/servicios", "Servicios", "list"),
+        ($"{basePath}/galeria", "Fotos", "photo"),
+        ($"{basePath}/estadisticas", "Estadísticas", "chart"),
+        ($"{basePath}/plan", "Plan y destacados", "credit-card")
+    };
+}
+<div class="mb-6">
+    <p class="text-sm text-slate-500"><a href="/mis-negocios" class="hover:underline">Mis negocios</a> / <a href="/negocios/@Model.Slug" class="hover:underline">ver ficha pública</a></p>
+    <h1 class="mt-1 text-2xl font-black">@Model.Name</h1>
+    <nav class="mt-4 flex flex-wrap gap-1 border-b border-slate-200 pb-3 text-sm" aria-label="Gestión del negocio">
+        @foreach (var (url, label, icon) in links)
+        {
+            <a href="@url" class="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 @(current == url ? "bg-brand-700 text-white" : "text-slate-600 hover:bg-slate-100")"><partial name="_Icon" model="icon" />@label</a>
+        }
+    </nav>
+</div>

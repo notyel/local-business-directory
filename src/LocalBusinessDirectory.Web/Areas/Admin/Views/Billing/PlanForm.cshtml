@@ -1,0 +1,28 @@
+@model LocalBusinessDirectory.Application.Monetization.PlanInput
+@{
+    ViewData["Robots"] = "noindex";
+    var id = ViewData["Id"] as int?;
+}
+<div class="container-page max-w-2xl py-8">
+    <h1 class="mb-4 text-3xl font-black">@ViewData["Title"]</h1>
+    <partial name="_AdminNav" />
+    <form method="post" action="@(id is null ? "/admin/facturacion/planes/nuevo" : $"/admin/facturacion/planes/{id}")" class="card grid gap-4 p-6 sm:grid-cols-2" novalidate>
+        <div class="sm:col-span-2"><partial name="_ValidationSummary" /></div>
+        <div><label asp-for="Code" class="label"></label><input asp-for="Code" class="input" /><span asp-validation-for="Code" class="input-error"></span></div>
+        <div><label asp-for="Name" class="label"></label><input asp-for="Name" class="input" /><span asp-validation-for="Name" class="input-error"></span></div>
+        <div class="sm:col-span-2"><label asp-for="Description" class="label"></label><input asp-for="Description" class="input" /></div>
+        <div><label asp-for="MonthlyPriceCop" class="label"></label><input asp-for="MonthlyPriceCop" class="input" type="number" min="0" step="100" /></div>
+        <div><label asp-for="SearchBoost" class="label"></label><input asp-for="SearchBoost" class="input" type="number" min="0" max="10" /></div>
+        <div><label asp-for="MaxGalleryPhotos" class="label"></label><input asp-for="MaxGalleryPhotos" class="input" type="number" min="0" /></div>
+        <div><label asp-for="MaxServices" class="label"></label><input asp-for="MaxServices" class="input" type="number" min="0" /></div>
+        <div><label asp-for="SortOrder" class="label"></label><input asp-for="SortOrder" class="input" type="number" min="0" /></div>
+        <div class="flex flex-col justify-end gap-2 text-sm">
+            <label class="flex items-center gap-2"><input asp-for="IncludesAnalytics" class="h-4 w-4" /> Incluye estadísticas avanzadas</label>
+            <label class="flex items-center gap-2"><input asp-for="IsActive" class="h-4 w-4" /> Activo</label>
+        </div>
+        <div class="flex justify-end gap-2 sm:col-span-2">
+            <a href="/admin/facturacion/planes" class="btn-ghost">Cancelar</a>
+            <button type="submit" class="btn-primary">Guardar</button>
+        </div>
+    </form>
+</div>

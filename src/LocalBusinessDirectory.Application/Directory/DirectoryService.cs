@@ -1,0 +1,198 @@
+using LocalBusinessDirectory.Application.Catalog;
+using LocalBusinessDirectory.Application.Common;
+using LocalBusinessDirectory.Application.Geography;
+using LocalBusinessDirectory.Domain.Businesses;
+using LocalBusinessDirectory.Domain.Geography;
+
+namespace LocalBusinessDirectory.Application.Directory;
+
+public interface IDirectoryService
+{
+    Task<SearchResultDto> SearchAsync(SearchCriteria criteria, CancellationToken cancellationToken = default);
+    Task<HomeDto> GetHomeAsync(CancellationToken cancellationToken = default);
+    Task<DetailLookup> GetDetailAsync(string slug, Guid? viewerId, bool viewerIsAdmin, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<BusinessCardDto>> GetCardsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default);
+}
+
+public sealed class DirectoryService(
+    IDirectoryRepository repository,
+    ICategoryService categories,
+    IGeographyService geography,
+    IFileStorage storage,
+    IClock clock) : IDirectoryService
+{
+    public static readonly int[] AllowedRadiiKm = [1, 2, 5, 10, 25, 50];
+    public const int DefaultRadiusKm = 5;
+    public const int MaxQueryLength = 100;
+    public const int FeaturedSlots = 3;
+
+    public async Task<SearchResultDto> SearchAsync(SearchCriteria criteria, CancellationToken cancellationToken = default)
+    {
+        var (page, pageSize) = Paging.Normalize(criteria.Page, criteria.PageSize);
+        criteria.Page = page;
+        criteria.PageSize = pageSize;
+
+        var text = criteria.Query?.Trim();
+        if (text?.Length > MaxQueryLength)
+        {
+            text = text[..MaxQueryLength];
+        }
+
+        criteria.Query = string.IsNullOrWhiteSpace(text) ? null : text;
+
+        CategoryDto? category = null;
+        IReadOnlyList<int>? categoryIds = null;
+        if (!string.IsNullOrWhiteSpace(criteria.Category))
+        {
+            category = await categories.GetActiveBySlugAsync(criteria.Category, cancellationToken);
+            categoryIds = category is null ? [-1] : await categories.GetSelfAndDescendantIdsAsync(category.Id, cancellationToken);
+        }
+
+        var municipality = await geography.GetMunicipalityAsync(criteria.Municipality, cancellationToken);
+        var department = municipality is not null
+            ? await geography.GetDepartmentAsync(municipality.DepartmentCode, cancellationToken)
+            : await geography.GetDepartmentAsync(criteria.Department, cancellationToken);
+        criteria.Municipality = municipality?.Code;
+        criteria.Department = department?.Code;
+
+        double? lat = null, lng = null, radiusKm = null;
+        var geoIgnored = false;
+        if (criteria.Lat is { } la && criteria.Lng is { } lo)
+        {
+            if (GeoPoint.IsInColombia(la, lo))
+            {
+                lat = la;
+                lng = lo;
+                radiusKm = NormalizeRadius(criteria.RadiusKm);
+                criteria.RadiusKm = radiusKm;
+            }
+            else
+            {
+                geoIgnored = true;
+                criteria.Lat = criteria.Lng = criteria.RadiusKm = null;
+            }
+        }
+
+        var sort = criteria.Sort;
+        if (!Enum.IsDefined(sort) || (sort == SearchSort.Distance && lat is null))
+        {
+            sort = SearchSort.Relevance;
+        }
+
+        criteria.Sort = sort;
+        criteria.MinRating = criteria.MinRating is >= 1 and <= 5 ? criteria.MinRating : null;
+
+        var localNow = clock.ColombiaNow();
+        var baseQuery = new SearchQuery(
+            criteria.Query, categoryIds, department?.Code, municipality?.Code, criteria.OpenNow, criteria.VerifiedOnly, criteria.MinRating,
+            sort, lat, lng, radiusKm * 1000, [], page, pageSize, clock.UtcNow,
+            DateOnly.FromDateTime(localNow), TimeOnly.FromDateTime(localNow), localNow.DayOfWeek);
+
+        // Destacados: ámbito según el municipio filtrado o el más cercano al centro geográfico.
+        var scopeMunicipality = municipality;
+        if (scopeMunicipality is null && lat is not null && department is null)
+        {
+            scopeMunicipality = await geography.FindNearestMunicipalityAsync(lat.Value, lng!.Value, cancellationToken);
+        }
+
+        var scope = new FeaturedScopeFilter(scopeMunicipality?.Code, scopeMunicipality?.DepartmentCode ?? department?.Code);
+        var featuredData = page == 1
+            ? await repository.GetFeaturedAsync(baseQuery, scope, FeaturedSlots, cancellationToken)
+            : [];
+
+        var results = await repository.SearchAsync(baseQuery with { ExcludeIds = featuredData.Select(f => f.Id).ToList() }, cancellationToken);
+        var allIds = results.Items.Select(i => i.Id).Concat(featuredData.Select(f => f.Id)).ToList();
+        var schedules = await repository.GetSchedulesAsync(allIds, baseQuery.LocalDate.AddDays(-1), cancellationToken);
+
+        var items = results.Items.Select(i => ToCard(i, schedules, localNow, false)).ToList();
+        var featured = featuredData.Select(i => ToCard(i, schedules, localNow, true)).ToList();
+        return new SearchResultDto(new PagedResult<BusinessCardDto>(items, results.Page, results.PageSize, results.TotalCount), featured, category, department, municipality, radiusKm, geoIgnored, criteria);
+    }
+
+    public async Task<HomeDto> GetHomeAsync(CancellationToken cancellationToken = default)
+    {
+        var localNow = clock.ColombiaNow();
+        var query = new SearchQuery(null, null, null, null, false, false, null, SearchSort.Rating, null, null, null, [], 1, 8, clock.UtcNow,
+            DateOnly.FromDateTime(localNow), TimeOnly.FromDateTime(localNow), localNow.DayOfWeek);
+        var featured = await repository.GetFeaturedAsync(query, new FeaturedScopeFilter(null, null), 6, cancellationToken);
+        var topRated = await repository.SearchAsync(query with { MinRating = 4 }, cancellationToken);
+        var newest = await repository.SearchAsync(query with { Sort = SearchSort.Newest }, cancellationToken);
+        var ids = featured.Select(f => f.Id).Concat(topRated.Items.Select(i => i.Id)).Concat(newest.Items.Select(i => i.Id)).Distinct().ToList();
+        var schedules = await repository.GetSchedulesAsync(ids, query.LocalDate.AddDays(-1), cancellationToken);
+
+        return new HomeDto(
+            await categories.GetActiveTreeAsync(cancellationToken),
+            await categories.GetPublishedCountsAsync(cancellationToken),
+            featured.Select(i => ToCard(i, schedules, localNow, true)).ToList(),
+            topRated.Items.Select(i => ToCard(i, schedules, localNow, false)).ToList(),
+            newest.Items.Select(i => ToCard(i, schedules, localNow, false)).ToList(),
+            await repository.CountPublishedAsync(cancellationToken));
+    }
+
+    public async Task<DetailLookup> GetDetailAsync(string slug, Guid? viewerId, bool viewerIsAdmin, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(slug) || slug.Length > 120)
+        {
+            return new DetailLookup(null, null);
+        }
+
+        var data = await repository.GetDetailAsync(slug, cancellationToken);
+        if (data is null)
+        {
+            var redirect = await repository.FindRedirectSlugAsync(slug, cancellationToken);
+            return new DetailLookup(null, redirect);
+        }
+
+        var isOwner = viewerId is not null && data.OwnerId == viewerId;
+        var visible = data.Status == BusinessStatus.Published;
+        if (!visible && !isOwner && !viewerIsAdmin)
+        {
+            return new DetailLookup(null, null);
+        }
+
+        var localNow = clock.ColombiaNow();
+        var today = DateOnly.FromDateTime(localNow);
+        return new DetailLookup(new BusinessDetailDto(
+            data,
+            StoragePaths.Url(storage, data.LogoKey),
+            StoragePaths.Url(storage, data.CoverKey),
+            data.Gallery.Select(g => (storage.GetPublicUrl(g.Key), g.Caption)).ToList(),
+            OpeningHours.GetState(data.Hours, data.Exceptions, localNow),
+            data.Exceptions.Where(e => e.Date >= today && e.Date <= today.AddDays(30)).OrderBy(e => e.Date).ToList(),
+            isOwner,
+            isOwner || viewerIsAdmin,
+            visible), null);
+    }
+
+    public async Task<IReadOnlyList<BusinessCardDto>> GetCardsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        var localNow = clock.ColombiaNow();
+        var cards = await repository.GetCardsAsync(ids, cancellationToken);
+        var schedules = await repository.GetSchedulesAsync(ids, DateOnly.FromDateTime(localNow).AddDays(-1), cancellationToken);
+        var order = ids.Select((id, index) => (id, index)).ToDictionary(x => x.id, x => x.index);
+        return cards.OrderBy(c => order.GetValueOrDefault(c.Id)).Select(c => ToCard(c, schedules, localNow, false)).ToList();
+    }
+
+    public static double NormalizeRadius(double? requested)
+    {
+        if (requested is not { } r || r <= 0)
+        {
+            return DefaultRadiusKm;
+        }
+
+        return AllowedRadiiKm.OrderBy(a => Math.Abs(a - r)).First();
+    }
+
+    private BusinessCardDto ToCard(BusinessCardData d, IReadOnlyDictionary<Guid, ScheduleData> schedules, DateTime localNow, bool featured)
+    {
+        var state = schedules.TryGetValue(d.Id, out var s) ? OpeningHours.GetState(s.Weekly, s.Exceptions, localNow) : OpenState.Unknown;
+        return new BusinessCardDto(d.Id, d.Slug, d.Name, d.ShortDescription, d.CategoryName, d.MunicipalityName, d.DepartmentName, d.Address,
+            d.Latitude, d.Longitude, d.RatingAverage, d.ReviewCount, d.IsVerified,
+            StoragePaths.Url(storage, d.LogoKey), StoragePaths.Url(storage, d.CoverKey), d.DistanceMeters, state, featured);
+    }
+}

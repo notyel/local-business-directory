@@ -1,0 +1,30 @@
+@model LocalBusinessDirectory.Application.Monetization.FeaturedOfferInput
+@using LocalBusinessDirectory.Domain.Monetization
+@{
+    ViewData["Robots"] = "noindex";
+    var id = ViewData["Id"] as int?;
+}
+<div class="container-page max-w-2xl py-8">
+    <h1 class="mb-4 text-3xl font-black">@ViewData["Title"]</h1>
+    <partial name="_AdminNav" />
+    <form method="post" action="@(id is null ? "/admin/facturacion/ofertas/nueva" : $"/admin/facturacion/ofertas/{id}")" class="card grid gap-4 p-6 sm:grid-cols-2" novalidate>
+        <div class="sm:col-span-2"><partial name="_ValidationSummary" /></div>
+        <div class="sm:col-span-2"><label asp-for="Name" class="label"></label><input asp-for="Name" class="input" /><span asp-validation-for="Name" class="input-error"></span></div>
+        <div>
+            <label asp-for="Scope" class="label"></label>
+            <select asp-for="Scope" class="input">
+                @foreach (var s in Enum.GetValues<FeaturedScope>())
+                {
+                    <option value="@s" selected="@(Model.Scope == s)">@Format.Scope(s)</option>
+                }
+            </select>
+        </div>
+        <div><label asp-for="DurationDays" class="label"></label><input asp-for="DurationDays" class="input" type="number" min="1" max="365" /></div>
+        <div><label asp-for="PriceCop" class="label"></label><input asp-for="PriceCop" class="input" type="number" min="0" step="100" /></div>
+        <label class="flex items-center gap-2 pt-7 text-sm"><input asp-for="IsActive" class="h-4 w-4" /> Activa</label>
+        <div class="flex justify-end gap-2 sm:col-span-2">
+            <a href="/admin/facturacion/planes" class="btn-ghost">Cancelar</a>
+            <button type="submit" class="btn-primary">Guardar</button>
+        </div>
+    </form>
+</div>

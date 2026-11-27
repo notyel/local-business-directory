@@ -1,0 +1,49 @@
+@model IReadOnlyList<LocalBusinessDirectory.Application.Monetization.PlanDto>
+@{
+    ViewData["Robots"] = "noindex";
+    var offers = ViewData["Offers"] as IReadOnlyList<LocalBusinessDirectory.Application.Monetization.FeaturedOfferDto> ?? [];
+}
+<div class="container-page py-8">
+    <h1 class="mb-4 text-3xl font-black">Planes y ofertas</h1>
+    <partial name="_AdminNav" />
+    <section class="card overflow-x-auto">
+        <div class="flex items-center justify-between p-4"><h2 class="font-bold">Planes de suscripción</h2><a href="/admin/facturacion/planes/nuevo" class="btn-secondary btn-sm">Nuevo plan</a></div>
+        <table class="table">
+            <thead><tr><th>Plan</th><th>Precio/mes</th><th>Fotos</th><th>Servicios</th><th>Estadísticas</th><th>Impulso</th><th>Estado</th><th></th></tr></thead>
+            <tbody class="divide-y divide-slate-100">
+                @foreach (var p in Model)
+                {
+                    <tr>
+                        <td><strong>@p.Name</strong> <span class="text-xs text-slate-500">@p.Code</span> @if (p.IsDefault) { <span class="badge-brand">Predeterminado</span> }</td>
+                        <td>@Format.Cop(p.MonthlyPriceCop)</td>
+                        <td>@p.MaxGalleryPhotos</td>
+                        <td>@p.MaxServices</td>
+                        <td>@(p.IncludesAnalytics ? "Sí" : "No")</td>
+                        <td>@p.SearchBoost</td>
+                        <td>@(p.IsActive ? "Activo" : "Inactivo")</td>
+                        <td><a href="/admin/facturacion/planes/@p.Id" class="link">Editar</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+    <section class="card mt-6 overflow-x-auto">
+        <div class="flex items-center justify-between p-4"><h2 class="font-bold">Ofertas de destacado</h2><a href="/admin/facturacion/ofertas/nueva" class="btn-secondary btn-sm">Nueva oferta</a></div>
+        <table class="table">
+            <thead><tr><th>Oferta</th><th>Ámbito</th><th>Duración</th><th>Precio</th><th>Estado</th><th></th></tr></thead>
+            <tbody class="divide-y divide-slate-100">
+                @foreach (var o in offers)
+                {
+                    <tr>
+                        <td>@o.Name</td>
+                        <td>@Format.Scope(o.Scope)</td>
+                        <td>@o.DurationDays días</td>
+                        <td>@Format.Cop(o.PriceCop)</td>
+                        <td>@(o.IsActive ? "Activa" : "Inactiva")</td>
+                        <td><a href="/admin/facturacion/ofertas/@o.Id" class="link">Editar</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+</div>

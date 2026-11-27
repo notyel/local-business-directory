@@ -1,0 +1,75 @@
+@model LocalBusinessDirectory.Application.Monetization.AdCampaignInput
+@using LocalBusinessDirectory.Domain.Monetization
+@{
+    ViewData["Robots"] = "noindex";
+    var id = ViewData["Id"] as Guid?;
+    var departments = ViewData["Departments"] as IReadOnlyList<LocalBusinessDirectory.Application.Geography.DepartmentDto> ?? [];
+    var categories = ViewData["Categories"] as IReadOnlyList<LocalBusinessDirectory.Application.Catalog.CategoryDto> ?? [];
+    var campaign = ViewData["Campaign"] as LocalBusinessDirectory.Application.Monetization.AdCampaignRow;
+}
+<div class="container-page max-w-3xl py-8">
+    <h1 class="mb-4 text-3xl font-black">@ViewData["Title"]</h1>
+    <partial name="_AdminNav" />
+    <form method="post" action="@(id is null ? "/admin/anuncios/nuevo" : $"/admin/anuncios/{id}")" class="card grid gap-4 p-6 sm:grid-cols-2" novalidate>
+        <div class="sm:col-span-2"><partial name="_ValidationSummary" /></div>
+        <div><label asp-for="AdvertiserName" class="label"></label><input asp-for="AdvertiserName" class="input" /><span asp-validation-for="AdvertiserName" class="input-error"></span></div>
+        <div><label asp-for="AdvertiserBusinessSlug" class="label"></label><input asp-for="AdvertiserBusinessSlug" class="input" /><span asp-validation-for="AdvertiserBusinessSlug" class="input-error"></span></div>
+        <div class="sm:col-span-2"><label asp-for="Title" class="label"></label><input asp-for="Title" class="input" /><span asp-validation-for="Title" class="input-error"></span></div>
+        <div class="sm:col-span-2"><label asp-for="Body" class="label"></label><input asp-for="Body" class="input" /></div>
+        <div class="sm:col-span-2"><label asp-for="TargetUrl" class="label"></label><input asp-for="TargetUrl" class="input" type="url" placeholder="https://" /><span asp-validation-for="TargetUrl" class="input-error"></span></div>
+        <div>
+            <label asp-for="Slot" class="label"></label>
+            <select asp-for="Slot" class="input">
+                @foreach (var s in Enum.GetValues<AdSlot>())
+                {
+                    <option value="@s" selected="@(Model.Slot == s)">@Format.Slot(s)</option>
+                }
+            </select>
+        </div>
+        <div><label asp-for="PriceCop" class="label"></label><input asp-for="PriceCop" class="input" type="number" min="0" step="100" /></div>
+        <div>
+            <label asp-for="DepartmentCode" class="label"></label>
+            <select asp-for="DepartmentCode" class="input">
+                <option value="">Todo el país</option>
+                @foreach (var d in departments)
+                {
+                    <option value="@d.Code" selected="@(Model.DepartmentCode == d.Code)">@d.Name</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label asp-for="CategoryId" class="label"></label>
+            <select asp-for="CategoryId" class="input">
+                <option value="">Todas las categorías</option>
+                @foreach (var c in categories)
+                {
+                    <option value="@c.Id" selected="@(Model.CategoryId == c.Id)">@c.Name</option>
+                    @foreach (var child in c.Children)
+                    {
+                        <option value="@child.Id" selected="@(Model.CategoryId == child.Id)">— @child.Name</option>
+                    }
+                }
+            </select>
+        </div>
+        <div><label asp-for="StartsOn" class="label"></label><input asp-for="StartsOn" class="input" type="date" /></div>
+        <div><label asp-for="EndsOn" class="label"></label><input asp-for="EndsOn" class="input" type="date" /><span asp-validation-for="EndsOn" class="input-error"></span></div>
+        <div class="flex justify-end gap-2 sm:col-span-2">
+            <a href="/admin/anuncios" class="btn-ghost">Volver</a>
+            <button type="submit" class="btn-primary">Guardar</button>
+        </div>
+    </form>
+    @if (id is not null)
+    {
+        <section class="card mt-6 p-6">
+            <h2 class="font-bold">Imagen de la campaña</h2>
+            @if (campaign?.ImageUrl is not null)
+            {
+                <img src="@campaign.ImageUrl" alt="Imagen actual" class="mt-3 h-32 rounded-xl object-cover" />
+            }
+            <form method="post" action="/admin/anuncios/@id/imagen" enctype="multipart/form-data" class="mt-3 flex flex-wrap items-center gap-2">
+                <input type="file" name="file" accept="image/jpeg,image/png,image/webp" required class="text-sm" aria-label="Imagen" />
+                <button class="btn-secondary btn-sm">Subir imagen</button>
+            </form>
+        </section>
+    }
+</div>

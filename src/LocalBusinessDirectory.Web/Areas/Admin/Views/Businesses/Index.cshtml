@@ -1,0 +1,65 @@
+@model PagedResult<LocalBusinessDirectory.Application.Moderation.AdminBusinessRow>
+@{
+    ViewData["Robots"] = "noindex";
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+<div class="container-page py-8">
+    <h1 class="mb-4 text-3xl font-black">Negocios</h1>
+    <partial name="_AdminNav" />
+    <form method="get" class="mb-4 flex flex-wrap gap-2">
+        <input name="q" value="@Context.Request.Query["q"]" placeholder="Nombre, slug o correo del dueño" class="input max-w-xs" />
+        <select name="estado" class="input w-auto">
+            <option value="">Todos los estados</option>
+            @foreach (var s in Enum.GetValues<BusinessStatus>())
+            {
+                <option value="@s" selected="@(Context.Request.Query["estado"] == s.ToString())">@Format.Status(s)</option>
+            }
+        </select>
+        <select name="verificado" class="input w-auto">
+            <option value="">Verificación</option>
+            <option value="true" selected="@(Context.Request.Query["verificado"] == "true")">Verificados</option>
+            <option value="false" selected="@(Context.Request.Query["verificado"] == "false")">No verificados</option>
+        </select>
+        <button class="btn-secondary">Filtrar</button>
+    </form>
+    <div class="card overflow-x-auto">
+        <table class="table">
+            <thead><tr><th>Negocio</th><th>Estado</th><th>Propietario</th><th>Reportes</th><th>Acciones</th></tr></thead>
+            <tbody class="divide-y divide-slate-100">
+                @foreach (var b in Model.Items)
+                {
+                    <tr>
+                        <td><a href="/negocios/@b.Slug" class="font-medium link">@b.Name</a><p class="text-xs text-slate-500">@b.MunicipalityName · @Format.Date(b.CreatedAt)</p>
+                            @if (b.IsVerified) { <span class="badge-brand">Verificado</span> }</td>
+                        <td><span class="@Format.StatusBadge(b.Status)">@Format.Status(b.Status)</span>
+                            @if (b.StatusReason is not null) { <p class="mt-1 max-w-xs text-xs text-slate-500">@b.StatusReason</p> }</td>
+                        <td class="text-xs">@(b.OwnerEmail ?? "Sin propietario")</td>
+                        <td>@if (b.OpenReports > 0) { <a href="/admin/reportes" class="badge-red">@b.OpenReports</a> } else { <span>0</span> }</td>
+                        <td>
+                            <div class="flex flex-col gap-2">
+                                <div class="flex flex-wrap gap-1">
+                                    @if (b.Status is BusinessStatus.UnderReview or BusinessStatus.Suspended or BusinessStatus.Unpublished)
+                                    {
+                                        <form method="post" action="/admin/negocios/@b.Id/aprobar"><input type="hidden" name="returnUrl" value="@returnUrl" /><button class="btn-secondary btn-sm">Publicar</button></form>
+                                    }
+                                    <form method="post" action="/admin/negocios/@b.Id/verificacion"><input type="hidden" name="returnUrl" value="@returnUrl" /><input type="hidden" name="verified" value="@(b.IsVerified ? "false" : "true")" /><button class="btn-ghost btn-sm">@(b.IsVerified ? "Quitar verificado" : "Verificar")</button></form>
+                                    <a href="/mis-negocios/@b.Id" class="btn-ghost btn-sm">Editar</a>
+                                    <form method="post" action="/admin/negocios/@b.Id/eliminar" data-confirm="¿Eliminar @b.Name? Quedará oculto (borrado lógico)."><input type="hidden" name="returnUrl" value="@returnUrl" /><button class="btn-ghost btn-sm text-red-600">Eliminar</button></form>
+                                </div>
+                                @if (b.Status != BusinessStatus.Suspended)
+                                {
+                                    <form method="post" action="/admin/negocios/@b.Id/suspender" class="flex gap-1">
+                                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                        <input name="reason" placeholder="Motivo de suspensión" minlength="5" required class="input py-1 text-xs" />
+                                        <button class="btn-danger btn-sm">Suspender</button>
+                                    </form>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_Pager" model='new PagerModel(Model.Page, Model.TotalPages, p => QueryHelpers.Replace(Context.Request, "pagina", p.ToString()))' />
+</div>

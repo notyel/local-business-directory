@@ -1,0 +1,237 @@
+using System.Net;
+using LocalBusinessDirectory.Application.Administration;
+using LocalBusinessDirectory.Application.Common;
+using LocalBusinessDirectory.Application.Identity;
+using LocalBusinessDirectory.Domain.Identity;
+using LocalBusinessDirectory.IntegrationTests.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace LocalBusinessDirectory.IntegrationTests;
+
+/// <summary>US-005 (autenticación externa) y US-008 (administración base).</summary>
+[Collection(AppCollection.Name)]
+public sealed class ExternalAuthAndAdminTests(TestApp app)
+{
+    private async Task<Result<ExternalSignInResult>> SignInExternalAsync(ExternalIdentity identity)
+    {
+        await using var scope = app.Scope();
+        return await scope.ServiceProvider.GetRequiredService<IExternalAuthService>().SignInAsync(identity, false, RequestContext.Empty);
+    }
+
+    [Fact]
+    public async Task New_external_identity_creates_verified_user_only_when_provider_verifies_email()
+    {
+        var verifiedEmail = Samples.Email("google");
+        var result = await SignInExternalAsync(new ExternalIdentity("Google", Guid.NewGuid().ToString(), verifiedEmail, true, "Gina Google"));
+        Assert.Equal(ExternalSignInStatus.SignedIn, result.Value!.Status);
+        Assert.True(result.Value.IsNewUser);
+        Assert.Equal("Google", await app.WithDbAsync(db => db.UserSessions.Where(s => s.Id == result.Value.User!.SessionId).Select(s => s.AuthMethod).SingleAsync()));
+        Assert.NotNull(await app.WithDbAsync(db => db.Users.Where(u => u.Email == verifiedEmail).Select(u => u.EmailVerifiedAt).SingleAsync()));
+
+        var unverifiedEmail = Samples.Email("facebook");
+        var second = await SignInExternalAsync(new ExternalIdentity("Facebook", Guid.NewGuid().ToString(), unverifiedEmail, false, null));
+        Assert.Equal(ExternalSignInStatus.SignedIn, second.Value!.Status);
+        Assert.Null(await app.WithDbAsync(db => db.Users.Where(u => u.Email == unverifiedEmail).Select(u => u.EmailVerifiedAt).SingleAsync()));
+    }
+
+    [Fact]
+    public async Task Existing_external_login_signs_in_the_same_user()
+    {
+        var key = Guid.NewGuid().ToString();
+        var email = Samples.Email("repeat");
+        var first = await SignInExternalAsync(new ExternalIdentity("Google", key, email, true, "R"));
+        var second = await SignInExternalAsync(new ExternalIdentity("Google", key, "otro@correo.test", true, "R"));
+        Assert.Equal(first.Value!.User!.UserId, second.Value!.User!.UserId);
+        Assert.False(second.Value.IsNewUser);
+    }
+
+    [Fact]
+    public async Task Auto_link_by_email_requires_both_sides_verified()
+    {
+        var verifiedLocal = Samples.Email("link-ok");
+        var localId = await app.CreateUserAsync(verifiedLocal);
+        var linked = await SignInExternalAsync(new ExternalIdentity("Google", Guid.NewGuid().ToString(), verifiedLocal, true, null));
+        Assert.Equal(ExternalSignInStatus.SignedIn, linked.Value!.Status);
+        Assert.Equal(localId, linked.Value.User!.UserId);
+
+        var notVerifiedByProvider = await SignInExternalAsync(new ExternalIdentity("Microsoft", Guid.NewGuid().ToString(), verifiedLocal, false, null));
+        Assert.Equal(ExternalSignInStatus.RequiresLocalLogin, notVerifiedByProvider.Value!.Status);
+
+        var unverifiedLocal = Samples.Email("link-no");
+        await app.CreateUserAsync(unverifiedLocal, verified: false);
+        var blocked = await SignInExternalAsync(new ExternalIdentity("Google", Guid.NewGuid().ToString(), unverifiedLocal, true, null));
+        Assert.Equal(ExternalSignInStatus.RequiresLocalLogin, blocked.Value!.Status);
+        Assert.Equal(0, await app.WithDbAsync(db => db.ExternalLogins.CountAsync(l => l.ProviderEmail == unverifiedLocal)));
+    }
+
+    [Fact]
+    public async Task Blocked_user_cannot_sign_in_with_external_provider()
+    {
+        var email = Samples.Email("ext-blocked");
+        var key = Guid.NewGuid().ToString();
+        var first = await SignInExternalAsync(new ExternalIdentity("Google", key, email, true, null));
+        await app.WithDbAsync(async db =>
+        {
+            var user = await db.Users.SingleAsync(u => u.Id == first.Value!.User!.UserId);
+            user.Status = UserStatus.Blocked;
+            await db.SaveChangesAsync();
+        });
+        var again = await SignInExternalAsync(new ExternalIdentity("Google", key, email, true, null));
+        Assert.Equal(ExternalSignInStatus.Blocked, again.Value!.Status);
+    }
+
+    [Fact]
+    public async Task Cannot_unlink_the_only_access_method_but_can_after_setting_password()
+    {
+        var email = Samples.Email("unlink");
+        var signIn = await SignInExternalAsync(new ExternalIdentity("Google", Guid.NewGuid().ToString(), email, true, null));
+        var userId = signIn.Value!.User!.UserId;
+        await using var scope = app.Scope();
+        var service = scope.ServiceProvider.GetRequiredService<IExternalAuthService>();
+        var denied = await service.UnlinkAsync(userId, "Google");
+        Assert.False(denied.Succeeded);
+        Assert.Contains("único método de acceso", denied.FirstError);
+
+        var profile = scope.ServiceProvider.GetRequiredService<IProfileService>();
+        var set = await profile.ChangePasswordAsync(userId, Guid.Empty, new ChangePasswordInput { NewPassword = "Clave-Nueva-Externa-1", ConfirmPassword = "Clave-Nueva-Externa-1" });
+        Assert.True(set.Succeeded, set.FirstError);
+        Assert.True((await service.UnlinkAsync(userId, "Google")).Succeeded);
+    }
+
+    [Fact]
+    public async Task Login_page_hides_external_buttons_when_no_provider_is_configured()
+    {
+        var html = await app.CreateBrowser().GetStringAsync("/cuenta/ingresar");
+        Assert.DoesNotContain("Continuar con Google", html);
+    }
+
+    [Fact]
+    public async Task Admin_area_requires_admin_role()
+    {
+        var anonymous = await app.CreateBrowser().GetAsync("/admin");
+        Assert.Equal(HttpStatusCode.Redirect, anonymous.StatusCode);
+        Assert.Contains("/cuenta/ingresar", anonymous.Headers.Location!.ToString());
+
+        var email = Samples.Email("noadmin");
+        await app.CreateUserAsync(email);
+        var user = app.CreateBrowser();
+        await Html.LoginAsync(user, email);
+        Assert.Equal(HttpStatusCode.Forbidden, (await user.GetAsync("/admin")).StatusCode);
+
+        await app.EnsureAdminAsync();
+        var admin = app.CreateBrowser();
+        await Html.LoginAsync(admin, TestApp.AdminEmail);
+        var dashboard = await admin.GetAsync("/admin");
+        Assert.Equal(HttpStatusCode.OK, dashboard.StatusCode);
+        Assert.Contains("Administración", await dashboard.Content.ReadAsStringAsync());
+        foreach (var page in new[] { "/admin/usuarios", "/admin/negocios", "/admin/resenas", "/admin/reportes", "/admin/reclamaciones", "/admin/categorias", "/admin/categorias/nueva", "/admin/facturacion", "/admin/facturacion/planes", "/admin/facturacion/planes/nuevo", "/admin/facturacion/ofertas/nueva", "/admin/anuncios", "/admin/anuncios/nuevo", "/admin/auditoria" })
+        {
+            var response = await admin.GetAsync(page);
+            Assert.True(response.StatusCode == HttpStatusCode.OK, $"{page} devolvió {(int)response.StatusCode}");
+        }
+    }
+
+    [Fact]
+    public async Task Blocking_user_revokes_sessions_and_is_audited()
+    {
+        var adminId = await app.EnsureAdminAsync();
+        var email = Samples.Email("toblock");
+        var userId = await app.CreateUserAsync(email);
+        var userBrowser = app.CreateBrowser();
+        await Html.LoginAsync(userBrowser, email);
+
+        var admin = app.CreateBrowser();
+        await Html.LoginAsync(admin, TestApp.AdminEmail);
+        var response = await Html.PostFormAsync(admin, "/admin/usuarios", $"/admin/usuarios/{userId}/bloquear", new Dictionary<string, string>());
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+
+        Assert.Equal(HttpStatusCode.Redirect, (await userBrowser.GetAsync("/perfil")).StatusCode);
+        Assert.True(await app.WithDbAsync(db => db.AuditLogs.AnyAsync(a => a.Action == "user.block" && a.EntityId == userId.ToString() && a.UserId == adminId)));
+
+        var auditPage = await admin.GetStringAsync("/admin/auditoria?accion=user.block");
+        Assert.Contains("user.block", auditPage);
+    }
+
+    [Fact]
+    public async Task Last_admin_cannot_remove_own_role_or_block_self()
+    {
+        var adminId = await app.EnsureAdminAsync();
+        await using var scope = app.Scope();
+        var service = scope.ServiceProvider.GetRequiredService<IAdminUserService>();
+        var actor = new Actor(adminId, true);
+        Assert.False((await service.SetAdminAsync(actor, adminId, false)).Succeeded);
+        Assert.False((await service.BlockAsync(actor, adminId)).Succeeded);
+    }
+
+    [Fact]
+    public async Task Granting_admin_requires_verified_email_and_updates_claims()
+    {
+        var adminId = await app.EnsureAdminAsync();
+        var email = Samples.Email("newadmin");
+        var userId = await app.CreateUserAsync(email);
+        var browser = app.CreateBrowser();
+        await Html.LoginAsync(browser, email);
+        Assert.Equal(HttpStatusCode.Forbidden, (await browser.GetAsync("/admin")).StatusCode);
+
+        await using (var scope = app.Scope())
+        {
+            var service = scope.ServiceProvider.GetRequiredService<IAdminUserService>();
+            Assert.True((await service.SetAdminAsync(new Actor(adminId, true), userId, true)).Succeeded);
+        }
+
+        Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync("/admin")).StatusCode);
+    }
+}
+
+public sealed class RateLimitedApp() : TestApp(new Dictionary<string, string?> { ["Security:AuthRequestsPerMinute"] = "3" });
+
+public sealed class RateLimitTests(RateLimitedApp app) : IClassFixture<RateLimitedApp>
+{
+    [Fact]
+    public async Task Auth_endpoints_return_429_after_limit_per_minute()
+    {
+        var client = app.CreateBrowser();
+        var statuses = new List<HttpStatusCode>();
+        for (var i = 0; i < 5; i++)
+        {
+            var response = await Html.PostFormAsync(client, "/cuenta/ingresar", "/cuenta/ingresar", new Dictionary<string, string>
+            {
+                ["Email"] = "nadie@pruebas.test",
+                ["Password"] = "Contraseña-123456"
+            });
+            statuses.Add(response.StatusCode);
+        }
+
+        Assert.Contains(HttpStatusCode.TooManyRequests, statuses);
+        Assert.Equal(HttpStatusCode.OK, statuses[0]);
+    }
+}
+
+public sealed class ExternalProvidersApp() : TestApp(new Dictionary<string, string?>
+{
+    ["Authentication:Google:ClientId"] = "client-id-de-prueba",
+    ["Authentication:Google:ClientSecret"] = "secreto-de-prueba"
+});
+
+public sealed class ExternalProviderTests(ExternalProvidersApp app) : IClassFixture<ExternalProvidersApp>
+{
+    [Fact]
+    public async Task Configured_provider_shows_button_and_challenge_redirects_to_google_with_pkce()
+    {
+        var client = app.CreateBrowser();
+        var html = await client.GetStringAsync("/cuenta/ingresar");
+        Assert.Contains("Continuar con Google", html);
+        Assert.DoesNotContain("Continuar con Facebook", html);
+
+        var challenge = await Html.PostFormAsync(client, "/cuenta/ingresar", "/cuenta/externo/Google", new Dictionary<string, string>());
+        Assert.Equal(HttpStatusCode.Redirect, challenge.StatusCode);
+        var location = challenge.Headers.Location!.ToString();
+        Assert.StartsWith("https://accounts.google.com/", location);
+        Assert.Contains("code_challenge=", location);
+        Assert.Contains("state=", location);
+
+        var unknown = await Html.PostFormAsync(client, "/cuenta/ingresar", "/cuenta/externo/Facebook", new Dictionary<string, string>());
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+    }
+}

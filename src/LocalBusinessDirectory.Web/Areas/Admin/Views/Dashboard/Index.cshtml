@@ -1,0 +1,60 @@
+@model LocalBusinessDirectory.Application.Administration.DashboardDto
+@{
+    var stats = (LocalBusinessDirectory.Application.Analytics.GlobalStatsDto)ViewData["Stats"]!;
+    ViewData["Robots"] = "noindex";
+    var tiles = new (string Label, string Value, string Url)[]
+    {
+        ("Usuarios", Format.Number(Model.TotalUsers), "/admin/usuarios"),
+        ("Nuevos (7 días)", Format.Number(Model.NewUsers7Days), "/admin/usuarios"),
+        ("Publicados", Format.Number(Model.BusinessesByStatus.GetValueOrDefault(BusinessStatus.Published)), "/admin/negocios?estado=Published"),
+        ("En revisión", Format.Number(Model.BusinessesByStatus.GetValueOrDefault(BusinessStatus.UnderReview)), "/admin/negocios?estado=UnderReview"),
+        ("Suspendidos", Format.Number(Model.BusinessesByStatus.GetValueOrDefault(BusinessStatus.Suspended)), "/admin/negocios?estado=Suspended"),
+        ("Verificados", Format.Number(Model.VerifiedBusinesses), "/admin/negocios?verificado=true"),
+        ("Reseñas", Format.Number(Model.TotalReviews), "/admin/resenas"),
+        ("Reportes abiertos", Format.Number(Model.OpenReports), "/admin/reportes"),
+        ("Reclamaciones pendientes", Format.Number(Model.PendingClaims), "/admin/reclamaciones"),
+        ("Órdenes pendientes", Format.Number(Model.PendingOrders), "/admin/facturacion?estado=Pending"),
+        ("Ingresos 30 días", Format.Cop(Model.PaidRevenue30DaysCop), "/admin/facturacion?estado=Paid"),
+        ("Suscripciones activas", Format.Number(Model.ActiveSubscriptions), "/admin/facturacion?tipo=Subscription"),
+        ("Destacados activos", Format.Number(Model.ActiveFeatured), "/admin/facturacion?tipo=Featured"),
+        ("Anuncios activos", Format.Number(Model.ActiveAds), "/admin/anuncios")
+    };
+}
+<div class="container-page py-8">
+    <h1 class="mb-4 text-3xl font-black">Administración</h1>
+    <partial name="_AdminNav" />
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+        @foreach (var (label, value, url) in tiles)
+        {
+            <a href="@url" class="card p-4 hover:shadow-md">
+                <p class="text-xs text-slate-500">@label</p>
+                <p class="mt-1 text-xl font-black">@value</p>
+            </a>
+        }
+    </div>
+    <div class="mt-8 flex items-center justify-between">
+        <h2 class="text-xl font-bold">Actividad de los últimos @stats.Days días</h2>
+        <nav class="flex gap-1 text-sm">
+            @foreach (var days in LocalBusinessDirectory.Application.Analytics.AnalyticsService.AllowedDays)
+            {
+                <a href="?dias=@days" class="btn-ghost btn-sm @(stats.Days == days ? "bg-slate-100" : "")">@days días</a>
+            }
+        </nav>
+    </div>
+    <div class="mt-4 grid gap-6 lg:grid-cols-2">
+        <partial name="_BarChart" model='new StatsChartModel("Visitas a fichas", stats.DailyViews)' />
+        <partial name="_BarChart" model='new StatsChartModel("Negocios nuevos", stats.NewBusinesses)' />
+        <partial name="_BarChart" model='new StatsChartModel("Usuarios nuevos", stats.NewUsers)' />
+        <partial name="_BarChart" model='new StatsChartModel("Reseñas nuevas", stats.NewReviews)' />
+    </div>
+    <section class="card mt-6 p-6">
+        <h2 class="font-bold">Negocios más vistos</h2>
+        <ol class="mt-3 list-decimal space-y-1 pl-5 text-sm">
+            @foreach (var top in stats.TopBusinesses)
+            {
+                <li><a href="/negocios/@top.Slug" class="link">@top.Name</a> — @Format.Number(top.Views) visitas</li>
+            }
+            @if (stats.TopBusinesses.Count == 0) { <li class="list-none text-slate-500">Sin datos en el periodo.</li> }
+        </ol>
+    </section>
+</div>

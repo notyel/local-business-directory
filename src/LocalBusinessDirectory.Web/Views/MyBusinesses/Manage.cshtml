@@ -1,0 +1,56 @@
+@model LocalBusinessDirectory.Application.Businesses.BusinessEditDto
+@{
+    var plan = ViewData["Plan"] as LocalBusinessDirectory.Application.Monetization.PlanLimits;
+}
+<div class="container-page max-w-5xl py-10">
+    <partial name="_ManageNav" model="(Model.Id, Model.Input.Name, Model.Slug)" />
+
+    <div class="grid gap-6 md:grid-cols-3">
+        <section class="card p-5">
+            <h2 class="text-sm font-semibold text-slate-500">Estado</h2>
+            <p class="mt-2"><span class="@Format.StatusBadge(Model.Status)">@Format.Status(Model.Status)</span></p>
+            @if (!string.IsNullOrEmpty(Model.StatusReason))
+            {
+                <p class="mt-2 text-sm text-slate-600">@Model.StatusReason</p>
+            }
+            @if (Model.Status == BusinessStatus.Published)
+            {
+                <form method="post" action="/mis-negocios/@Model.Id/visibilidad" class="mt-4" data-confirm="¿Despublicar el negocio? Dejará de aparecer en el directorio.">
+                    <input type="hidden" name="publish" value="false" />
+                    <button type="submit" class="btn-secondary btn-sm">Despublicar</button>
+                </form>
+            }
+            else if (Model.Status == BusinessStatus.Unpublished)
+            {
+                <form method="post" action="/mis-negocios/@Model.Id/visibilidad" class="mt-4">
+                    <input type="hidden" name="publish" value="true" />
+                    <button type="submit" class="btn-primary btn-sm">Volver a publicar</button>
+                </form>
+            }
+        </section>
+        <section class="card p-5">
+            <h2 class="text-sm font-semibold text-slate-500">Plan actual</h2>
+            <p class="mt-2 text-xl font-bold">@(plan?.PlanName ?? "Gratis")</p>
+            @if (plan?.EndsAt is { } endsAt)
+            {
+                <p class="text-sm text-slate-600">Vigente hasta el @Format.Date(endsAt)</p>
+            }
+            <a href="/mis-negocios/@Model.Id/plan" class="link mt-3 inline-block text-sm">Mejorar plan o destacar</a>
+        </section>
+        <section class="card p-5">
+            <h2 class="text-sm font-semibold text-slate-500">Ficha pública</h2>
+            <a href="/negocios/@Model.Slug" class="link mt-2 block break-all text-sm">/negocios/@Model.Slug</a>
+            <a href="/mis-negocios/@Model.Id/estadisticas" class="btn-secondary btn-sm mt-3"><partial name="_Icon" model='"chart"' />Ver estadísticas</a>
+        </section>
+    </div>
+
+    <section class="card mt-6 p-6">
+        <h2 class="text-lg font-bold">Completa tu ficha</h2>
+        <ul class="mt-4 grid gap-3 sm:grid-cols-2">
+            <li><a href="/mis-negocios/@Model.Id/horarios" class="flex items-center gap-3 rounded-xl border border-slate-200 p-4 hover:bg-slate-50"><partial name="_Icon" model='"clock"' /><span><strong>Horarios</strong><span class="block text-sm text-slate-500">Muestra cuándo estás abierto, incluidos festivos.</span></span></a></li>
+            <li><a href="/mis-negocios/@Model.Id/galeria" class="flex items-center gap-3 rounded-xl border border-slate-200 p-4 hover:bg-slate-50"><partial name="_Icon" model='"photo"' /><span><strong>Logo, portada y fotos</strong><span class="block text-sm text-slate-500">Las fichas con fotos reciben más visitas.</span></span></a></li>
+            <li><a href="/mis-negocios/@Model.Id/servicios" class="flex items-center gap-3 rounded-xl border border-slate-200 p-4 hover:bg-slate-50"><partial name="_Icon" model='"list"' /><span><strong>Servicios y productos</strong><span class="block text-sm text-slate-500">Aparece en búsquedas por lo que ofreces.</span></span></a></li>
+            <li><a href="/mis-negocios/@Model.Id/editar" class="flex items-center gap-3 rounded-xl border border-slate-200 p-4 hover:bg-slate-50"><partial name="_Icon" model='"pencil"' /><span><strong>Información y contacto</strong><span class="block text-sm text-slate-500">Actualiza dirección, teléfonos y redes.</span></span></a></li>
+        </ul>
+    </section>
+</div>

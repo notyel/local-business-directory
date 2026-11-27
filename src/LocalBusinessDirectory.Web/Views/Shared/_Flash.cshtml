@@ -1,0 +1,23 @@
+@{
+    var success = TempData[FlashMessages.Success] as string;
+    var error = TempData[FlashMessages.Error] as string;
+}
+@if (!string.IsNullOrEmpty(success) || !string.IsNullOrEmpty(error))
+{
+    <div class="container-page mt-4 space-y-2" role="status" aria-live="polite">
+        @if (!string.IsNullOrEmpty(success))
+        {
+            <div class="flex items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900" data-dismissible>
+                <span>@success</span>
+                <button type="button" class="text-emerald-700" data-dismiss aria-label="Cerrar">&times;</button>
+            </div>
+        }
+        @if (!string.IsNullOrEmpty(error))
+        {
+            <div class="flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900" data-dismissible>
+                <span>@error</span>
+                <button type="button" class="text-red-700" data-dismiss aria-label="Cerrar">&times;</button>
+            </div>
+        }
+    </div>
+}

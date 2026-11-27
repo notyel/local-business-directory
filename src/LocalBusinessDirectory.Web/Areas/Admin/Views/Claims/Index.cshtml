@@ -1,0 +1,51 @@
+@model PagedResult<LocalBusinessDirectory.Application.Moderation.ClaimRow>
+@using LocalBusinessDirectory.Domain.Engagement
+@using LocalBusinessDirectory.Domain.Common
+@{
+    ViewData["Robots"] = "noindex";
+    var status = (ClaimStatus)ViewData["Status"]!;
+}
+<div class="container-page py-8">
+    <h1 class="mb-4 text-3xl font-black">Reclamaciones de propiedad</h1>
+    <partial name="_AdminNav" />
+    <nav class="mb-4 flex gap-1 text-sm">
+        @foreach (var (s, label) in new[] { (ClaimStatus.Pending, "Pendientes"), (ClaimStatus.Approved, "Aprobadas"), (ClaimStatus.Rejected, "Rechazadas") })
+        {
+            <a href="?estado=@s" class="btn-ghost btn-sm @(status == s ? "bg-slate-100" : "")">@label</a>
+        }
+    </nav>
+    @if (Model.TotalCount == 0)
+    {
+        <p class="card p-8 text-center text-slate-500">No hay solicitudes en este estado.</p>
+    }
+    <ul class="space-y-3">
+        @foreach (var c in Model.Items)
+        {
+            <li class="card p-5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <a href="/negocios/@c.BusinessSlug" class="font-semibold link">@c.BusinessName</a>
+                    <span class="text-sm text-slate-500">@Format.DateTime(c.CreatedAt)</span>
+                </div>
+                <dl class="mt-3 grid gap-2 text-sm sm:grid-cols-3">
+                    <div><dt class="text-slate-500">Solicitante</dt><dd>@c.ClaimantName (@c.ClaimantEmail)</dd></div>
+                    <div><dt class="text-slate-500">Cargo / teléfono</dt><dd>@c.Position · @ColombianPhone.Format(c.ContactPhone)</dd></div>
+                    <div><dt class="text-slate-500">Propietario actual</dt><dd>@(c.CurrentOwnerEmail ?? "Sin propietario")</dd></div>
+                </dl>
+                <p class="prose-text mt-3 rounded-lg bg-slate-50 p-3 text-sm">@c.Evidence</p>
+                @if (c.Status == ClaimStatus.Pending)
+                {
+                    <form method="post" action="/admin/reclamaciones/@c.Id/resolver" class="mt-3 flex flex-wrap gap-2">
+                        <input name="note" placeholder="Nota (obligatoria para rechazar)" class="input max-w-sm py-1.5 text-sm" />
+                        <button name="approve" value="true" class="btn-primary btn-sm" data-confirm="¿Transferir la propiedad a @c.ClaimantEmail?">Aprobar y transferir</button>
+                        <button name="approve" value="false" class="btn-danger btn-sm">Rechazar</button>
+                    </form>
+                }
+                else if (c.ReviewNote is not null)
+                {
+                    <p class="mt-2 text-xs text-slate-500">Nota: @c.ReviewNote</p>
+                }
+            </li>
+        }
+    </ul>
+    <partial name="_Pager" model='new PagerModel(Model.Page, Model.TotalPages, p => QueryHelpers.Replace(Context.Request, "pagina", p.ToString()))' />
+</div>

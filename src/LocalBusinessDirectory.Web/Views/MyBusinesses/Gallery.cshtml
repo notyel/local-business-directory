@@ -1,0 +1,77 @@
+@model LocalBusinessDirectory.Application.Businesses.GalleryDto
+@using LocalBusinessDirectory.Domain.Businesses
+<div class="container-page max-w-5xl py-10">
+    <partial name="_ManageNav" model="(Model.BusinessId, Model.BusinessName, Model.Slug)" />
+    <p class="mb-4 text-sm text-slate-600">Formatos JPEG, PNG o WebP de hasta 5 MB. Logo recomendado: cuadrado de 400×400. Portada: 1600×600.</p>
+    <div class="grid gap-6 md:grid-cols-2">
+        @foreach (var (kind, title, image) in new[] { (ImageKind.Logo, "Logo", Model.Logo), (ImageKind.Cover, "Portada", Model.Cover) })
+        {
+            <section class="card p-6">
+                <h2 class="text-lg font-bold">@title</h2>
+                <div class="mt-4 flex aspect-[16/9] items-center justify-center overflow-hidden rounded-xl bg-slate-100">
+                    @if (image is not null)
+                    {
+                        <img src="@image.Url" alt="@title actual" class="h-full w-full @(kind == ImageKind.Logo ? "object-contain" : "object-cover")" loading="lazy" />
+                    }
+                    else
+                    {
+                        <span class="text-sm text-slate-400">Sin @title.ToLowerInvariant()</span>
+                    }
+                </div>
+                <form method="post" action="/mis-negocios/@Model.BusinessId/galeria" enctype="multipart/form-data" class="mt-4 flex flex-wrap items-center gap-2">
+                    <input type="hidden" name="kind" value="@kind" />
+                    <input type="file" name="file" accept="image/jpeg,image/png,image/webp" required class="block text-sm" aria-label="Archivo de @title" />
+                    <button type="submit" class="btn-primary btn-sm">@(image is null ? "Subir" : "Reemplazar")</button>
+                </form>
+                @if (image is not null)
+                {
+                    <form method="post" action="/mis-negocios/@Model.BusinessId/galeria/@image.Id/eliminar" class="mt-2">
+                        <button type="submit" class="text-sm text-red-600 hover:underline">Eliminar @title.ToLowerInvariant()</button>
+                    </form>
+                }
+            </section>
+        }
+    </div>
+
+    <section class="card mt-6 p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-lg font-bold">Galería</h2>
+            <span class="badge-slate">@Model.Gallery.Count de @Model.MaxGalleryPhotos fotos · plan @Model.PlanName</span>
+        </div>
+        @if (Model.Gallery.Count < Model.MaxGalleryPhotos)
+        {
+            <form method="post" action="/mis-negocios/@Model.BusinessId/galeria" enctype="multipart/form-data" class="mt-4 grid gap-3 sm:grid-cols-3 sm:items-end">
+                <input type="hidden" name="kind" value="@ImageKind.Gallery" />
+                <div>
+                    <label for="gallery-file" class="label">Foto</label>
+                    <input id="gallery-file" type="file" name="file" accept="image/jpeg,image/png,image/webp" required class="block text-sm" />
+                </div>
+                <div>
+                    <label for="gallery-caption" class="label">Leyenda (opcional)</label>
+                    <input id="gallery-caption" name="caption" maxlength="150" class="input" />
+                </div>
+                <button type="submit" class="btn-primary">Subir foto</button>
+            </form>
+        }
+        else
+        {
+            <p class="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Alcanzaste el límite de fotos de tu plan. <a href="/mis-negocios/@Model.BusinessId/plan" class="link">Mejora tu plan</a>.</p>
+        }
+        <ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            @foreach (var image in Model.Gallery)
+            {
+                <li class="rounded-xl border border-slate-200 p-3">
+                    <img src="@image.Url" alt="@(image.Caption ?? "Foto")" class="aspect-[4/3] w-full rounded-lg object-cover" loading="lazy" />
+                    <form method="post" action="/mis-negocios/@Model.BusinessId/galeria/@image.Id" class="mt-2 flex gap-2">
+                        <input name="caption" value="@image.Caption" maxlength="150" placeholder="Leyenda" class="input py-1.5" aria-label="Leyenda" />
+                        <input name="sortOrder" value="@image.SortOrder" type="number" min="0" max="1000" class="input w-20 py-1.5" aria-label="Orden" />
+                        <button type="submit" class="btn-secondary btn-sm">Guardar</button>
+                    </form>
+                    <form method="post" action="/mis-negocios/@Model.BusinessId/galeria/@image.Id/eliminar" class="mt-1">
+                        <button type="submit" class="text-xs text-red-600 hover:underline">Eliminar</button>
+                    </form>
+                </li>
+            }
+        </ul>
+    </section>
+</div>

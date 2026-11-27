@@ -1,0 +1,32 @@
+@model LocalBusinessDirectory.Application.Identity.LoginInput
+@{
+    var returnUrl = ViewData["ReturnUrl"] as string;
+}
+<div class="container-page flex justify-center py-12">
+    <div class="card w-full max-w-md p-8">
+        <h1 class="text-2xl font-black">Ingresar</h1>
+        <form method="post" action="/cuenta/ingresar@(returnUrl is null ? "" : "?returnUrl=" + Uri.EscapeDataString(returnUrl))" class="mt-6 space-y-4" novalidate>
+            <partial name="_ValidationSummary" />
+            <div>
+                <label asp-for="Email" class="label"></label>
+                <input asp-for="Email" class="input" autocomplete="username" type="email" />
+                <span asp-validation-for="Email" class="input-error"></span>
+            </div>
+            <div>
+                <div class="flex items-center justify-between">
+                    <label asp-for="Password" class="label"></label>
+                    <a href="/cuenta/olvide-contrasena" class="text-xs link">¿Olvidaste tu contraseña?</a>
+                </div>
+                <input asp-for="Password" class="input" autocomplete="current-password" />
+                <span asp-validation-for="Password" class="input-error"></span>
+            </div>
+            <label class="flex items-center gap-2 text-sm">
+                <input asp-for="RememberMe" class="h-4 w-4 rounded border-slate-300" />
+                <span>Mantener la sesión iniciada en este dispositivo</span>
+            </label>
+            <button type="submit" class="btn-primary w-full">Ingresar</button>
+        </form>
+        <partial name="_ExternalButtons" />
+        <p class="mt-6 text-center text-sm text-slate-600">¿No tienes cuenta? <a href="/cuenta/registro@(returnUrl is null ? "" : "?returnUrl=" + Uri.EscapeDataString(returnUrl))" class="link">Regístrate gratis</a></p>
+    </div>
+</div>

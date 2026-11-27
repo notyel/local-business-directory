@@ -1,0 +1,77 @@
+@model ServicesViewModel
+@{
+    var s = Model.Services;
+    var atLimit = s.Services.Count >= s.MaxServices;
+}
+<div class="container-page max-w-5xl py-10">
+    <partial name="_ManageNav" model="(s.BusinessId, s.BusinessName, s.Slug)" />
+    <section class="card p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-lg font-bold">Servicios y productos</h2>
+            <span class="badge-slate">@s.Services.Count de @s.MaxServices · plan @s.PlanName</span>
+        </div>
+        @if (s.Services.Count == 0)
+        {
+            <p class="mt-4 text-sm text-slate-500">Aún no has agregado servicios.</p>
+        }
+        <ul class="mt-4 space-y-3">
+            @foreach (var item in s.Services)
+            {
+                <li class="rounded-xl border border-slate-200 p-4">
+                    <form method="post" action="/mis-negocios/@s.BusinessId/servicios/@item.Id" class="grid gap-3 sm:grid-cols-6 sm:items-end">
+                        <div class="sm:col-span-2">
+                            <label class="label" for="name-@item.Id">Nombre</label>
+                            <input id="name-@item.Id" name="Name" value="@item.Name" class="input" maxlength="100" required />
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="label" for="desc-@item.Id">Descripción</label>
+                            <input id="desc-@item.Id" name="Description" value="@item.Description" class="input" maxlength="500" />
+                        </div>
+                        <div>
+                            <label class="label" for="price-@item.Id">Desde (COP)</label>
+                            <input id="price-@item.Id" name="PriceFrom" value="@item.PriceFrom" type="number" min="0" step="100" class="input" />
+                        </div>
+                        <div>
+                            <label class="label" for="order-@item.Id">Orden</label>
+                            <input id="order-@item.Id" name="SortOrder" value="@item.SortOrder" type="number" min="0" max="1000" class="input" />
+                        </div>
+                        <div class="flex gap-2 sm:col-span-6">
+                            <button type="submit" class="btn-secondary btn-sm">Guardar</button>
+                            <button type="submit" formaction="/mis-negocios/@s.BusinessId/servicios/@item.Id/eliminar" class="btn-ghost btn-sm text-red-600" formnovalidate>Eliminar</button>
+                        </div>
+                    </form>
+                </li>
+            }
+        </ul>
+    </section>
+
+    <section class="card mt-6 p-6">
+        <h2 class="text-lg font-bold">Agregar servicio o producto</h2>
+        @if (atLimit)
+        {
+            <p class="mt-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Alcanzaste el límite de tu plan. <a href="/mis-negocios/@s.BusinessId/plan" class="link">Mejora tu plan</a> para agregar más.</p>
+        }
+        else
+        {
+            <form method="post" action="/mis-negocios/@s.BusinessId/servicios" class="mt-4 grid gap-3 sm:grid-cols-6 sm:items-end">
+                <div class="sm:col-span-2">
+                    <label asp-for="NewService.Name" class="label"></label>
+                    <input asp-for="NewService.Name" class="input" required />
+                </div>
+                <div class="sm:col-span-2">
+                    <label asp-for="NewService.Description" class="label"></label>
+                    <input asp-for="NewService.Description" class="input" />
+                </div>
+                <div>
+                    <label asp-for="NewService.PriceFrom" class="label"></label>
+                    <input asp-for="NewService.PriceFrom" type="number" min="0" step="100" class="input" />
+                </div>
+                <div>
+                    <label asp-for="NewService.SortOrder" class="label"></label>
+                    <input asp-for="NewService.SortOrder" type="number" min="0" max="1000" class="input" />
+                </div>
+                <div class="sm:col-span-6"><button type="submit" class="btn-primary">Agregar</button></div>
+            </form>
+        }
+    </section>
+</div>

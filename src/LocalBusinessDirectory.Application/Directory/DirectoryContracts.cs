@@ -1,0 +1,128 @@
+using LocalBusinessDirectory.Application.Businesses;
+using LocalBusinessDirectory.Application.Catalog;
+using LocalBusinessDirectory.Application.Common;
+using LocalBusinessDirectory.Application.Geography;
+using LocalBusinessDirectory.Domain.Businesses;
+
+namespace LocalBusinessDirectory.Application.Directory;
+
+public enum SearchSort
+{
+    Relevance = 0,
+    Rating = 1,
+    Reviews = 2,
+    Newest = 3,
+    Name = 4,
+    Distance = 5
+}
+
+/// <summary>Parámetros de búsqueda tal como llegan de la petición (se normalizan en el servicio).</summary>
+public sealed class SearchCriteria
+{
+    public string? Query { get; set; }
+    public string? Category { get; set; }
+    public string? Department { get; set; }
+    public string? Municipality { get; set; }
+    public bool OpenNow { get; set; }
+    public bool VerifiedOnly { get; set; }
+    public int? MinRating { get; set; }
+    public SearchSort Sort { get; set; } = SearchSort.Relevance;
+    public double? Lat { get; set; }
+    public double? Lng { get; set; }
+    public double? RadiusKm { get; set; }
+    public int Page { get; set; } = 1;
+    public int PageSize { get; set; } = 20;
+}
+
+public sealed record SearchQuery(
+    string? Text,
+    IReadOnlyList<int>? CategoryIds,
+    string? DepartmentCode,
+    string? MunicipalityCode,
+    bool OpenNow,
+    bool VerifiedOnly,
+    int? MinRating,
+    SearchSort Sort,
+    double? Latitude,
+    double? Longitude,
+    double? RadiusMeters,
+    IReadOnlyCollection<Guid> ExcludeIds,
+    int Page,
+    int PageSize,
+    DateTime UtcNow,
+    DateOnly LocalDate,
+    TimeOnly LocalTime,
+    DayOfWeek LocalDay)
+{
+    public bool HasGeo => Latitude is not null && Longitude is not null && RadiusMeters is not null;
+}
+
+/// <summary>Ámbitos de destacados que aplican a una búsqueda.</summary>
+public sealed record FeaturedScopeFilter(string? MunicipalityCode, string? DepartmentCode);
+
+public sealed record BusinessCardData(
+    Guid Id, string Slug, string Name, string ShortDescription, string CategoryName, string MunicipalityName, string DepartmentName,
+    string Address, double Latitude, double Longitude, decimal RatingAverage, int ReviewCount, bool IsVerified,
+    string? LogoKey, string? CoverKey, double? DistanceMeters);
+
+public sealed record BusinessCardDto(
+    Guid Id, string Slug, string Name, string ShortDescription, string CategoryName, string MunicipalityName, string DepartmentName,
+    string Address, double Latitude, double Longitude, decimal RatingAverage, int ReviewCount, bool IsVerified,
+    string? LogoUrl, string? CoverUrl, double? DistanceMeters, OpenState OpenState, bool IsFeatured);
+
+public sealed record ScheduleData(IReadOnlyList<HourInterval> Weekly, IReadOnlyList<HourExceptionRule> Exceptions);
+
+public sealed record SearchResultDto(
+    PagedResult<BusinessCardDto> Results,
+    IReadOnlyList<BusinessCardDto> Featured,
+    CategoryDto? Category,
+    DepartmentDto? Department,
+    MunicipalityDto? Municipality,
+    double? RadiusKm,
+    bool GeoIgnored,
+    SearchCriteria Criteria);
+
+public sealed record HomeDto(
+    IReadOnlyList<CategoryDto> Categories,
+    IReadOnlyDictionary<int, int> CategoryCounts,
+    IReadOnlyList<BusinessCardDto> Featured,
+    IReadOnlyList<BusinessCardDto> TopRated,
+    IReadOnlyList<BusinessCardDto> Newest,
+    int PublishedCount);
+
+public sealed record DetailCategory(int Id, string Name, string Slug);
+
+public sealed record BusinessDetailData(
+    Guid Id, Guid? OwnerId, string Name, string Slug, string ShortDescription, string? Description, BusinessStatus Status, string? StatusReason,
+    bool IsVerified, DetailCategory PrimaryCategory, IReadOnlyList<DetailCategory> SecondaryCategories,
+    string MunicipalityCode, string MunicipalityName, string MunicipalitySlug, string DepartmentCode, string DepartmentName, string DepartmentSlug,
+    string Address, string? Neighborhood, double Latitude, double Longitude,
+    string? Phone, string? WhatsApp, string? Email, string? Website,
+    string? FacebookUrl, string? InstagramUrl, string? TikTokUrl, string? XUrl, string? YouTubeUrl,
+    string? LogoKey, string? CoverKey, decimal RatingAverage, int ReviewCount, int FavoriteCount, DateTime UpdatedAt,
+    IReadOnlyList<HourInterval> Hours, IReadOnlyList<HourExceptionRule> Exceptions,
+    IReadOnlyList<ServiceDto> Services, IReadOnlyList<(string Key, string? Caption)> Gallery);
+
+public sealed record BusinessDetailDto(
+    BusinessDetailData Data,
+    string? LogoUrl,
+    string? CoverUrl,
+    IReadOnlyList<(string Url, string? Caption)> Gallery,
+    OpenState OpenState,
+    IReadOnlyList<HourExceptionRule> UpcomingExceptions,
+    bool IsOwner,
+    bool CanManage,
+    bool IsPubliclyVisible);
+
+public sealed record DetailLookup(BusinessDetailDto? Detail, string? RedirectSlug);
+
+public interface IDirectoryRepository
+{
+    Task<PagedResult<BusinessCardData>> SearchAsync(SearchQuery query, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<BusinessCardData>> GetFeaturedAsync(SearchQuery filters, FeaturedScopeFilter scope, int take, CancellationToken cancellationToken = default);
+    Task<IReadOnlyDictionary<Guid, ScheduleData>> GetSchedulesAsync(IReadOnlyCollection<Guid> businessIds, DateOnly fromDate, CancellationToken cancellationToken = default);
+    Task<BusinessDetailData?> GetDetailAsync(string slug, CancellationToken cancellationToken = default);
+    Task<string?> FindRedirectSlugAsync(string oldSlug, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<BusinessCardData>> GetCardsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default);
+    Task<int> CountPublishedAsync(CancellationToken cancellationToken = default);
+}

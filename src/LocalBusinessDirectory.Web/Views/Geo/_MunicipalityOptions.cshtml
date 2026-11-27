@@ -1,0 +1,9 @@
+@model IReadOnlyList<LocalBusinessDirectory.Application.Geography.MunicipalityDto>
+@{
+    var selected = ViewData["Selected"] as string;
+}
+<option value="">Todos los municipios</option>
+@foreach (var m in Model)
+{
+    <option value="@m.Code" selected="@(m.Code == selected)">@m.Name</option>
+}

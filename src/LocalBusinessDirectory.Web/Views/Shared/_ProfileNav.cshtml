@@ -1,0 +1,10 @@
+@{
+    var current = Context.Request.Path.Value ?? string.Empty;
+    var links = new[] { ("/perfil", "Perfil"), ("/perfil/seguridad", "Seguridad y sesiones"), ("/perfil/resenas", "Mis reseñas"), ("/favoritos", "Favoritos"), ("/mis-pagos", "Pagos"), ("/perfil/eliminar", "Eliminar cuenta") };
+}
+<nav class="mb-6 flex flex-wrap gap-2 border-b border-slate-200 pb-3 text-sm" aria-label="Cuenta">
+    @foreach (var (url, label) in links)
+    {
+        <a href="@url" class="rounded-lg px-3 py-1.5 @(current == url ? "bg-brand-700 text-white" : "text-slate-600 hover:bg-slate-100")">@label</a>
+    }
+</nav>

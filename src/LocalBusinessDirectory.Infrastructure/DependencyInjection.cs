@@ -1,0 +1,86 @@
+using LocalBusinessDirectory.Application.Administration;
+using LocalBusinessDirectory.Application.Analytics;
+using LocalBusinessDirectory.Application.Businesses;
+using LocalBusinessDirectory.Application.Catalog;
+using LocalBusinessDirectory.Application.Common;
+using LocalBusinessDirectory.Application.Directory;
+using LocalBusinessDirectory.Application.Engagement;
+using LocalBusinessDirectory.Application.Geography;
+using LocalBusinessDirectory.Application.Identity;
+using LocalBusinessDirectory.Application.Moderation;
+using LocalBusinessDirectory.Application.Monetization;
+using LocalBusinessDirectory.Application.Notifications;
+using LocalBusinessDirectory.Application.Seo;
+using LocalBusinessDirectory.Infrastructure.Persistence;
+using LocalBusinessDirectory.Infrastructure.Repositories;
+using LocalBusinessDirectory.Infrastructure.Services;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace LocalBusinessDirectory.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("Default")
+                               ?? throw new InvalidOperationException("Configure ConnectionStrings:Default.");
+
+        services.AddSingleton<AuditableInterceptor>();
+        services.AddDbContext<AppDbContext>((sp, options) =>
+        {
+            options.UseNpgsql(connectionString, npgsql =>
+                {
+                    npgsql.UseNetTopologySuite();
+                    npgsql.MigrationsHistoryTable("__ef_migrations_history");
+                })
+                .UseSnakeCaseNamingConvention()
+                .AddInterceptors(sp.GetRequiredService<AuditableInterceptor>())
+                .ConfigureWarnings(w => w.Ignore(CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning));
+        });
+        services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
+        services.AddScoped<DatabaseSeeder>();
+
+        services.AddOptions<EmailOptions>().Bind(configuration.GetSection(EmailOptions.SectionName));
+        services.AddOptions<StorageOptions>().Bind(configuration.GetSection(StorageOptions.SectionName));
+        services.AddOptions<MaintenanceOptions>().Bind(configuration.GetSection(MaintenanceOptions.SectionName));
+        services.AddOptions<SecurityOptions>().Bind(configuration.GetSection(SecurityOptions.SectionName));
+        services.AddOptions<BootstrapOptions>().Bind(configuration.GetSection(BootstrapOptions.SectionName));
+        services.AddOptions<BillingOptions>().Bind(configuration.GetSection(BillingOptions.SectionName));
+        services.AddOptions<AnalyticsOptions>().Bind(configuration.GetSection(AnalyticsOptions.SectionName));
+
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<ISessionRepository, SessionRepository>();
+        services.AddScoped<ITokenRepository, TokenRepository>();
+        services.AddScoped<IExternalLoginRepository, ExternalLoginRepository>();
+        services.AddScoped<ILoginAttemptRepository, LoginAttemptRepository>();
+        services.AddScoped<IAuditLogRepository, AuditLogRepository>();
+        services.AddScoped<IUserDataEraser, UserDataEraser>();
+        services.AddScoped<IGeographyRepository, GeographyRepository>();
+        services.AddScoped<ICategoryRepository, CategoryRepository>();
+        services.AddScoped<IBusinessRepository, BusinessRepository>();
+        services.AddScoped<IDirectoryRepository, DirectoryRepository>();
+        services.AddScoped<IReviewRepository, ReviewRepository>();
+        services.AddScoped<IFavoriteRepository, FavoriteRepository>();
+        services.AddScoped<IReportRepository, ReportRepository>();
+        services.AddScoped<IAdminBusinessRepository, AdminBusinessRepository>();
+        services.AddScoped<IOwnershipClaimRepository, OwnershipClaimRepository>();
+        services.AddScoped<IPlanRepository, PlanRepository>();
+        services.AddScoped<IBillingRepository, BillingRepository>();
+        services.AddScoped<IAdRepository, AdRepository>();
+        services.AddScoped<IEmailRepository, EmailRepository>();
+        services.AddScoped<IAnalyticsRepository, AnalyticsRepository>();
+        services.AddScoped<ISeoRepository, SeoRepository>();
+        services.AddScoped<IDashboardRepository, DashboardRepository>();
+
+        services.AddSingleton<IFileStorage, LocalFileStorage>();
+        services.AddSingleton<LocalFileStorage>(sp => (LocalFileStorage)sp.GetRequiredService<IFileStorage>());
+        services.AddScoped<IEmailTransport, MailKitEmailTransport>();
+        services.AddScoped<IEmailDispatcher, EmailDispatcher>();
+        services.AddHostedService<EmailDispatcherHostedService>();
+        services.AddHostedService<MaintenanceHostedService>();
+        return services;
+    }
+}

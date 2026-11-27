@@ -1,0 +1,717 @@
+using LocalBusinessDirectory.Application.Analytics;
+using LocalBusinessDirectory.Application.Businesses;
+using LocalBusinessDirectory.Application.Catalog;
+using LocalBusinessDirectory.Application.Common;
+using LocalBusinessDirectory.Application.Directory;
+using LocalBusinessDirectory.Application.Engagement;
+using LocalBusinessDirectory.Application.Geography;
+using LocalBusinessDirectory.Application.Moderation;
+using LocalBusinessDirectory.Application.Monetization;
+using LocalBusinessDirectory.Domain.Businesses;
+using LocalBusinessDirectory.Domain.Engagement;
+using LocalBusinessDirectory.Web.Infrastructure;
+using LocalBusinessDirectory.Web.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+
+namespace LocalBusinessDirectory.Web.Controllers;
+
+[Authorize]
+[Route("mis-negocios")]
+public sealed class MyBusinessesController(
+    IBusinessService businesses,
+    IGalleryService gallery,
+    ICategoryService categories,
+    IGeographyService geography,
+    IAnalyticsService analytics,
+    IBillingService billing) : AppController
+{
+    [HttpGet("")]
+    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    {
+        ViewData["Title"] = "Mis negocios";
+        ViewData["Robots"] = "noindex";
+        return View(await businesses.ListOwnedAsync(CurrentUserId, cancellationToken));
+    }
+
+    [HttpGet("registrar")]
+    public async Task<IActionResult> Register(CancellationToken cancellationToken)
+    {
+        if (!User.IsEmailVerified())
+        {
+            FlashError("Verifica tu correo electrónico para registrar un negocio. Revisa tu bandeja de entrada o solicita un nuevo enlace.");
+            return RedirectToAction(nameof(Index));
+        }
+
+        return View("Form", await BuildFormAsync(new BusinessInput(), null, cancellationToken));
+    }
+
+    [HttpPost("registrar")]
+    [EnableRateLimiting(RateLimitPolicies.Writes)]
+    public async Task<IActionResult> Register([Bind(Prefix = "Input")] BusinessInput input, CancellationToken cancellationToken)
+    {
+        if (ModelState.IsValid)
+        {
+            var result = await businesses.RegisterAsync(CurrentActor, input, cancellationToken);
+            if (result.Succeeded)
+            {
+                if (result.Value!.Status == BusinessStatus.UnderReview)
+                {
+                    FlashError("Tu negocio quedó en revisión porque se parece a uno existente. Un administrador lo revisará pronto.");
+                    return RedirectToAction(nameof(Manage), new { id = result.Value.Id });
+                }
+
+                Flash("¡Tu negocio ya está publicado! Completa horarios, fotos y servicios para destacar.");
+                return RedirectToAction(nameof(Manage), new { id = result.Value.Id });
+            }
+
+            if (HandleStatus(result) is { } status)
+            {
+                if (result.Status == ResultStatus.Forbidden)
+                {
+                    FlashError(result.FirstError);
+                    return RedirectToAction(nameof(Index));
+                }
+
+                return status;
+            }
+
+            AddErrors(result, "Input");
+        }
+
+        return View("Form", await BuildFormAsync(input, null, cancellationToken));
+    }
+
+    [HttpGet("{id:guid}")]
+    public async Task<IActionResult> Manage(Guid id, CancellationToken cancellationToken)
+    {
+        var edit = await businesses.GetForEditAsync(CurrentActor, id, cancellationToken);
+        if (!edit.Succeeded)
+        {
+            return NotFound();
+        }
+
+        ViewData["Title"] = edit.Value!.Input.Name;
+        ViewData["Robots"] = "noindex";
+        ViewData["Plan"] = (await billing.GetBusinessBillingAsync(CurrentActor, id, cancellationToken)).Value?.CurrentPlan;
+        return View(edit.Value);
+    }
+
+    [HttpGet("{id:guid}/editar")]
+    public async Task<IActionResult> Edit(Guid id, CancellationToken cancellationToken)
+    {
+        var edit = await businesses.GetForEditAsync(CurrentActor, id, cancellationToken);
+        if (!edit.Succeeded)
+        {
+            return NotFound();
+        }
+
+        return View("Form", await BuildFormAsync(edit.Value!.Input, edit.Value, cancellationToken));
+    }
+
+    [HttpPost("{id:guid}/editar")]
+    [EnableRateLimiting(RateLimitPolicies.Writes)]
+    public async Task<IActionResult> Edit(Guid id, [Bind(Prefix = "Input")] BusinessInput input, CancellationToken cancellationToken)
+    {
+        var current = await businesses.GetForEditAsync(CurrentActor, id, cancellationToken);
+        if (!current.Succeeded)
+        {
+            return NotFound();
+        }
+
+        if (ModelState.IsValid)
+        {
+            var result = await businesses.UpdateAsync(CurrentActor, id, input, cancellationToken);
+            if (result.Succeeded)
+            {
+                Flash("Los cambios se guardaron.");
+                return RedirectToAction(nameof(Manage), new { id });
+            }
+
+            if (HandleStatus(result) is { } status)
+            {
+                return status;
+            }
+
+            AddErrors(result, "Input");
+        }
+
+        return View("Form", await BuildFormAsync(input, current.Value, cancellationToken));
+    }
+
+    [HttpPost("{id:guid}/visibilidad")]
+    public async Task<IActionResult> Visibility(Guid id, bool publish, CancellationToken cancellationToken)
+    {
+        var result = await businesses.SetVisibilityAsync(CurrentActor, id, publish, cancellationToken);
+        if (HandleStatus(result) is { } status)
+        {
+            return status;
+        }
+
+        if (result.Succeeded)
+        {
+            Flash(publish ? "El negocio vuelve a estar publicado." : "El negocio se despublicó y ya no aparece en el directorio.");
+        }
+        else
+        {
+            FlashError(result.FirstError);
+        }
+
+        return RedirectToAction(nameof(Manage), new { id });
+    }
+
+    [HttpGet("{id:guid}/horarios")]
+    public async Task<IActionResult> Schedule(Guid id, CancellationToken cancellationToken)
+    {
+        var schedule = await businesses.GetScheduleAsync(CurrentActor, id, cancellationToken);
+        if (!schedule.Succeeded)
+        {
+            return NotFound();
+        }
+
+        ViewData["Title"] = "Horarios";
+        ViewData["Robots"] = "noindex";
+        return View(new ScheduleViewModel { Schedule = schedule.Value! });
+    }
+
+    [HttpPost("{id:guid}/horarios")]
+    public async Task<IActionResult> SaveSchedule(Guid id, List<HourIntervalInput> intervals, CancellationToken cancellationToken)
+    {
+        var result = await businesses.SaveWeeklyHoursAsync(CurrentActor, id, intervals ?? [], cancellationToken);
+        if (HandleStatus(result) is { } status)
+        {
+            return status;
+        }
+
+        if (result.Succeeded)
+        {
+            Flash("Los horarios se guardaron.");
+        }
+        else
+        {
+            FlashError(string.Join(" ", result.Errors.Select(e => e.Message)));
+        }
+
+        return RedirectToAction(nameof(Schedule), new { id });
+    }
+
+    [HttpPost("{id:guid}/horarios/excepciones")]
+    public async Task<IActionResult> AddException(Guid id, [Bind(Prefix = "NewException")] HourExceptionInput input, CancellationToken cancellationToken)
+    {
+        var result = await businesses.AddExceptionAsync(CurrentActor, id, input, cancellationToken);
+        if (HandleStatus(result) is { } status)
+        {
+            return status;
+        }
+
+        if (result.Succeeded)
+        {
+            Flash("La excepción de horario se agregó.");
+        }
+        else
+        {
+            FlashError(string.Join(" ", result.Errors.Select(e => e.Message)));
+        }
+
+        return RedirectToAction(nameof(Schedule), new { id });
+    }
+
+    [HttpPost("{id:guid}/horarios/excepciones/{exceptionId:guid}/eliminar")]
+    public async Task<IActionResult> RemoveException(Guid id, Guid exceptionId, CancellationToken cancellationToken)
+    {
+        var result = await businesses.RemoveExceptionAsync(CurrentActor, id, exceptionId, cancellationToken);
+        if (HandleStatus(result) is { } status)
+        {
+            return status;
+        }
+
+        Flash("La excepción se eliminó.");
+        return RedirectToAction(nameof(Schedule), new { id });
+    }
+
+    [HttpGet("{id:guid}/servicios")]
+    public async Task<IActionResult> Services(Guid id, CancellationToken cancellationToken)
+    {
+        var services = await businesses.GetServicesAsync(CurrentActor, id, cancellationToken);
+        if (!services.Succeeded)
+        {
+            return NotFound();
+        }
+
+        ViewData["Title"] = "Servicios y productos";
+        ViewData["Robots"] = "noindex";
+        return View(new ServicesViewModel { Services = services.Value! });
+    }
+
+    [HttpPost("{id:guid}/servicios")]
+    public async Task<IActionResult> AddService(Guid id, [Bind(Prefix = "NewService")] ServiceInput input, CancellationToken cancellationToken)
+    {
+        var result = await businesses.AddServiceAsync(CurrentActor, id, input, cancellationToken);
+        return await AfterServiceChange(id, result, "El servicio se agregó.", cancellationToken);
+    }
+
+    [HttpPost("{id:guid}/servicios/{serviceId:guid}")]
+    public async Task<IActionResult> UpdateService(Guid id, Guid serviceId, ServiceInput input, CancellationToken cancellationToken)
+    {
+        var result = await businesses.UpdateServiceAsync(CurrentActor, id, serviceId, input, cancellationToken);
+        return await AfterServiceChange(id, result, "El servicio se actualizó.", cancellationToken);
+    }
+
+    [HttpPost("{id:guid}/servicios/{serviceId:guid}/eliminar")]
+    public async Task<IActionResult> DeleteService(Guid id, Guid serviceId, CancellationToken cancellationToken)
+    {
+        var result = await businesses.DeleteServiceAsync(CurrentActor, id, serviceId, cancellationToken);
+        return await AfterServiceChange(id, result, "El servicio se eliminó.", cancellationToken);
+    }
+
+    [HttpGet("{id:guid}/galeria")]
+    public async Task<IActionResult> Gallery(Guid id, CancellationToken cancellationToken)
+    {
+        var model = await gallery.GetAsync(CurrentActor, id, cancellationToken);
+        if (!model.Succeeded)
+        {
+            return NotFound();
+        }
+
+        ViewData["Title"] = "Fotos y logo";
+        ViewData["Robots"] = "noindex";
+        return View(model.Value);
+    }
+
+    [HttpPost("{id:guid}/galeria")]
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 6 * 1024 * 1024)]
+    [EnableRateLimiting(RateLimitPolicies.Writes)]
+    public async Task<IActionResult> Upload(Guid id, ImageKind kind, IFormFile? file, string? caption, CancellationToken cancellationToken)
+    {
+        if (file is null)
+        {
+            FlashError("Selecciona una imagen.");
+            return RedirectToAction(nameof(Gallery), new { id });
+        }
+
+        await using var stream = file.OpenReadStream();
+        var result = await gallery.UploadAsync(CurrentActor, id, kind, new ImageUpload(stream, file.Length, caption), cancellationToken);
+        if (HandleStatus(result) is { } status)
+        {
+            return status;
+        }
+
+        if (result.Succeeded)
+        {
+            Flash("La imagen se subió correctamente.");
+        }
+        else
+        {
+            FlashError(result.FirstError);
+        }
+
+        return RedirectToAction(nameof(Gallery), new { id });
+    }
+
+    [HttpPost("{id:guid}/galeria/{imageId:guid}")]
+    public async Task<IActionResult> UpdateImage(Guid id, Guid imageId, string? caption, int sortOrder, CancellationToken cancellationToken)
+    {
+        var result = await gallery.UpdateAsync(CurrentActor, id, imageId, caption, sortOrder, cancellationToken);
+        if (HandleStatus(result) is { } status)
+        {
+            return status;
+        }
+
+        if (result.Succeeded)
+        {
+            Flash("La foto se actualizó.");
+        }
+        else
+        {
+            FlashError(result.FirstError);
+        }
+
+        return RedirectToAction(nameof(Gallery), new { id });
+    }
+
+    [HttpPost("{id:guid}/galeria/{imageId:guid}/eliminar")]
+    public async Task<IActionResult> DeleteImage(Guid id, Guid imageId, CancellationToken cancellationToken)
+    {
+        var result = await gallery.DeleteAsync(CurrentActor, id, imageId, cancellationToken);
+        if (HandleStatus(result) is { } status)
+        {
+            return status;
+        }
+
+        Flash("La imagen se eliminó.");
+        return RedirectToAction(nameof(Gallery), new { id });
+    }
+
+    [HttpGet("{id:guid}/estadisticas")]
+    public async Task<IActionResult> Stats(Guid id, [FromQuery(Name = "dias")] int days, CancellationToken cancellationToken)
+    {
+        var stats = await analytics.GetBusinessStatsAsync(CurrentActor, id, days, cancellationToken);
+        if (!stats.Succeeded)
+        {
+            return NotFound();
+        }
+
+        ViewData["Title"] = "Estadísticas";
+        ViewData["Robots"] = "noindex";
+        return View(stats.Value);
+    }
+
+    [HttpGet("{id:guid}/plan")]
+    public async Task<IActionResult> Plan(Guid id, CancellationToken cancellationToken)
+    {
+        var model = await billing.GetBusinessBillingAsync(CurrentActor, id, cancellationToken);
+        if (!model.Succeeded)
+        {
+            return NotFound();
+        }
+
+        ViewData["Title"] = "Plan y visibilidad";
+        ViewData["Robots"] = "noindex";
+        ViewData["PaymentInstructions"] = billing.PaymentInstructions;
+        return View(model.Value);
+    }
+
+    [HttpPost("{id:guid}/plan/suscribir")]
+    public async Task<IActionResult> Subscribe(Guid id, int planId, int months, CancellationToken cancellationToken)
+    {
+        var result = await billing.RequestSubscriptionAsync(CurrentActor, id, planId, months, cancellationToken);
+        if (HandleStatus(result) is { } status)
+        {
+            return status;
+        }
+
+        if (result.Succeeded)
+        {
+            Flash($"Creamos la orden {result.Value}. Te enviamos las instrucciones de pago por correo; el plan se activa al confirmar el pago.");
+        }
+        else
+        {
+            FlashError(result.FirstError);
+        }
+
+        return RedirectToAction(nameof(Plan), new { id });
+    }
+
+    [HttpPost("{id:guid}/plan/destacar")]
+    public async Task<IActionResult> Feature(Guid id, int offerId, CancellationToken cancellationToken)
+    {
+        var result = await billing.RequestFeaturedAsync(CurrentActor, id, offerId, cancellationToken);
+        if (HandleStatus(result) is { } status)
+        {
+            return status;
+        }
+
+        if (result.Succeeded)
+        {
+            Flash($"Creamos la orden {result.Value}. El destacado se activa al confirmar el pago.");
+        }
+        else
+        {
+            FlashError(result.FirstError);
+        }
+
+        return RedirectToAction(nameof(Plan), new { id });
+    }
+
+    private async Task<IActionResult> AfterServiceChange(Guid id, Result result, string success, CancellationToken cancellationToken)
+    {
+        if (HandleStatus(result) is { } status)
+        {
+            return status;
+        }
+
+        if (result.Succeeded)
+        {
+            Flash(success);
+        }
+        else
+        {
+            FlashError(string.Join(" ", result.Errors.Select(e => e.Message)));
+        }
+
+        await Task.CompletedTask;
+        return RedirectToAction(nameof(Services), new { id });
+    }
+
+    private async Task<BusinessFormViewModel> BuildFormAsync(BusinessInput input, BusinessEditDto? existing, CancellationToken cancellationToken)
+    {
+        ViewData["Title"] = existing is null ? "Registrar negocio" : $"Editar {existing.Input.Name}";
+        ViewData["Robots"] = "noindex";
+        var departmentCode = input.DepartmentCode ?? (input.MunicipalityCode is { Length: 5 } m ? m[..2] : null);
+        return new BusinessFormViewModel
+        {
+            Id = existing?.Id,
+            Slug = existing?.Slug,
+            Status = existing?.Status,
+            StatusReason = existing?.StatusReason,
+            Input = input,
+            Categories = await categories.GetActiveTreeAsync(cancellationToken),
+            Departments = await geography.GetDepartmentsAsync(cancellationToken),
+            Municipalities = departmentCode is null ? [] : await geography.GetMunicipalitiesAsync(departmentCode, cancellationToken)
+        };
+    }
+}
+
+[Authorize]
+[Route("mis-pagos")]
+public sealed class BillingController(IBillingService billing) : AppController
+{
+    [HttpGet("")]
+    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    {
+        ViewData["Title"] = "Mis pagos";
+        ViewData["Robots"] = "noindex";
+        ViewData["PaymentInstructions"] = billing.PaymentInstructions;
+        return View(await billing.ListMyOrdersAsync(CurrentUserId, cancellationToken));
+    }
+
+    [HttpPost("{id:guid}/anular")]
+    public async Task<IActionResult> Cancel(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await billing.CancelOrderAsync(CurrentActor with { IsAdmin = false }, id, "Anulada por el usuario.", cancellationToken);
+        if (HandleStatus(result) is { } status)
+        {
+            return status;
+        }
+
+        if (result.Succeeded)
+        {
+            Flash("La orden se anuló.");
+        }
+        else
+        {
+            FlashError(result.FirstError);
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+}
+
+[Authorize]
+[Route("")]
+public sealed class EngagementController(
+    IReviewService reviews,
+    IFavoriteService favorites,
+    IReportService reports,
+    IOwnershipClaimService claims,
+    IDirectoryService directory) : AppController
+{
+    [HttpPost("negocios/{id:guid}/resena")]
+    [EnableRateLimiting(RateLimitPolicies.Writes)]
+    public async Task<IActionResult> SaveReview(Guid id, [Bind(Prefix = "ReviewForm")] ReviewInput input, string slug, CancellationToken cancellationToken)
+    {
+        var result = await reviews.SaveAsync(CurrentActor, id, input, cancellationToken);
+        if (result.Status == ResultStatus.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (result.Succeeded)
+        {
+            Flash("¡Gracias! Tu reseña se publicó.");
+        }
+        else
+        {
+            FlashError(string.Join(" ", result.Errors.Select(e => e.Message)));
+        }
+
+        return LocalRedirect($"/negocios/{Uri.EscapeDataString(slug)}#resenas");
+    }
+
+    [HttpPost("resenas/{id:guid}/eliminar")]
+    public async Task<IActionResult> DeleteReview(Guid id, string? returnUrl, CancellationToken cancellationToken)
+    {
+        var result = await reviews.DeleteAsync(CurrentActor with { IsAdmin = false }, id, cancellationToken);
+        if (HandleStatus(result) is { } status)
+        {
+            return status;
+        }
+
+        Flash("Tu reseña se eliminó.");
+        return RedirectToLocal(returnUrl, nameof(MyReviews), "Engagement");
+    }
+
+    [HttpGet("perfil/resenas")]
+    public async Task<IActionResult> MyReviews(CancellationToken cancellationToken)
+    {
+        ViewData["Title"] = "Mis reseñas";
+        ViewData["Robots"] = "noindex";
+        return View(await reviews.ListMineAsync(CurrentUserId, cancellationToken));
+    }
+
+    [HttpPost("favoritos/{id:guid}")]
+    [EnableRateLimiting(RateLimitPolicies.Writes)]
+    public async Task<IActionResult> ToggleFavorite(Guid id, bool favorite, string? returnUrl, CancellationToken cancellationToken)
+    {
+        var result = await favorites.SetAsync(CurrentUserId, id, favorite, cancellationToken);
+        if (!result.Succeeded)
+        {
+            return NotFound();
+        }
+
+        if (Request.Headers.XRequestedWith == "fetch")
+        {
+            return Json(new { isFavorite = result.Value!.IsFavorite, count = result.Value.FavoriteCount });
+        }
+
+        Flash(result.Value!.IsFavorite ? "Agregado a tus favoritos." : "Eliminado de tus favoritos.");
+        return RedirectToLocal(returnUrl, nameof(Favorites), "Engagement");
+    }
+
+    [HttpGet("favoritos")]
+    public async Task<IActionResult> Favorites([FromQuery(Name = "pagina")] int page, CancellationToken cancellationToken)
+    {
+        ViewData["Title"] = "Mis favoritos";
+        ViewData["Robots"] = "noindex";
+        return View(await favorites.ListAsync(CurrentUserId, page, cancellationToken));
+    }
+
+    [HttpGet("negocios/{slug}/reportar")]
+    public async Task<IActionResult> ReportBusiness(string slug, CancellationToken cancellationToken)
+    {
+        var detail = (await directory.GetDetailAsync(slug, CurrentUserId, false, cancellationToken)).Detail;
+        if (detail is null || !detail.IsPubliclyVisible)
+        {
+            return NotFound();
+        }
+
+        ViewData["Title"] = "Reportar negocio";
+        ViewData["Robots"] = "noindex";
+        return View("Report", new ReportFormViewModel
+        {
+            TargetName = detail.Data.Name,
+            BackUrl = $"/negocios/{slug}",
+            PostUrl = $"/negocios/{slug}/reportar",
+            Reasons = Report.BusinessReasons
+        });
+    }
+
+    [HttpPost("negocios/{slug}/reportar")]
+    [EnableRateLimiting(RateLimitPolicies.Writes)]
+    public async Task<IActionResult> ReportBusiness(string slug, [Bind(Prefix = "Input")] ReportInput input, CancellationToken cancellationToken)
+    {
+        var detail = (await directory.GetDetailAsync(slug, CurrentUserId, false, cancellationToken)).Detail;
+        if (detail is null)
+        {
+            return NotFound();
+        }
+
+        var result = await reports.ReportBusinessAsync(CurrentActor, detail.Data.Id, input, cancellationToken);
+        if (HandleStatus(result) is { } status)
+        {
+            return status;
+        }
+
+        if (result.Succeeded)
+        {
+            Flash("Gracias por tu reporte. Nuestro equipo lo revisará.");
+            return LocalRedirect($"/negocios/{Uri.EscapeDataString(slug)}");
+        }
+
+        AddErrors(result, "Input");
+        ViewData["Title"] = "Reportar negocio";
+        return View("Report", new ReportFormViewModel
+        {
+            TargetName = detail.Data.Name,
+            BackUrl = $"/negocios/{slug}",
+            PostUrl = $"/negocios/{slug}/reportar",
+            Reasons = Report.BusinessReasons,
+            Input = input
+        });
+    }
+
+    [HttpGet("resenas/{id:guid}/reportar")]
+    public async Task<IActionResult> ReportReview(Guid id, string slug, CancellationToken cancellationToken)
+    {
+        ViewData["Title"] = "Reportar reseña";
+        ViewData["Robots"] = "noindex";
+        var name = (await directory.GetDetailAsync(slug, CurrentUserId, false, cancellationToken)).Detail?.Data.Name;
+        if (name is null)
+        {
+            return NotFound();
+        }
+
+        return View("Report", new ReportFormViewModel
+        {
+            TargetName = $"Reseña en {name}",
+            BackUrl = $"/negocios/{slug}#resenas",
+            PostUrl = $"/resenas/{id}/reportar?slug={Uri.EscapeDataString(slug)}",
+            Reasons = Report.ReviewReasons
+        });
+    }
+
+    [HttpPost("resenas/{id:guid}/reportar")]
+    [EnableRateLimiting(RateLimitPolicies.Writes)]
+    public async Task<IActionResult> ReportReview(Guid id, string slug, [Bind(Prefix = "Input")] ReportInput input, CancellationToken cancellationToken)
+    {
+        var result = await reports.ReportReviewAsync(CurrentActor, id, input, cancellationToken);
+        if (HandleStatus(result) is { } status)
+        {
+            return status;
+        }
+
+        if (result.Succeeded)
+        {
+            Flash("Gracias por tu reporte. Revisaremos la reseña.");
+            return LocalRedirect($"/negocios/{Uri.EscapeDataString(slug)}#resenas");
+        }
+
+        AddErrors(result, "Input");
+        ViewData["Title"] = "Reportar reseña";
+        return View("Report", new ReportFormViewModel
+        {
+            TargetName = "Reseña",
+            BackUrl = $"/negocios/{slug}#resenas",
+            PostUrl = $"/resenas/{id}/reportar?slug={Uri.EscapeDataString(slug)}",
+            Reasons = Report.ReviewReasons,
+            Input = input
+        });
+    }
+
+    [HttpGet("negocios/{slug}/reclamar")]
+    public async Task<IActionResult> Claim(string slug, CancellationToken cancellationToken)
+    {
+        var detail = (await directory.GetDetailAsync(slug, CurrentUserId, false, cancellationToken)).Detail;
+        if (detail is null || detail.IsOwner)
+        {
+            return NotFound();
+        }
+
+        ViewData["Title"] = $"Reclamar {detail.Data.Name}";
+        ViewData["Robots"] = "noindex";
+        return View(new ClaimFormViewModel { BusinessName = detail.Data.Name, BusinessSlug = slug });
+    }
+
+    [HttpPost("negocios/{slug}/reclamar")]
+    [EnableRateLimiting(RateLimitPolicies.Writes)]
+    public async Task<IActionResult> Claim(string slug, [Bind(Prefix = "Input")] ClaimInput input, CancellationToken cancellationToken)
+    {
+        var detail = (await directory.GetDetailAsync(slug, CurrentUserId, false, cancellationToken)).Detail;
+        if (detail is null)
+        {
+            return NotFound();
+        }
+
+        if (ModelState.IsValid)
+        {
+            var result = await claims.SubmitAsync(CurrentActor, detail.Data.Id, input, cancellationToken);
+            if (result.Succeeded)
+            {
+                Flash("Recibimos tu solicitud. Te notificaremos por correo cuando un administrador la revise.");
+                return LocalRedirect($"/negocios/{Uri.EscapeDataString(slug)}");
+            }
+
+            if (result.Status == ResultStatus.NotFound)
+            {
+                return NotFound();
+            }
+
+            AddErrors(result, "Input");
+        }
+
+        ViewData["Title"] = $"Reclamar {detail.Data.Name}";
+        return View(new ClaimFormViewModel { BusinessName = detail.Data.Name, BusinessSlug = slug, Input = input });
+    }
+}

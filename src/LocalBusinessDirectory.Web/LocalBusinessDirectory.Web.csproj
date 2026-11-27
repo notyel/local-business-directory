@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <UserSecretsId>lbd-web-6f1c2b9e-1d3a-4a8f-9a77-2b0c1e5d7a10</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\LocalBusinessDirectory.Application\LocalBusinessDirectory.Application.csproj" />
+    <ProjectReference Include="..\LocalBusinessDirectory.Infrastructure\LocalBusinessDirectory.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.Google" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.MicrosoftAccount" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.Facebook" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Remove="package.json;package-lock.json" />
+    <None Include="package.json" />
+    <Content Update="App_Data\**" CopyToPublishDirectory="Never" CopyToOutputDirectory="Never" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="LocalBusinessDirectory.IntegrationTests" />
+  </ItemGroup>
+  <!-- Compila Tailwind CSS antes de cada build cuando las dependencias de npm están instaladas. -->
+  <Target Name="BuildTailwindCss" BeforeTargets="Build" Condition="Exists('node_modules')">
+    <Exec Command="npm run build:css" StandardOutputImportance="low" />
+  </Target>
+</Project>
