@@ -7,18 +7,18 @@
     var city = await Location.GetCityAsync();
 }
 @* Hero: Carbón como base estructural, Amarillo como acento de marca, Rojo para el indicador de ubicación. *@
-<section class="relative overflow-hidden bg-carbon text-white">
+<section class="relative overflow-hidden bg-carbon text-white" data-auto-locate>
     <div class="pointer-events-none absolute -top-24 -right-24 hidden h-96 w-96 rounded-full border-[48px] border-white/[0.04] lg:block" aria-hidden="true"></div>
     <div class="container-page relative flex flex-col gap-7 py-12 sm:py-16 lg:py-20">
-        <div class="max-w-3xl">
+        <div class="max-w-5xl">
             <p class="inline-flex items-center gap-2 text-sm font-semibold text-gris-300">
                 <span class="h-2 w-2 rounded-full bg-rojo-500" aria-hidden="true"></span>
-                @(city is null ? "Descubrimiento local en Colombia" : $"Explorando {city.FullName}")
+                <span data-city-eyebrow>@(city is null ? "Descubrimiento local en Colombia" : $"Explorando {city.FullName}")</span>
             </p>
-            <h1 class="mt-4 font-display text-[34px] leading-[1.05] font-extrabold tracking-[-0.02em] sm:text-5xl lg:text-[56px]">
-                Encuentra lo mejor <span class="text-amarillo-400">cerca de ti</span>
+            <h1 class="mt-4 font-display text-[34px] leading-[1.05] font-extrabold tracking-[-0.02em] text-balance sm:text-5xl lg:text-[56px]">
+                Encuentra lo mejor <span class="whitespace-nowrap text-amarillo-400">cerca de ti</span>
             </h1>
-            <p class="mt-4 max-w-2xl text-base text-gris-300 sm:text-lg">Negocios, servicios, productos y lugares de interés con horarios, ubicación y reseñas reales.</p>
+            <p class="mt-4 max-w-3xl text-base text-gris-300 sm:text-lg">Negocios, servicios, productos y lugares de interés con horarios, ubicación y reseñas reales.</p>
         </div>
 
         <div class="text-carbon">

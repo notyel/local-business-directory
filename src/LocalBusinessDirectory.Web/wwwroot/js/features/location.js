@@ -153,3 +153,57 @@ document.addEventListener('submit', (event) => {
     }
   });
 });
+
+// Detección automática de la ciudad: en el inicio ([data-auto-locate]), si el visitante aún no eligió ciudad,
+// el navegador pide permiso de ubicación una sola vez. Con permiso, se elige el municipio más cercano.
+const AUTO_KEY = 'nayuba_ubicacion_preguntada';
+
+function applyCity(city) {
+  rememberCity(city.code);
+  document.querySelectorAll('[data-city-combobox]').forEach((root) => {
+    const input = root.querySelector('[data-city-input]');
+    const hidden = root.querySelector('[data-city-code]');
+    if (input && hidden && !hidden.value) {
+      input.value = city.fullName;
+      hidden.value = city.code;
+      hidden.disabled = false;
+    }
+  });
+  document.querySelectorAll('[data-city-label]').forEach((el) => { el.textContent = city.name; });
+  document.querySelectorAll('[data-city-eyebrow]').forEach((el) => { el.textContent = `Explorando ${city.fullName}`; });
+}
+
+function autoLocate() {
+  const hasCity = document.cookie.split('; ').some((c) => c.startsWith(`${COOKIE}=`) && c.length > COOKIE.length + 1);
+  let asked = false;
+  try {
+    asked = localStorage.getItem(AUTO_KEY) === '1';
+  } catch {
+    // Almacenamiento no disponible (modo privado estricto): se pregunta igual.
+  }
+  if (hasCity || asked || !navigator.geolocation || !window.isSecureContext) {
+    return;
+  }
+  try {
+    localStorage.setItem(AUTO_KEY, '1');
+  } catch {
+    // Sin almacenamiento, el navegador recuerda por sí mismo si el permiso fue negado.
+  }
+  navigator.geolocation.getCurrentPosition(async (position) => {
+    const { latitude, longitude } = position.coords;
+    try {
+      const response = await fetch(`/geo/cercano?lat=${latitude.toFixed(5)}&lng=${longitude.toFixed(5)}`, { headers: { Accept: 'application/json' } });
+      if (response.ok) {
+        applyCity(await response.json());
+      }
+    } catch {
+      // Sin conexión: el visitante puede elegir la ciudad manualmente.
+    }
+  }, () => {
+    // Permiso negado o no disponible: se mantiene "Elige tu ciudad".
+  }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
+}
+
+if (document.querySelector('[data-auto-locate]')) {
+  autoLocate();
+}

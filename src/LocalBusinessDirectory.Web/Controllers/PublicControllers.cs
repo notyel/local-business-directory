@@ -83,6 +83,14 @@ public sealed class GeoController(IGeographyService geography) : Controller
         var list = await geography.SearchMunicipalitiesAsync(q, 8, cancellationToken);
         return Json(list.Select(m => new { code = m.Code, name = m.Name, department = m.DepartmentName, fullName = m.FullName }));
     }
+
+    /// <summary>Municipio más cercano a unas coordenadas (detección automática de la ciudad del visitante).</summary>
+    [HttpGet("cercano")]
+    public async Task<IActionResult> Nearest([FromQuery] double lat, [FromQuery] double lng, CancellationToken cancellationToken)
+    {
+        var m = await geography.FindNearestMunicipalityAsync(lat, lng, cancellationToken);
+        return m is null ? NotFound() : Json(new { code = m.Code, name = m.Name, department = m.DepartmentName, fullName = m.FullName });
+    }
 }
 
 /// <summary>Ubicación preferida del visitante (país y ciudad), persistente en una cookie.</summary>
