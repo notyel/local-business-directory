@@ -59,7 +59,7 @@ public interface IEmailTransport
 /// <summary>Plantillas de correo transaccional. Todo dato dinámico se codifica en HTML.</summary>
 public static class EmailTemplates
 {
-    public const string SiteName = "Directorio Comercial de Colombia";
+    public const string SiteName = "Nayuba";
 
     private static readonly HtmlEncoder Html = HtmlEncoder.Default;
 
@@ -139,7 +139,7 @@ public static class EmailTemplates
         var lines = paragraphs.Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
         var htmlParagraphs = string.Concat(lines.Select(p => $"<p style=\"margin:0 0 12px\">{Html.Encode(p)}</p>"));
         var button = action is { } a
-            ? $"<p style=\"margin:24px 0\"><a href=\"{Html.Encode(a.Url)}\" style=\"background:#0f766e;color:#ffffff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:600\">{Html.Encode(a.Text)}</a></p><p style=\"font-size:12px;color:#64748b\">Si el botón no funciona copia este enlace: {Html.Encode(a.Url)}</p>"
+            ? $"<p style=\"margin:24px 0\"><a href=\"{Html.Encode(a.Url)}\" style=\"background:#FFC61A;color:#141412;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:600\">{Html.Encode(a.Text)}</a></p><p style=\"font-size:12px;color:#5C584F\">Si el botón no funciona copia este enlace: {Html.Encode(a.Url)}</p>"
             : string.Empty;
 
         var html = $"""
@@ -151,7 +151,7 @@ public static class EmailTemplates
             <p style="margin:0 0 12px">{Html.Encode(greeting)}</p>
             {htmlParagraphs}{button}
             </div>
-            <p style="font-size:12px;color:#64748b;text-align:center;margin-top:16px">{Html.Encode(SiteName)}</p>
+            <p style="font-size:12px;color:#5C584F;text-align:center;margin-top:16px">{Html.Encode(SiteName)}</p>
             </div></body></html>
             """;
 

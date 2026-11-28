@@ -21,14 +21,14 @@
     };
 }
 <div class="container-page py-8">
-    <h1 class="mb-4 text-3xl font-black">Administración</h1>
+    <h1 class="mb-4 text-3xl font-display font-extrabold">Administración</h1>
     <partial name="_AdminNav" />
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
         @foreach (var (label, value, url) in tiles)
         {
             <a href="@url" class="card p-4 hover:shadow-md">
                 <p class="text-xs text-slate-500">@label</p>
-                <p class="mt-1 text-xl font-black">@value</p>
+                <p class="mt-1 text-xl font-display font-extrabold">@value</p>
             </a>
         }
     </div>

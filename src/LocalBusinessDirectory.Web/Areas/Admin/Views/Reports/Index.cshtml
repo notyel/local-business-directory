@@ -6,7 +6,7 @@
     var returnUrl = Context.Request.Path + Context.Request.QueryString;
 }
 <div class="container-page py-8">
-    <h1 class="mb-4 text-3xl font-black">Reportes</h1>
+    <h1 class="mb-4 text-3xl font-display font-extrabold">Reportes</h1>
     <partial name="_AdminNav" />
     <nav class="mb-4 flex gap-1 text-sm">
         @foreach (var (s, label) in new[] { (ReportStatus.Open, "Abiertos"), (ReportStatus.Resolved, "Resueltos"), (ReportStatus.Dismissed, "Descartados") })

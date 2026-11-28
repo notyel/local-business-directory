@@ -27,10 +27,21 @@ if (mapElement && resultsElement && window.lbdMaps) {
     return JSON.parse(json);
   }
 
+  function pinStyle(featured, active) {
+    if (active) {
+      return { background: '#D7263D', glyphColor: '#ffffff' };
+    }
+    return featured ? { background: '#FFC61A', glyphColor: '#141412' } : { background: '#141412', glyphColor: '#ffffff' };
+  }
+
   function highlight(id, active) {
     const entry = markers.get(id);
     if (entry) {
-      entry.pin.background = active ? '#f59e0b' : (entry.featured ? '#d97706' : '#0f766e');
+      // Pines Nayuba: Tinta por defecto, Amarillo Sol si es destacado, Rojo Brasa si está seleccionado.
+      const style = pinStyle(entry.featured, active);
+      entry.pin.background = style.background;
+      entry.pin.glyphColor = style.glyphColor;
+      entry.pin.scale = active ? 1.2 : 1;
       entry.marker.zIndex = active ? 1000 : null;
     }
     resultsElement.querySelector(`[data-business-card][data-id="${id}"]`)?.classList.toggle('ring-2', active);
@@ -41,7 +52,7 @@ if (mapElement && resultsElement && window.lbdMaps) {
     markers = new Map();
     const bounds = new google.maps.LatLngBounds();
     for (const item of readMarkers()) {
-      const pin = new PinElement({ background: item.featured ? '#d97706' : '#0f766e', borderColor: '#ffffff', glyphColor: '#ffffff' });
+      const pin = new PinElement({ ...pinStyle(item.featured, false), borderColor: '#ffffff' });
       const marker = new AdvancedMarkerElement({ map, position: { lat: item.lat, lng: item.lng }, title: item.name, content: pin.element });
       marker.addListener('click', () => {
         info.setContent(`<a href="${escapeHtml(item.url)}" style="font-weight:600">${escapeHtml(item.name)}</a>`);

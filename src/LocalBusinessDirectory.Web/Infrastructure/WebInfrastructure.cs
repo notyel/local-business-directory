@@ -10,7 +10,7 @@ public sealed class AppOptions
 
     /// <summary>URL pública absoluta (p. ej. https://directorio.co) usada en correos y SEO.</summary>
     public string BaseUrl { get; set; } = "https://localhost:5001";
-    public string SiteName { get; set; } = "Directorio Comercial de Colombia";
+    public string SiteName { get; set; } = "Nayuba";
 }
 
 public sealed class GoogleMapsOptions

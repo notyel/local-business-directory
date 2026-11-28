@@ -2,7 +2,7 @@
 @inject LocalBusinessDirectory.Application.Common.IFileStorage Storage
 <div class="container-page py-10">
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <h1 class="text-3xl font-black">Mis negocios</h1>
+        <h1 class="text-3xl font-display font-extrabold">Mis negocios</h1>
         <a href="/mis-negocios/registrar" class="btn-primary"><partial name="_Icon" model='"plus"' />Registrar negocio</a>
     </div>
     @if (Model.Count == 0)
@@ -18,7 +18,7 @@
             @foreach (var b in Model)
             {
                 <a href="/mis-negocios/@b.Id" class="card flex items-center gap-4 p-4 hover:shadow-md">
-                    <span class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand-50 text-xl font-black text-brand-700">
+                    <span class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-sol-100 font-display text-xl font-extrabold text-tinta">
                         @if (b.LogoKey is not null)
                         {
                             <img src="@Storage.GetPublicUrl(b.LogoKey)" alt="" class="h-full w-full object-cover" loading="lazy" width="56" height="56" />

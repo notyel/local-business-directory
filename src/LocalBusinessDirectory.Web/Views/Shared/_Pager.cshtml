@@ -12,11 +12,11 @@
         {
             if (i == Model.Page)
             {
-                <span class="btn-primary btn-sm" aria-current="page">@i</span>
+                <span class="btn-dark btn-sm w-10 px-0" aria-current="page">@i</span>
             }
             else
             {
-                <a href="@Model.UrlFor(i)" class="btn-ghost btn-sm">@i</a>
+                <a href="@Model.UrlFor(i)" class="btn-ghost btn-sm w-10 px-0">@i</a>
             }
         }
         @if (Model.Page < Model.TotalPages)

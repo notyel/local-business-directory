@@ -6,15 +6,15 @@
     var offers = ViewData["Offers"] as IReadOnlyList<LocalBusinessDirectory.Application.Monetization.FeaturedOfferDto> ?? [];
 }
 <section class="container-page py-12">
-    <h1 class="text-3xl font-black">Planes para tu negocio</h1>
+    <h1 class="text-3xl font-display font-extrabold">Planes para tu negocio</h1>
     <p class="mt-2 max-w-2xl text-slate-600">Registrar tu negocio es gratis. Con un plan pago amplías tu ficha, obtienes estadísticas detalladas y ganas visibilidad en las búsquedas.</p>
     <div class="mt-8 grid gap-6 md:grid-cols-3">
         @foreach (var plan in Model)
         {
-            <div class="card flex flex-col p-6 @(plan.Code == "profesional" ? "ring-2 ring-brand-600" : "")">
+            <div class="card flex flex-col p-6 @(plan.Code == "profesional" ? "ring-2 ring-sol-400 border-sol-400" : "")">
                 <h2 class="text-xl font-bold">@plan.Name</h2>
                 <p class="mt-1 text-sm text-slate-600">@plan.Description</p>
-                <p class="mt-4 text-3xl font-black">
+                <p class="mt-4 text-3xl font-display font-extrabold">
                     @(plan.MonthlyPriceCop == 0 ? "Gratis" : Format.Cop(plan.MonthlyPriceCop))
                     @if (plan.MonthlyPriceCop > 0)
                     {
@@ -41,7 +41,7 @@
                 <div class="card p-5">
                     <p class="badge-brand">@Format.Scope(offer.Scope)</p>
                     <h3 class="mt-2 font-semibold">@offer.Name</h3>
-                    <p class="mt-2 text-2xl font-black">@Format.Cop(offer.PriceCop)</p>
+                    <p class="mt-2 text-2xl font-display font-extrabold">@Format.Cop(offer.PriceCop)</p>
                     <p class="text-sm text-slate-500">@offer.DurationDays días</p>
                 </div>
             }

@@ -19,7 +19,7 @@
             var point = data[i];
             var h = point.Count * (height - 10) / (double)max;
             var x = i * barWidth;
-            <rect x="@((x + barWidth * 0.15).ToString(culture))" y="@((height - h).ToString(culture))" width="@((barWidth * 0.7).ToString(culture))" height="@(h.ToString(culture))" rx="2" fill="#0f766e">
+            <rect x="@((x + barWidth * 0.15).ToString(culture))" y="@((height - h).ToString(culture))" width="@((barWidth * 0.7).ToString(culture))" height="@(h.ToString(culture))" rx="2" fill="#FFC61A" stroke="#D19600" stroke-width="0.5">
                 <title>@point.Date.ToString("dd/MM"): @point.Count</title>
             </rect>
         }

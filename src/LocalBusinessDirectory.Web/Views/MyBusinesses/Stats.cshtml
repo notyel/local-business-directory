@@ -19,7 +19,7 @@
         {
             <div class="card p-4">
                 <p class="text-xs text-slate-500">@Format.EventName(type)</p>
-                <p class="mt-1 text-2xl font-black">@Format.Number(Model.Totals.GetValueOrDefault(type))</p>
+                <p class="mt-1 text-2xl font-display font-extrabold">@Format.Number(Model.Totals.GetValueOrDefault(type))</p>
             </div>
         }
     </div>
@@ -32,7 +32,7 @@
     }
     else
     {
-        <div class="card mt-6 flex flex-col items-start gap-3 bg-brand-50 p-6 sm:flex-row sm:items-center sm:justify-between">
+        <div class="mt-6 flex flex-col items-start gap-3 rounded-2xl bg-piedra-50 p-6 sm:flex-row sm:items-center sm:justify-between">
             <p class="text-sm">Con tu plan <strong>@Model.PlanName</strong> ves los totales de 30 días. Los planes Profesional y Premium incluyen la evolución diaria y periodos de 7 y 90 días.</p>
             <a href="/mis-negocios/@Model.BusinessId/plan" class="btn-primary">Ver planes</a>
         </div>

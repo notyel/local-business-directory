@@ -204,3 +204,6 @@ public static class Format
 }
 
 public sealed record StatsChartModel(string Title, IReadOnlyList<DailyCount> Data);
+
+/// <summary>Estado vacío reutilizable: icono, título, explicación y una acción opcional (docs/design/04-sistema-diseno.md §15).</summary>
+public sealed record EmptyStateModel(string Icon, string Title, string Message, string? ActionText = null, string? ActionUrl = null);

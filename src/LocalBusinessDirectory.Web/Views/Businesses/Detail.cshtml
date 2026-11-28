@@ -64,7 +64,7 @@
     <script type="application/ld+json" nonce="@nonce">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(jsonLd, jsonOptions))</script>
 }
 
-<div class="bg-gradient-to-br from-brand-100 to-brand-50">
+<div class="bg-piedra-100">
     <div class="relative mx-auto h-48 max-w-7xl overflow-hidden sm:h-72 sm:rounded-b-3xl">
         @if (d.CoverUrl is not null)
         {
@@ -89,12 +89,12 @@
             }
             else
             {
-                <span class="text-3xl font-black text-brand-700">@b.Name[..1]</span>
+                <span class="font-display text-3xl font-extrabold text-tinta">@b.Name[..1]</span>
             }
         </div>
         <div class="flex-1 pb-1">
             <partial name="_Breadcrumbs" model="crumbs" />
-            <h1 class="flex flex-wrap items-center gap-2 text-3xl font-black">
+            <h1 class="flex flex-wrap items-center gap-2 text-3xl font-display font-extrabold">
                 @b.Name
                 @if (b.IsVerified)
                 {
@@ -173,7 +173,7 @@
                                 </div>
                                 @if (s.PriceFrom is { } price)
                                 {
-                                    <p class="shrink-0 text-sm font-semibold text-brand-800">Desde @Format.Cop(price)</p>
+                                    <p class="shrink-0 text-sm font-semibold text-tinta tabular-nums">Desde @Format.Cop(price)</p>
                                 }
                             </li>
                         }
@@ -222,7 +222,7 @@
                 {
                     <div class="mt-4 grid gap-6 sm:grid-cols-3">
                         <div class="text-center">
-                            <p class="text-5xl font-black">@Format.Rating(reviews.Summary.Average)</p>
+                            <p class="text-5xl font-display font-extrabold">@Format.Rating(reviews.Summary.Average)</p>
                             <partial name="_Stars" model="reviews.Summary.Average" />
                             <p class="text-sm text-slate-500">@Format.Plural(reviews.Summary.Count, "reseña", "reseñas")</p>
                         </div>
@@ -233,7 +233,7 @@
                                 var pct = reviews.Summary.Count == 0 ? 0 : count * 100 / reviews.Summary.Count;
                                 <div class="flex items-center gap-2 text-sm">
                                     <span class="w-10">@star ★</span>
-                                    <span class="h-2 flex-1 overflow-hidden rounded-full bg-slate-100"><span class="block h-full rounded-full bg-accent-400" style="width:@pct%"></span></span>
+                                    <span class="h-2 flex-1 overflow-hidden rounded-full bg-slate-100"><span class="block h-full rounded-full bg-sol-400" style="width:@pct%"></span></span>
                                     <span class="w-8 text-right text-slate-500">@count</span>
                                 </div>
                             }
@@ -267,8 +267,8 @@
                                     <div class="flex flex-row-reverse justify-end gap-1" data-star-input>
                                         @for (var star = 5; star >= 1; star--)
                                         {
-                                            <input type="radio" id="rating-@star" name="ReviewForm.Rating" value="@star" class="peer sr-only [&:checked~label]:text-accent-400" checked="@(existing?.Rating == star)" required />
-                                            <label for="rating-@star" class="cursor-pointer text-3xl text-slate-300 peer-checked:text-accent-400 hover:text-accent-400 [&:hover~label]:text-accent-400" title="@star estrella(s)">★</label>
+                                            <input type="radio" id="rating-@star" name="ReviewForm.Rating" value="@star" class="peer sr-only [&:checked~label]:text-sol-500" checked="@(existing?.Rating == star)" required />
+                                            <label for="rating-@star" class="cursor-pointer text-3xl text-slate-300 peer-checked:text-sol-500 hover:text-sol-500 [&:hover~label]:text-sol-500" title="@star estrella(s)">★</label>
                                         }
                                     </div>
                                 </fieldset>
@@ -312,19 +312,19 @@
             </section>
         </div>
 
-        <aside class="space-y-6">
+        <aside class="space-y-6 lg:sticky lg:top-24 lg:self-start">
             <section class="card p-5" aria-labelledby="contact">
                 <h2 id="contact" class="font-bold">Contacto</h2>
                 <div class="mt-4 grid gap-2">
                     @if (b.WhatsApp is not null)
                     {
-                        <a href="https://wa.me/@b.WhatsApp.TrimStart('+')" target="_blank" rel="noopener" class="btn bg-emerald-600 text-white hover:bg-emerald-700" data-track="WhatsAppClick" data-business="@b.Id"><partial name="_Icon" model='"chat"' />WhatsApp</a>
+                        <a href="https://wa.me/@b.WhatsApp.TrimStart('+')" target="_blank" rel="noopener" class="btn-secondary" data-track="WhatsAppClick" data-business="@b.Id"><partial name="_Icon" model='"chat"' />WhatsApp</a>
                     }
                     @if (b.Phone is not null)
                     {
-                        <a href="tel:@b.Phone" class="btn-primary" data-track="PhoneClick" data-business="@b.Id"><partial name="_Icon" model='"phone"' />Llamar @ColombianPhone.Format(b.Phone)</a>
+                        <a href="tel:@b.Phone" class="btn-secondary" data-track="PhoneClick" data-business="@b.Id"><partial name="_Icon" model='"phone"' />Llamar @ColombianPhone.Format(b.Phone)</a>
                     }
-                    <a href="@directionsUrl" target="_blank" rel="noopener" class="btn-secondary" data-track="DirectionsClick" data-business="@b.Id"><partial name="_Icon" model='"directions"' />Cómo llegar</a>
+                    <a href="@directionsUrl" target="_blank" rel="noopener" class="btn-primary" data-track="DirectionsClick" data-business="@b.Id"><partial name="_Icon" model='"directions"' />Cómo llegar</a>
                     @if (b.Website is not null)
                     {
                         <a href="@b.Website" target="_blank" rel="noopener nofollow ugc" class="btn-secondary" data-track="WebsiteClick" data-business="@b.Id"><partial name="_Icon" model='"link"' />Sitio web</a>

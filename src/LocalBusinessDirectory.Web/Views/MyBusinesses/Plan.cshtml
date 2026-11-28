@@ -15,7 +15,7 @@
                     <input type="hidden" name="planId" value="@plan.Id" />
                     <h3 class="text-lg font-bold">@plan.Name</h3>
                     <p class="text-sm text-slate-600">@plan.Description</p>
-                    <p class="mt-2 text-2xl font-black">@Format.Cop(plan.MonthlyPriceCop)<span class="text-sm font-medium text-slate-500"> /mes</span></p>
+                    <p class="mt-2 text-2xl font-display font-extrabold">@Format.Cop(plan.MonthlyPriceCop)<span class="text-sm font-medium text-slate-500"> /mes</span></p>
                     <div class="mt-3 flex items-center gap-2">
                         <label class="text-sm" for="months-@plan.Id">Duración</label>
                         <select id="months-@plan.Id" name="months" class="input w-auto py-1.5">
@@ -45,7 +45,7 @@
                     <input type="hidden" name="offerId" value="@offer.Id" />
                     <span class="badge-brand self-start">@Format.Scope(offer.Scope)</span>
                     <p class="mt-2 font-semibold">@offer.Name</p>
-                    <p class="text-xl font-black">@Format.Cop(offer.PriceCop)</p>
+                    <p class="text-xl font-display font-extrabold">@Format.Cop(offer.PriceCop)</p>
                     <button type="submit" class="btn-secondary btn-sm mt-auto">Solicitar</button>
                 </form>
             }

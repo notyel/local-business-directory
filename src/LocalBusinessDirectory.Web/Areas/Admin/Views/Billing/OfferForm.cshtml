@@ -5,7 +5,7 @@
     var id = ViewData["Id"] as int?;
 }
 <div class="container-page max-w-2xl py-8">
-    <h1 class="mb-4 text-3xl font-black">@ViewData["Title"]</h1>
+    <h1 class="mb-4 text-3xl font-display font-extrabold">@ViewData["Title"]</h1>
     <partial name="_AdminNav" />
     <form method="post" action="@(id is null ? "/admin/facturacion/ofertas/nueva" : $"/admin/facturacion/ofertas/{id}")" class="card grid gap-4 p-6 sm:grid-cols-2" novalidate>
         <div class="sm:col-span-2"><partial name="_ValidationSummary" /></div>
