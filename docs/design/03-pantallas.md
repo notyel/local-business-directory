@@ -283,3 +283,17 @@ reseñas → invitación a escribir la primera; no publicado → aviso visible s
 - **Avanzada** (`/buscar#busqueda-avanzada`): panel plegable, abierto solo si hay filtros activos (con contador).
   Tipo de resultado (Todo / Negocios / Lugares), palabras clave, categoría y subcategoría, departamento y municipio,
   orden, abierto ahora, verificados, calificación mínima y distancia con radio.
+
+## 12. Resultados con filtros laterales (implementado)
+
+Aplica a `/buscar`, `/lugares`, `/categorias/{slug}` y `/directorio/…` (`Views/Search/Index.cshtml`).
+
+- **Escritorio (≥1024 px):** columna izquierda fija de 17 rem con los filtros por grupos (Mostrar, Categoría o
+  subcategorías como enlaces, Disponibilidad, Calificación con estrellas, Distancia, Ubicación). Cada cambio se aplica
+  al instante. A la derecha: "Ordenar por", Lista/Mapa, chips de filtros activos con ✕ y "Limpiar todo", y resultados
+  en filas numeradas (`Cards/_ListingRow`: foto a la izquierda, calificación, tipo, categoría, ciudad, distancia,
+  descripción y estado).
+- **Móvil:** barra fija con **Filtros (n)**, orden y vista; debajo, filtros rápidos deslizables (Abierto ahora,
+  4+ estrellas, Verificados, Cerca de mí). "Filtros" abre una hoja a pantalla completa con controles de 44 px, cierre
+  con ✕ o Esc, y pie fijo con **Limpiar** y **Ver resultados**. La página no se desplaza mientras la hoja está abierta.
+- Las URL omiten parámetros vacíos y el orden por defecto. Sin JavaScript, el formulario se envía con un botón.

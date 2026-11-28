@@ -3,12 +3,15 @@
     var result = Model.Result;
     var items = result.Results;
     var compact = Model.MapView;
-    var gridClass = compact ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2" : "grid gap-5 sm:grid-cols-2 lg:grid-cols-4";
+    // Lista: filas con foto a la izquierda. Mapa: tarjetas compactas junto al mapa.
+    var gridClass = compact ? "grid gap-4 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2" : "grid gap-4";
+    var cardPartial = compact ? "Cards/_ListingCard" : "Cards/_ListingRow";
+    var firstIndex = (items.Page - 1) * items.PageSize;
     var markers = result.Featured.Concat(items.Items).Select(i => new { id = i.Id, name = i.Name, lat = i.Latitude, lng = i.Longitude, url = i.Url, rating = i.RatingAverage, featured = i.IsFeatured });
 }
 <div data-results-root>
-    <p class="text-sm text-slate-600" aria-live="polite">
-        @Format.Plural(items.TotalCount, "resultado", "resultados")
+    <p class="text-sm text-gris-600" aria-live="polite">
+        <strong class="font-semibold text-carbon">@Format.Plural(items.TotalCount, "resultado", "resultados")</strong>
         @if (result.RadiusKm is { } radius)
         {
             <span>· a menos de @radius km de la ubicación seleccionada</span>
@@ -26,7 +29,7 @@
             <div class="@gridClass">
                 @foreach (var card in result.Featured)
                 {
-                    <partial name="Cards/_ListingCard" model="card" />
+                    <partial name="@cardPartial" model="card" />
                 }
             </div>
         </section>
@@ -46,9 +49,9 @@
     else
     {
         <div class="mt-4 @gridClass">
-            @foreach (var card in items.Items)
+            @for (var i = 0; i < items.Items.Count; i++)
             {
-                <partial name="Cards/_ListingCard" model="card" />
+                <partial name="@cardPartial" model="items.Items[i]" view-data='new ViewDataDictionary(ViewData) { ["Index"] = compact ? null : firstIndex + i + 1 }' />
             }
         </div>
         <partial name="Navigation/_Pager" model='new PagerModel(items.Page, items.TotalPages, p => QueryHelpers.Replace(Context.Request, "pagina", p == 1 ? null : p.ToString(), Model.FormAction))' />

@@ -175,7 +175,7 @@ public sealed class SearchController(
 
         query.Categoria = slug;
         var model = await BuildAsync(query, cancellationToken, heading: category.Name,
-            intro: category.Description ?? $"Negocios de {category.Name.ToLowerInvariant()} en Colombia.",
+            intro: category.Description ?? $"{category.Name} en Colombia: ubicación, horarios, cómo llegar y reseñas.",
             breadcrumbs: [new("Inicio", "/"), new("Categorías", "/categorias"), new(category.Name, null)],
             formAction: $"/categorias/{slug}");
         ViewData["Title"] = $"{category.Name} en Colombia";

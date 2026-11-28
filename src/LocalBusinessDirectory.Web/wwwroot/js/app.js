@@ -8,3 +8,4 @@ import './features/tracking.js';
 import './features/geolocation.js';
 import './features/location.js';
 import './features/schedule.js';
+import './features/filters.js';

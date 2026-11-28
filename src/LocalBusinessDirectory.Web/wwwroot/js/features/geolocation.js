@@ -33,7 +33,8 @@ document.addEventListener('click', (event) => {
       // La ubicación exacta reemplaza a la ciudad seleccionada.
       form.querySelectorAll('[data-city-code]').forEach((input) => { input.disabled = true; });
       form.querySelector('[data-geo-radius]')?.removeAttribute('disabled');
-      const sortSelect = form.querySelector('select[name="orden"]');
+      // El selector de orden puede estar fuera del formulario (atributo form="…").
+      const sortSelect = form.querySelector('select[name="orden"]') ?? (form.id ? document.querySelector(`select[name="orden"][form="${form.id}"]`) : null);
       if (sortSelect) {
         sortSelect.querySelector('option[value="Distance"]')?.removeAttribute('disabled');
         sortSelect.value = 'Distance';
