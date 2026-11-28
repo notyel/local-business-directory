@@ -1,0 +1,20 @@
+@model string?
+@{
+    // Logotipo oficial NAYUBA (docs/design/01-identidad-visual.md §2).
+    // Isotipo: flecha de ubicación oficial (wwwroot/brand/nayuba-icono.svg), sin alterar trazo ni colores.
+    // Variantes: null | "horizontal" (fondo claro), "dark" (fondo oscuro), "icon" (isotipo independiente), "large" (hero).
+    var variant = Model ?? "horizontal";
+    var onDark = variant == "dark";
+    var large = variant == "large";
+}
+@if (variant == "icon")
+{
+    <img src="~/brand/nayuba-icono.svg" alt="Nayuba" width="32" height="32" class="h-8 w-8 shrink-0" />
+}
+else
+{
+    <span class="inline-flex items-center @(large ? "gap-3" : "gap-2")">
+        <img src="~/brand/nayuba-icono.svg" alt="" width="32" height="32" class="@(large ? "h-12 w-12" : "h-7 w-7 sm:h-8 sm:w-8") shrink-0" />
+        <span class="font-display leading-none font-extrabold tracking-[-0.02em] @(large ? "text-4xl" : "text-[22px] sm:text-2xl") @(onDark ? "text-white" : "text-carbon")">Nayuba</span>
+    </span>
+}

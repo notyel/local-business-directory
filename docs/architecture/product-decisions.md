@@ -75,3 +75,13 @@ Quedan fuera: promociones, sucursales, citas, reservas y cotizaciones.
 - Respuestas del propietario y fotos en reseñas.
 - Pasarela de pago en línea y facturación electrónica DIAN.
 - API REST pública.
+
+## Lugares de interés (no comerciales)
+
+- Se modelan en la misma tabla de fichas (`businesses`) con `kind = Place` y un perfil editorial 1:1 en
+  `place_profiles` (tipo, historia, información para visitantes, entradas, duración, mejor momento, accesibilidad,
+  características, título y descripción SEO). Reutilizan búsqueda, mapa, galería, horarios, reseñas, favoritos,
+  analítica y sitemap sin duplicar código, pero no se comportan como comercios: no tienen propietario, no se pueden
+  reclamar, no exigen datos de contacto y tienen URL (`/lugares/{slug}`) y perfil propios.
+- Solo los administradores los registran y editan. En desarrollo se siembran dos ejemplos de Cartagena
+  (`Database:SeedSamplePlaces`), sin horarios ni tarifas inventadas.

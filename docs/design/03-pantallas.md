@@ -256,3 +256,30 @@ destructivas siempre con modal de confirmación que nombra el elemento.
 **Responsive:** el admin se diseña para escritorio (≥1024 px) pero es usable en tablet y móvil: barra lateral en
 `<dialog>`, tablas con desplazamiento horizontal dentro de su contenedor y columna de acciones fija, métricas en 2
 columnas.
+
+---
+
+## 10. Perfil de lugar de interés — `/lugares/{slug}` (implementado)
+
+**Objetivo:** ser la mejor página de referencia sobre el lugar (superior a una ficha comercial) y posicionar en buscadores.
+
+**Distribución:** migas → rótulo rojo (tipo · ciudad) → H1 grande → calificación, categoría y estado → acciones
+(Cómo llegar *primaria*, Guardar, Compartir, Editar si es administrador) → galería en mosaico (o bloque Carbón si no hay
+fotos) → navegación de secciones fija (Resumen, Historia, Planea tu visita, Fotos, Reseñas, Ubicación, Cerca) →
+contenido en dos columnas: *Resumen con datos clave* (tipo, horario de hoy, entradas, duración, mejor momento,
+dirección), *Historia y contexto*, *Planea tu visita* (información práctica, características, accesibilidad), *Fotos*,
+*Reseñas*; lateral fijo con mapa, horario de visita y enlaces → *Otros lugares cerca* y *Negocios cerca*.
+
+**SEO:** título y meta descripción propios (o generados), canónica, Open Graph con la primera foto, JSON-LD con tipo
+específico, geo, dirección, imágenes, horarios, `amenityFeature` y `aggregateRating`; sitemap con `/lugares/…`.
+
+**Estados:** sin fotos → bloque Carbón con el nombre; sin horario → aviso para verificar antes de la visita; sin
+reseñas → invitación a escribir la primera; no publicado → aviso visible solo para administradores.
+
+## 11. Búsqueda principal y avanzada (implementado)
+
+- **Básica** (inicio y cabecera de resultados): País → Ciudad (autocompletado, persistente) → ¿Qué buscas? → Buscar.
+  Debajo: *Usar mi ubicación* y *Búsqueda avanzada*.
+- **Avanzada** (`/buscar#busqueda-avanzada`): panel plegable, abierto solo si hay filtros activos (con contador).
+  Tipo de resultado (Todo / Negocios / Lugares), palabras clave, categoría y subcategoría, departamento y municipio,
+  orden, abierto ahora, verificados, calificación mínima y distancia con radio.

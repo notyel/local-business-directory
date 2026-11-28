@@ -1,11 +1,11 @@
 @model LocalBusinessDirectory.Application.Identity.ProfileDto?
 <div class="container-page max-w-3xl py-10">
     <h1 class="mb-4 text-3xl font-display font-extrabold">Mi cuenta</h1>
-    <partial name="_ProfileNav" />
+    <partial name="Navigation/_ProfileNav" />
     <section class="card border-red-200 p-6">
         <h2 class="text-lg font-bold text-red-700">Eliminar mi cuenta</h2>
         <p class="mt-2 text-sm text-slate-700">Esta acción es <strong>irreversible</strong>. Se eliminarán tus reseñas, favoritos, credenciales y cuentas vinculadas, y se anonimizarán tu nombre y correo. Tus negocios quedarán sin propietario y despublicados (podrán reclamarse).</p>
-        <form method="post" action="/perfil/eliminar" class="mt-6 space-y-4" data-confirm="¿Seguro que quieres eliminar tu cuenta? Esta acción no se puede deshacer.">
+        <form method="post" action="/perfil/eliminar" class="form-stack mt-6" data-confirm="¿Seguro que quieres eliminar tu cuenta? Esta acción no se puede deshacer.">
             <div asp-validation-summary="All" class="validation-summary-errors" role="alert"></div>
             @if (Model?.HasPassword == true)
             {

@@ -1,0 +1,23 @@
+@model BusinessPageViewModel
+@{
+    // Botón Guardar/Guardado: sin sesión lleva a ingresar y vuelve a la misma ficha.
+    var b = Model.Detail.Data;
+}
+@if (Model.Detail.IsPubliclyVisible)
+{
+    if (Model.IsAuthenticated)
+    {
+        <form method="post" action="/favoritos/@b.Id" data-favorite-form>
+            <input type="hidden" name="favorite" value="@(Model.IsFavorite ? "false" : "true")" />
+            <input type="hidden" name="returnUrl" value="@b.Url" />
+            <button type="submit" class="btn-secondary" aria-pressed="@(Model.IsFavorite ? "true" : "false")" data-favorite-button>
+                <svg viewBox="0 0 24 24" class="h-5 w-5 @(Model.IsFavorite ? "fill-rojo-500 text-rojo-500" : "fill-none")" stroke="currentColor" stroke-width="1.75" aria-hidden="true" data-favorite-icon><path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z" /></svg>
+                <span data-favorite-label>@(Model.IsFavorite ? "Guardado" : "Guardar")</span>
+            </button>
+        </form>
+    }
+    else
+    {
+        <a href="/cuenta/ingresar?returnUrl=@Uri.EscapeDataString(b.Url)" class="btn-secondary"><partial name="UI/_Icon" model='"heart"' />Guardar</a>
+    }
+}

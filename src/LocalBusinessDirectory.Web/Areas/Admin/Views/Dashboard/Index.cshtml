@@ -42,10 +42,10 @@
         </nav>
     </div>
     <div class="mt-4 grid gap-6 lg:grid-cols-2">
-        <partial name="_BarChart" model='new StatsChartModel("Visitas a fichas", stats.DailyViews)' />
-        <partial name="_BarChart" model='new StatsChartModel("Negocios nuevos", stats.NewBusinesses)' />
-        <partial name="_BarChart" model='new StatsChartModel("Usuarios nuevos", stats.NewUsers)' />
-        <partial name="_BarChart" model='new StatsChartModel("Reseñas nuevas", stats.NewReviews)' />
+        <partial name="UI/_BarChart" model='new StatsChartModel("Visitas a fichas", stats.DailyViews)' />
+        <partial name="UI/_BarChart" model='new StatsChartModel("Negocios nuevos", stats.NewBusinesses)' />
+        <partial name="UI/_BarChart" model='new StatsChartModel("Usuarios nuevos", stats.NewUsers)' />
+        <partial name="UI/_BarChart" model='new StatsChartModel("Reseñas nuevas", stats.NewReviews)' />
     </div>
     <section class="card mt-6 p-6">
         <h2 class="font-bold">Negocios más vistos</h2>

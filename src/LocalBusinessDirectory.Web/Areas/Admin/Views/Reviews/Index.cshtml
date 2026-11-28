@@ -27,7 +27,7 @@
                         <span class="@(r.Status == ReviewStatus.Published ? "badge-green" : "badge-slate")">@(r.Status == ReviewStatus.Published ? "Publicada" : "Oculta")</span>
                     </span>
                 </div>
-                <partial name="_Stars" model="(decimal)r.Rating" />
+                <partial name="UI/_Stars" model="(decimal)r.Rating" />
                 <p class="prose-text mt-1 text-sm">@r.Comment</p>
                 <form method="post" action="/admin/resenas/@r.Id/visibilidad" class="mt-3 flex flex-wrap gap-2">
                     <input type="hidden" name="returnUrl" value="@returnUrl" />
@@ -45,5 +45,5 @@
             </li>
         }
     </ul>
-    <partial name="_Pager" model='new PagerModel(Model.Page, Model.TotalPages, p => QueryHelpers.Replace(Context.Request, "pagina", p.ToString()))' />
+    <partial name="Navigation/_Pager" model='new PagerModel(Model.Page, Model.TotalPages, p => QueryHelpers.Replace(Context.Request, "pagina", p.ToString()))' />
 </div>

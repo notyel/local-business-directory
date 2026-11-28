@@ -3,7 +3,7 @@
     var counts = ViewData["Counts"] as IReadOnlyDictionary<int, int> ?? new Dictionary<int, int>();
 }
 <div class="container-page py-10">
-    <partial name="_Breadcrumbs" model='new List<BreadcrumbItem> { new("Inicio", "/"), new("Categorías", null) }' />
+    <partial name="Navigation/_Breadcrumbs" model='new List<BreadcrumbItem> { new("Inicio", "/"), new("Categorías", null) }' />
     <h1 class="text-3xl font-display font-extrabold">Categorías</h1>
     <p class="mt-2 text-slate-600">Encuentra negocios por tipo de producto o servicio.</p>
     <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -11,7 +11,7 @@
         {
             <section class="card p-5">
                 <a href="/categorias/@category.Slug" class="flex items-center gap-3">
-                    <span class="flex h-11 w-11 items-center justify-center icon-circle"><partial name="_Icon" model="category.Icon" /></span>
+                    <span class="flex h-11 w-11 items-center justify-center icon-circle"><partial name="UI/_Icon" model="category.Icon" /></span>
                     <span>
                         <span class="block text-lg font-bold hover:underline">@category.Name</span>
                         <span class="text-sm text-slate-500">@Format.Plural(counts.GetValueOrDefault(category.Id), "negocio", "negocios")</span>

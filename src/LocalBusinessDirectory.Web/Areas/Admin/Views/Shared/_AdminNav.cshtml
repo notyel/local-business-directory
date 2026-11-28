@@ -2,12 +2,12 @@
     var current = Context.Request.Path.Value ?? string.Empty;
     var links = new[]
     {
-        ("/admin", "Panel"), ("/admin/negocios", "Negocios"), ("/admin/reportes", "Reportes"), ("/admin/reclamaciones", "Reclamaciones"),
+        ("/admin", "Panel"), ("/admin/negocios", "Negocios y lugares"), ("/admin/reportes", "Reportes"), ("/admin/reclamaciones", "Reclamaciones"),
         ("/admin/resenas", "Reseñas"), ("/admin/usuarios", "Usuarios"), ("/admin/categorias", "Categorías"),
         ("/admin/facturacion", "Órdenes"), ("/admin/facturacion/planes", "Planes"), ("/admin/anuncios", "Publicidad"), ("/admin/auditoria", "Auditoría")
     };
 }
-<nav class="-mx-4 mb-6 flex gap-1 overflow-x-auto border-b border-piedra-200 px-4 pb-3 text-sm sm:mx-0 sm:flex-wrap sm:px-0" aria-label="Administración">
+<nav class="-mx-4 mb-6 flex gap-1 overflow-x-auto border-b border-gris-200 px-4 pb-3 text-sm sm:mx-0 sm:flex-wrap sm:px-0" aria-label="Administración">
     @foreach (var (url, label) in links)
     {
         var active = url == "/admin" ? current == "/admin" : current.StartsWith(url, StringComparison.Ordinal) && !(url == "/admin/facturacion" && current.StartsWith("/admin/facturacion/planes"));

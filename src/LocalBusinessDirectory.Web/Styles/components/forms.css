@@ -1,0 +1,55 @@
+/*
+ * Formularios: etiqueta siempre visible, ayuda bajo el campo, errores con icono y texto,
+ * obligatorios marcados de forma explícita (*, con leyenda), estado de carga en el botón de envío.
+ * Estructura: .form-card > .form-section (cabecera + .form-grid > .field) > .form-actions
+ */
+@layer components {
+  .form-card { @apply rounded-2xl border border-gris-200 bg-white; }
+  .form-section { @apply grid gap-5 border-b border-gris-200 p-5 last:border-b-0 sm:p-7 lg:grid-cols-[minmax(0,15rem)_1fr] lg:gap-10; }
+  .form-section-head h2 { @apply font-display text-base font-bold text-carbon; }
+  .form-section-head p { @apply mt-1 text-sm leading-relaxed text-gris-600; }
+  .form-grid { @apply grid content-start gap-5 sm:grid-cols-2; }
+  .form-grid > .field-full { @apply sm:col-span-2; }
+  .form-actions { @apply flex flex-col-reverse gap-2 rounded-b-2xl border-t border-gris-200 bg-gris-50 p-5 sm:flex-row sm:items-center sm:justify-end sm:px-7; }
+  .form-narrow { @apply mx-auto w-full max-w-md; }
+  .form-stack { @apply grid gap-5; }
+
+  .field { @apply flex min-w-0 flex-col; }
+  .label { @apply mb-1.5 flex flex-wrap items-baseline gap-x-1.5 text-sm font-semibold text-carbon; }
+  .label-optional { @apply text-xs font-normal text-gris-500; }
+  .required-mark { @apply font-bold text-rojo-600; }
+  .hint { @apply mt-1.5 text-[13px] leading-snug text-gris-500; }
+  .required-legend { @apply text-[13px] text-gris-500; }
+
+  .input {
+    @apply block min-h-11 w-full rounded-xl border border-gris-300 bg-white px-3.5 py-2.5 text-base text-carbon shadow-xs transition-colors
+      placeholder:text-gris-400 hover:border-gris-400 focus:border-carbon focus:ring-3 focus:ring-amarillo-300 focus:outline-none
+      disabled:cursor-not-allowed disabled:bg-gris-50 disabled:text-gris-500 sm:text-[15px];
+  }
+  select.input {
+    @apply appearance-none bg-no-repeat pr-10;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2317191D' stroke-width='1.75' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.75rem center;
+    background-size: 20px;
+  }
+  select.input[multiple] { @apply bg-none pr-3.5; }
+  textarea.input { @apply min-h-28 leading-relaxed; }
+  .check { @apply inline-flex min-h-11 cursor-pointer items-center gap-2.5 text-[15px] text-carbon; }
+  .check input { @apply h-5 w-5 shrink-0 accent-carbon; }
+
+  .input-validation-error { @apply border-rojo-600 focus:border-rojo-600 focus:ring-rojo-100; }
+  .input-error, .field-validation-error { @apply mt-1.5 flex items-start gap-1.5 text-[13px] font-medium text-rojo-700; }
+  .field-validation-error:empty, .field-validation-valid { @apply hidden; }
+  .input-error::before, .field-validation-error::before {
+    content: "";
+    @apply mt-px h-4 w-4 shrink-0 bg-current;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 8v5M12 16.5v.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  .validation-summary-errors { @apply mb-5 rounded-xl border border-rojo-200 bg-rojo-50 p-4 text-sm text-rojo-800; }
+  .validation-summary-errors ul { @apply mt-1 list-disc space-y-0.5 pl-5; }
+  .validation-summary-valid { @apply hidden; }
+
+  /* Opciones seleccionables en tarjeta (checkbox / radio) */
+  .option-card { @apply flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-gris-300 bg-white px-3.5 py-2.5 text-[15px] transition-colors hover:border-carbon has-checked:border-carbon has-checked:bg-carbon has-checked:font-semibold has-checked:text-white has-focus-visible:ring-3 has-focus-visible:ring-amarillo-300; }
+  .option-card input { @apply h-5 w-5 shrink-0 accent-carbon; }
+}

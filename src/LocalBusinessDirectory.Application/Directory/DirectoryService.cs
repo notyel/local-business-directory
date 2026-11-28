@@ -12,6 +12,9 @@ public interface IDirectoryService
     Task<HomeDto> GetHomeAsync(CancellationToken cancellationToken = default);
     Task<DetailLookup> GetDetailAsync(string slug, Guid? viewerId, bool viewerIsAdmin, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<BusinessCardDto>> GetCardsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default);
+
+    /// <summary>Fichas publicadas cercanas a un punto (lugares relacionados, negocios alrededor de un atractivo).</summary>
+    Task<IReadOnlyList<BusinessCardDto>> GetNearbyAsync(double latitude, double longitude, Guid excludeId, ListingKind? kind, int take, CancellationToken cancellationToken = default);
 }
 
 public sealed class DirectoryService(
@@ -25,6 +28,7 @@ public sealed class DirectoryService(
     public const int DefaultRadiusKm = 5;
     public const int MaxQueryLength = 100;
     public const int FeaturedSlots = 3;
+    public const double NearbyRadiusMeters = 3000;
 
     public async Task<SearchResultDto> SearchAsync(SearchCriteria criteria, CancellationToken cancellationToken = default)
     {
@@ -86,7 +90,9 @@ public sealed class DirectoryService(
         var baseQuery = new SearchQuery(
             criteria.Query, categoryIds, department?.Code, municipality?.Code, criteria.OpenNow, criteria.VerifiedOnly, criteria.MinRating,
             sort, lat, lng, radiusKm * 1000, [], page, pageSize, clock.UtcNow,
-            DateOnly.FromDateTime(localNow), TimeOnly.FromDateTime(localNow), localNow.DayOfWeek);
+            DateOnly.FromDateTime(localNow), TimeOnly.FromDateTime(localNow), localNow.DayOfWeek,
+            criteria.Kind is { } k && Enum.IsDefined(k) ? k : null);
+        criteria.Kind = baseQuery.Kind;
 
         // Destacados: ámbito según el municipio filtrado o el más cercano al centro geográfico.
         var scopeMunicipality = municipality;
@@ -116,8 +122,10 @@ public sealed class DirectoryService(
             DateOnly.FromDateTime(localNow), TimeOnly.FromDateTime(localNow), localNow.DayOfWeek);
         var featured = await repository.GetFeaturedAsync(query, new FeaturedScopeFilter(null, null), 6, cancellationToken);
         var topRated = await repository.SearchAsync(query with { MinRating = 4 }, cancellationToken);
-        var newest = await repository.SearchAsync(query with { Sort = SearchSort.Newest }, cancellationToken);
-        var ids = featured.Select(f => f.Id).Concat(topRated.Items.Select(i => i.Id)).Concat(newest.Items.Select(i => i.Id)).Distinct().ToList();
+        var newest = await repository.SearchAsync(query with { Sort = SearchSort.Newest, Kind = ListingKind.Business }, cancellationToken);
+        var places = await repository.SearchAsync(query with { Kind = ListingKind.Place, PageSize = 4 }, cancellationToken);
+        var ids = featured.Select(f => f.Id).Concat(topRated.Items.Select(i => i.Id)).Concat(newest.Items.Select(i => i.Id))
+            .Concat(places.Items.Select(i => i.Id)).Distinct().ToList();
         var schedules = await repository.GetSchedulesAsync(ids, query.LocalDate.AddDays(-1), cancellationToken);
 
         return new HomeDto(
@@ -126,7 +134,8 @@ public sealed class DirectoryService(
             featured.Select(i => ToCard(i, schedules, localNow, true)).ToList(),
             topRated.Items.Select(i => ToCard(i, schedules, localNow, false)).ToList(),
             newest.Items.Select(i => ToCard(i, schedules, localNow, false)).ToList(),
-            await repository.CountPublishedAsync(cancellationToken));
+            await repository.CountPublishedAsync(cancellationToken),
+            places.Items.Select(i => ToCard(i, schedules, localNow, false)).ToList());
     }
 
     public async Task<DetailLookup> GetDetailAsync(string slug, Guid? viewerId, bool viewerIsAdmin, CancellationToken cancellationToken = default)
@@ -139,7 +148,7 @@ public sealed class DirectoryService(
         var data = await repository.GetDetailAsync(slug, cancellationToken);
         if (data is null)
         {
-            var redirect = await repository.FindRedirectSlugAsync(slug, cancellationToken);
+            var redirect = await repository.FindRedirectPathAsync(slug, cancellationToken);
             return new DetailLookup(null, redirect);
         }
 
@@ -188,11 +197,24 @@ public sealed class DirectoryService(
         return AllowedRadiiKm.OrderBy(a => Math.Abs(a - r)).First();
     }
 
+    public async Task<IReadOnlyList<BusinessCardDto>> GetNearbyAsync(double latitude, double longitude, Guid excludeId, ListingKind? kind, int take, CancellationToken cancellationToken = default)
+    {
+        if (!GeoPoint.IsInColombia(latitude, longitude))
+        {
+            return [];
+        }
+
+        var localNow = clock.ColombiaNow();
+        var cards = await repository.GetNearbyAsync(latitude, longitude, excludeId, kind, NearbyRadiusMeters, Math.Clamp(take, 1, 12), cancellationToken);
+        var schedules = await repository.GetSchedulesAsync(cards.Select(c => c.Id).ToList(), DateOnly.FromDateTime(localNow).AddDays(-1), cancellationToken);
+        return cards.Select(c => ToCard(c, schedules, localNow, false)).ToList();
+    }
+
     private BusinessCardDto ToCard(BusinessCardData d, IReadOnlyDictionary<Guid, ScheduleData> schedules, DateTime localNow, bool featured)
     {
         var state = schedules.TryGetValue(d.Id, out var s) ? OpeningHours.GetState(s.Weekly, s.Exceptions, localNow) : OpenState.Unknown;
         return new BusinessCardDto(d.Id, d.Slug, d.Name, d.ShortDescription, d.CategoryName, d.MunicipalityName, d.DepartmentName, d.Address,
             d.Latitude, d.Longitude, d.RatingAverage, d.ReviewCount, d.IsVerified,
-            StoragePaths.Url(storage, d.LogoKey), StoragePaths.Url(storage, d.CoverKey), d.DistanceMeters, state, featured);
+            StoragePaths.Url(storage, d.LogoKey), StoragePaths.Url(storage, d.CoverKey), d.DistanceMeters, state, featured, d.Kind, d.PlaceType);
     }
 }

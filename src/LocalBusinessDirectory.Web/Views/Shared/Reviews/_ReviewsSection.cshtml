@@ -1,0 +1,123 @@
+@model BusinessPageViewModel
+@using LocalBusinessDirectory.Application.Engagement
+@{
+    // Sección de reseñas compartida por el perfil de negocio y el de lugar de interés.
+    var d = Model.Detail;
+    var b = d.Data;
+    var reviews = Model.Reviews;
+    var pageUrl = b.Url;
+    var subject = b.IsPlace ? "este lugar" : "este negocio";
+}
+<section class="card card-body" id="resenas" aria-labelledby="reviews-title">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+        <h2 id="reviews-title" class="section-title">Reseñas</h2>
+        @if (reviews.Summary.Count > 0)
+        {
+            <nav class="flex flex-wrap gap-1" aria-label="Ordenar reseñas">
+                <a href="?orden=Newest#resenas" class="@(reviews.Sort == ReviewSort.Newest ? "tab-on" : "tab")">Recientes</a>
+                <a href="?orden=Highest#resenas" class="@(reviews.Sort == ReviewSort.Highest ? "tab-on" : "tab")">Mejor calificación</a>
+                <a href="?orden=Lowest#resenas" class="@(reviews.Sort == ReviewSort.Lowest ? "tab-on" : "tab")">Peor calificación</a>
+            </nav>
+        }
+    </div>
+
+    @if (reviews.Summary.Count > 0)
+    {
+        <div class="mt-5 grid gap-6 sm:grid-cols-[10rem_1fr] sm:items-center">
+            <div class="text-center sm:text-left">
+                <p class="font-display text-5xl font-extrabold">@Format.Rating(reviews.Summary.Average)</p>
+                <partial name="UI/_Stars" model="reviews.Summary.Average" />
+                <p class="mt-1 text-sm text-gris-500">@Format.Plural(reviews.Summary.Count, "reseña", "reseñas")</p>
+            </div>
+            <div class="space-y-1.5">
+                @for (var star = 5; star >= 1; star--)
+                {
+                    var count = reviews.Summary.Distribution.GetValueOrDefault(star);
+                    var pct = reviews.Summary.Count == 0 ? 0 : count * 100 / reviews.Summary.Count;
+                    <div class="flex items-center gap-3 text-sm">
+                        <span class="w-14 text-gris-600">@star @(star == 1 ? "estrella" : "estrellas")</span>
+                        <span class="h-2 flex-1 overflow-hidden rounded-full bg-gris-100"><span class="block h-full rounded-full bg-amarillo-400" style="width:@pct%"></span></span>
+                        <span class="w-8 text-right text-gris-500 tabular-nums">@count</span>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+    else
+    {
+        <p class="mt-3 text-gris-600">Aún no hay reseñas. Sé la primera persona en contar cómo fue tu experiencia en @subject.</p>
+    }
+
+    @if (d.IsPubliclyVisible && !d.IsOwner)
+    {
+        <div class="mt-6 rounded-2xl border border-gris-200 bg-gris-50 p-5">
+            @if (!Model.IsAuthenticated)
+            {
+                <p class="text-sm"><a class="link" href="/cuenta/ingresar?returnUrl=@Uri.EscapeDataString(pageUrl + "#resenas")">Ingresa</a> para calificar @subject.</p>
+            }
+            else if (!Model.EmailVerified)
+            {
+                <p class="text-sm">Verifica tu correo para poder escribir reseñas.</p>
+            }
+            else if (Model.ViewerReview?.Status == LocalBusinessDirectory.Domain.Engagement.ReviewStatus.Hidden)
+            {
+                <p class="text-sm text-gris-600">Tu reseña fue ocultada por moderación.</p>
+            }
+            else
+            {
+                var existing = Model.ViewerReview;
+                <form method="post" action="/negocios/@b.Id/resena" class="form-stack">
+                    <input type="hidden" name="slug" value="@b.Slug" />
+                    <h3 class="font-display text-base font-bold">@(existing is null ? "Escribe una reseña" : "Edita tu reseña")</h3>
+                    <fieldset>
+                        <legend class="label">Calificación <span class="required-mark" aria-hidden="true">*</span></legend>
+                        <div class="flex flex-row-reverse justify-end gap-1" data-star-input>
+                            @for (var star = 5; star >= 1; star--)
+                            {
+                                <input type="radio" id="rating-@star" name="ReviewForm.Rating" value="@star" class="peer sr-only" checked="@(existing?.Rating == star)" required />
+                                <label for="rating-@star" class="flex h-11 w-11 cursor-pointer items-center justify-center text-3xl text-gris-300 peer-checked:text-amarillo-500 hover:text-amarillo-500 peer-focus-visible:outline-2 [&:hover~label]:text-amarillo-500" title="@star @(star == 1 ? "estrella" : "estrellas")">★<span class="sr-only">@star @(star == 1 ? "estrella" : "estrellas")</span></label>
+                            }
+                        </div>
+                    </fieldset>
+                    <div class="field">
+                        <label for="review-comment" class="label">Comentario <span class="required-mark" aria-hidden="true">*</span></label>
+                        <textarea id="review-comment" name="ReviewForm.Comment" rows="4" minlength="20" maxlength="2000" required class="input" aria-describedby="review-comment-hint" data-char-count>@existing?.Comment</textarea>
+                        <p id="review-comment-hint" class="hint">Cuenta qué te gustó y qué se puede mejorar. Mínimo 20 caracteres.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <button type="submit" class="btn-primary">@(existing is null ? "Publicar reseña" : "Guardar cambios")</button>
+                    </div>
+                </form>
+                @if (existing is not null)
+                {
+                    <form method="post" action="/resenas/@existing.Id/eliminar" class="mt-3" data-confirm="¿Eliminar tu reseña? Esta acción no se puede deshacer.">
+                        <input type="hidden" name="returnUrl" value="@(pageUrl + "#resenas")" />
+                        <button type="submit" class="text-sm font-medium text-rojo-700 hover:underline">Eliminar mi reseña</button>
+                    </form>
+                }
+            }
+        </div>
+    }
+
+    <ul class="mt-6 divide-y divide-gris-200">
+        @foreach (var r in reviews.Reviews.Items)
+        {
+            <li class="py-5">
+                <div class="flex items-center gap-3">
+                    <span class="avatar" aria-hidden="true">@(r.AuthorName.Length > 0 ? r.AuthorName[..1].ToUpperInvariant() : "?")</span>
+                    <div class="min-w-0 flex-1">
+                        <p class="font-semibold">@r.AuthorName</p>
+                        <p class="text-xs text-gris-500">@Format.Date(r.CreatedAt)@(r.EditedAt is not null ? " · editada" : "")</p>
+                    </div>
+                    <partial name="UI/_Stars" model="(decimal)r.Rating" />
+                </div>
+                <p class="prose-text mt-3 text-[15px]">@r.Comment</p>
+                @if (Model.IsAuthenticated && r.UserId != User.GetUserId())
+                {
+                    <a href="/resenas/@r.Id/reportar?slug=@b.Slug" class="mt-2 inline-block text-xs text-gris-500 hover:text-rojo-700" rel="nofollow">Reportar</a>
+                }
+            </li>
+        }
+    </ul>
+    <partial name="Navigation/_Pager" model='new PagerModel(reviews.Reviews.Page, reviews.Reviews.TotalPages, p => $"{pageUrl}?orden={reviews.Sort}&pagina={p}#resenas")' />
+</section>

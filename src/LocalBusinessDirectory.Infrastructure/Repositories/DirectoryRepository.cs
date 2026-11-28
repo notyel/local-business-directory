@@ -72,7 +72,7 @@ public sealed class DirectoryRepository(AppDbContext db) : IDirectoryRepository
         var core = await db.Businesses.AsNoTracking().Where(b => b.Slug == slug)
             .Select(b => new
             {
-                b.Id, b.OwnerId, b.Name, b.Slug, b.ShortDescription, b.Description, b.Status, b.StatusReason, b.IsVerified,
+                b.Id, b.Kind, b.Place, b.OwnerId, b.Name, b.Slug, b.ShortDescription, b.Description, b.Status, b.StatusReason, b.IsVerified,
                 PrimaryId = b.PrimaryCategoryId, PrimaryName = b.PrimaryCategory.Name, PrimarySlug = b.PrimaryCategory.Slug,
                 b.MunicipalityCode, MunicipalityName = b.Municipality.Name, MunicipalitySlug = b.Municipality.Slug,
                 DepartmentCode = b.Municipality.DepartmentCode, DepartmentName = b.Municipality.Department.Name, DepartmentSlug = b.Municipality.Department.Slug,
@@ -108,13 +108,30 @@ public sealed class DirectoryRepository(AppDbContext db) : IDirectoryRepository
             hours.OrderBy(h => Array.IndexOf(OpeningHours.WeekOrder, h.Day)).ThenBy(h => h.OpensAt).Select(h => new HourInterval(h.Day, h.OpensAt, h.ClosesAt)).ToList(),
             exceptions.Select(e => new HourExceptionRule(e.Date, e.IsClosed, e.OpensAt, e.ClosesAt)).ToList(),
             services,
-            gallery.Select(g => (g.StorageKey, g.Caption)).ToList());
+            gallery.Select(g => (g.StorageKey, g.Caption)).ToList(),
+            core.Kind, core.Kind == ListingKind.Place ? core.Place : null);
     }
 
-    public Task<string?> FindRedirectSlugAsync(string oldSlug, CancellationToken cancellationToken = default) =>
-        db.BusinessSlugHistory.AsNoTracking().Where(h => h.OldSlug == oldSlug)
-            .Join(db.Businesses, h => h.BusinessId, b => b.Id, (h, b) => b.Slug)
+    public async Task<string?> FindRedirectPathAsync(string oldSlug, CancellationToken cancellationToken = default)
+    {
+        var target = await db.BusinessSlugHistory.AsNoTracking().Where(h => h.OldSlug == oldSlug)
+            .Join(db.Businesses, h => h.BusinessId, b => b.Id, (h, b) => new { b.Slug, b.Kind })
             .FirstOrDefaultAsync(cancellationToken);
+        return target is null ? null : Business.PublicPath(target.Kind, target.Slug);
+    }
+
+    public async Task<IReadOnlyList<BusinessCardData>> GetNearbyAsync(double latitude, double longitude, Guid excludeId, ListingKind? kind, double radiusMeters, int take, CancellationToken cancellationToken = default)
+    {
+        var point = GeoPoint.Create(latitude, longitude);
+        var query = db.Businesses.AsNoTracking()
+            .Where(b => b.Status == BusinessStatus.Published && b.Id != excludeId && b.Location.IsWithinDistance(point, radiusMeters));
+        if (kind is { } k)
+        {
+            query = query.Where(b => b.Kind == k);
+        }
+
+        return await ToCardsAsync(Project(query.OrderBy(b => b.Location.Distance(point)).Take(take), point), cancellationToken);
+    }
 
     public async Task<IReadOnlyList<BusinessCardData>> GetCardsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default) =>
         await ToCardsAsync(Project(db.Businesses.AsNoTracking().Where(b => ids.Contains(b.Id) && b.Status == BusinessStatus.Published), null), cancellationToken);
@@ -125,6 +142,11 @@ public sealed class DirectoryRepository(AppDbContext db) : IDirectoryRepository
     private IQueryable<Business> ApplyFilters(IQueryable<Business> query, SearchQuery q, bool applyGeo, Point? point)
     {
         query = query.Where(b => b.Status == BusinessStatus.Published);
+
+        if (q.Kind is { } kind)
+        {
+            query = query.Where(b => b.Kind == kind);
+        }
 
         if (!string.IsNullOrWhiteSpace(q.Text))
         {
@@ -226,17 +248,19 @@ public sealed class DirectoryRepository(AppDbContext db) : IDirectoryRepository
 
     private sealed record CardRow(
         Guid Id, string Slug, string Name, string ShortDescription, string CategoryName, string MunicipalityName, string DepartmentName,
-        string Address, Point Location, decimal RatingAverage, int ReviewCount, bool IsVerified, string? LogoKey, string? CoverKey, double? DistanceMeters);
+        string Address, Point Location, decimal RatingAverage, int ReviewCount, bool IsVerified, string? LogoKey, string? CoverKey, double? DistanceMeters,
+        ListingKind Kind, PlaceType? PlaceType);
 
     private static IQueryable<CardRow> Project(IQueryable<Business> query, Point? point) =>
         query.Select(b => new CardRow(
             b.Id, b.Slug, b.Name, b.ShortDescription, b.PrimaryCategory.Name, b.Municipality.Name, b.Municipality.Department.Name,
             b.Address, b.Location, b.RatingAverage, b.ReviewCount, b.IsVerified, b.LogoKey, b.CoverKey,
-            point == null ? null : b.Location.Distance(point)));
+            point == null ? null : b.Location.Distance(point),
+            b.Kind, b.Kind == ListingKind.Place ? (PlaceType?)b.Place!.Type : null));
 
     private static async Task<List<BusinessCardData>> ToCardsAsync(IQueryable<CardRow> rows, CancellationToken cancellationToken) =>
         (await rows.ToListAsync(cancellationToken))
         .Select(r => new BusinessCardData(r.Id, r.Slug, r.Name, r.ShortDescription, r.CategoryName, r.MunicipalityName, r.DepartmentName,
-            r.Address, r.Location.Y, r.Location.X, r.RatingAverage, r.ReviewCount, r.IsVerified, r.LogoKey, r.CoverKey, r.DistanceMeters))
+            r.Address, r.Location.Y, r.Location.X, r.RatingAverage, r.ReviewCount, r.IsVerified, r.LogoKey, r.CoverKey, r.DistanceMeters, r.Kind, r.PlaceType))
         .ToList();
 }

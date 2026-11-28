@@ -1,0 +1,11 @@
+@layer components {
+  .container-page { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8; }
+  .section-title { @apply font-display text-[22px] font-bold tracking-tight sm:text-[26px]; }
+  .eyebrow { @apply text-xs font-semibold tracking-[0.08em] text-rojo-600 uppercase; }
+  .page-header { @apply mb-6 flex flex-wrap items-end justify-between gap-4; }
+  .page-title { @apply font-display text-[28px] leading-tight font-extrabold sm:text-[34px]; }
+  .prose-text { @apply whitespace-pre-line leading-relaxed text-gris-700; }
+  .link { @apply font-semibold text-carbon underline decoration-rojo-500 decoration-2 underline-offset-[3px] hover:decoration-carbon; }
+  .icon-circle { @apply flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gris-100 text-carbon; }
+  .photo-placeholder { @apply flex items-center justify-center bg-gris-100 text-gris-400; }
+}

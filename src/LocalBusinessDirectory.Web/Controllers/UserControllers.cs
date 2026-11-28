@@ -36,7 +36,7 @@ public sealed class MyBusinessesController(
     }
 
     [HttpGet("registrar")]
-    public async Task<IActionResult> Register(CancellationToken cancellationToken)
+    public async Task<IActionResult> Register([FromQuery] string? tipo, CancellationToken cancellationToken)
     {
         if (!User.IsEmailVerified())
         {
@@ -44,7 +44,9 @@ public sealed class MyBusinessesController(
             return RedirectToAction(nameof(Index));
         }
 
-        return View("Form", await BuildFormAsync(new BusinessInput(), null, cancellationToken));
+        // Los lugares de interés solo los registran administradores (/mis-negocios/registrar?tipo=lugar).
+        var kind = tipo == "lugar" && User.IsAdmin() ? ListingKind.Place : ListingKind.Business;
+        return View("Form", await BuildFormAsync(new BusinessInput { Kind = kind }, null, cancellationToken));
     }
 
     [HttpPost("registrar")]
@@ -62,7 +64,9 @@ public sealed class MyBusinessesController(
                     return RedirectToAction(nameof(Manage), new { id = result.Value.Id });
                 }
 
-                Flash("¡Tu negocio ya está publicado! Completa horarios, fotos y servicios para destacar.");
+                Flash(input.Kind == ListingKind.Place
+                    ? "El lugar de interés ya está publicado. Agrega fotos y horarios de visita para completar su perfil."
+                    : "¡Tu negocio ya está publicado! Completa horarios, fotos y servicios para destacar.");
                 return RedirectToAction(nameof(Manage), new { id = result.Value.Id });
             }
 
@@ -437,7 +441,7 @@ public sealed class MyBusinessesController(
 
     private async Task<BusinessFormViewModel> BuildFormAsync(BusinessInput input, BusinessEditDto? existing, CancellationToken cancellationToken)
     {
-        ViewData["Title"] = existing is null ? "Registrar negocio" : $"Editar {existing.Input.Name}";
+        ViewData["Title"] = existing is null ? (input.Kind == ListingKind.Place ? "Registrar lugar de interés" : "Registrar negocio") : $"Editar {existing.Input.Name}";
         ViewData["Robots"] = "noindex";
         var departmentCode = input.DepartmentCode ?? (input.MunicipalityCode is { Length: 5 } m ? m[..2] : null);
         return new BusinessFormViewModel
@@ -449,7 +453,8 @@ public sealed class MyBusinessesController(
             Input = input,
             Categories = await categories.GetActiveTreeAsync(cancellationToken),
             Departments = await geography.GetDepartmentsAsync(cancellationToken),
-            Municipalities = departmentCode is null ? [] : await geography.GetMunicipalitiesAsync(departmentCode, cancellationToken)
+            Municipalities = departmentCode is null ? [] : await geography.GetMunicipalitiesAsync(departmentCode, cancellationToken),
+            CanChooseKind = existing is null && User.IsAdmin()
         };
     }
 }

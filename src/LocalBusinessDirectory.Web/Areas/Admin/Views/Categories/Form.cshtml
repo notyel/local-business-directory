@@ -9,7 +9,7 @@
     <h1 class="mb-4 text-3xl font-display font-extrabold">@ViewData["Title"]</h1>
     <partial name="_AdminNav" />
     <form method="post" action="@(id is null ? "/admin/categorias/nueva" : $"/admin/categorias/{id}/editar")" class="card space-y-4 p-6" novalidate>
-        <partial name="_ValidationSummary" />
+        <partial name="Feedback/_ValidationSummary" />
         <div>
             <label asp-for="ParentId" class="label">Categoría padre</label>
             <select asp-for="ParentId" class="input">

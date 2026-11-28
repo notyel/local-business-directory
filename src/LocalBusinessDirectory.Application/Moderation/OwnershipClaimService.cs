@@ -76,6 +76,11 @@ public sealed class OwnershipClaimService(
             return Result.NotFound();
         }
 
+        if (business.IsPlace)
+        {
+            return Result.Invalid("Los lugares de interés no tienen propietario y no se pueden reclamar.");
+        }
+
         if (business.IsOwnedBy(actor.UserId))
         {
             return Result.Invalid("Ya administras este negocio.");

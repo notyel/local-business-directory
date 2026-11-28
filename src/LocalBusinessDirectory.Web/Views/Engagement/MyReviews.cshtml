@@ -1,7 +1,7 @@
 @model IReadOnlyList<LocalBusinessDirectory.Application.Engagement.MyReviewDto>
 <div class="container-page max-w-3xl py-10">
     <h1 class="mb-4 text-3xl font-display font-extrabold">Mi cuenta</h1>
-    <partial name="_ProfileNav" />
+    <partial name="Navigation/_ProfileNav" />
     @if (Model.Count == 0)
     {
         <p class="card p-8 text-center text-slate-500">Todavía no has escrito reseñas.</p>
@@ -14,7 +14,7 @@
                     <a href="/negocios/@r.BusinessSlug#resenas" class="font-semibold link">@r.BusinessName</a>
                     <span class="text-xs text-slate-500">@Format.Date(r.CreatedAt)@(r.EditedAt is not null ? " (editada)" : "")</span>
                 </div>
-                <partial name="_Stars" model="(decimal)r.Rating" />
+                <partial name="UI/_Stars" model="(decimal)r.Rating" />
                 @if (r.Status == LocalBusinessDirectory.Domain.Engagement.ReviewStatus.Hidden)
                 {
                     <span class="badge-red ml-2">Oculta por moderación</span>

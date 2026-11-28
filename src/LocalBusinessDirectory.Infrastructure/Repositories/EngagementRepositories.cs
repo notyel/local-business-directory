@@ -123,9 +123,14 @@ public sealed class ReportRepository(AppDbContext db) : EfRepository<Report>(db)
 
 public sealed class AdminBusinessRepository(AppDbContext db) : IAdminBusinessRepository
 {
-    public Task<PagedResult<AdminBusinessRow>> SearchAsync(BusinessStatus? status, string? query, bool? verified, int page, int pageSize, CancellationToken cancellationToken = default)
+    public Task<PagedResult<AdminBusinessRow>> SearchAsync(BusinessStatus? status, string? query, bool? verified, int page, int pageSize, CancellationToken cancellationToken = default, ListingKind? kind = null)
     {
         var businesses = db.Businesses.AsNoTracking();
+        if (kind is not null)
+        {
+            businesses = businesses.Where(b => b.Kind == kind);
+        }
+
         if (status is not null)
         {
             businesses = businesses.Where(b => b.Status == status);
@@ -147,7 +152,7 @@ public sealed class AdminBusinessRepository(AppDbContext db) : IAdminBusinessRep
         return businesses.OrderByDescending(b => b.CreatedAt)
             .Select(b => new AdminBusinessRow(b.Id, b.Name, b.Slug, b.Status, b.StatusReason, b.IsVerified, b.Municipality.Name,
                 b.Owner != null ? b.Owner.Email : null, b.CreatedAt,
-                db.Reports.Count(r => r.BusinessId == b.Id && r.TargetType == ReportTargetType.Business && r.Status == ReportStatus.Open)))
+                db.Reports.Count(r => r.BusinessId == b.Id && r.TargetType == ReportTargetType.Business && r.Status == ReportStatus.Open), b.Kind))
             .ToPagedAsync(page, pageSize, cancellationToken);
     }
 }

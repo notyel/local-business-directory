@@ -1,8 +1,8 @@
 @model EmptyStateModel
 <div class="mx-auto flex max-w-md flex-col items-center gap-3 px-4 py-12 text-center">
-    <span class="flex h-20 w-20 items-center justify-center rounded-full bg-piedra-100 text-tinta [&>svg]:h-9 [&>svg]:w-9"><partial name="_Icon" model="Model.Icon" /></span>
+    <span class="flex h-20 w-20 items-center justify-center rounded-full bg-gris-100 text-carbon [&>svg]:h-9 [&>svg]:w-9"><partial name="UI/_Icon" model="Model.Icon" /></span>
     <h2 class="font-display text-xl font-bold">@Model.Title</h2>
-    <p class="text-piedra-600">@Model.Message</p>
+    <p class="text-gris-600">@Model.Message</p>
     @if (Model.ActionText is not null && Model.ActionUrl is not null)
     {
         <a href="@Model.ActionUrl" class="btn-primary mt-2">@Model.ActionText</a>

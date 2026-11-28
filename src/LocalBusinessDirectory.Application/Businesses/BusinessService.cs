@@ -58,20 +58,27 @@ public sealed class BusinessService(
             return Result<BusinessRegistrationResult>.Forbidden("Debes verificar tu correo antes de registrar un negocio.");
         }
 
+        var isPlace = input.Kind == ListingKind.Place;
+        if (isPlace && !actor.IsAdmin)
+        {
+            return Result<BusinessRegistrationResult>.Forbidden("Solo los administradores pueden registrar lugares de interés.");
+        }
+
         var now = clock.UtcNow;
         if (!actor.IsAdmin && await businesses.CountCreatedByOwnerSinceAsync(actor.UserId, now.AddDays(-1), cancellationToken) >= MaxRegistrationsPerDay)
         {
             return Result<BusinessRegistrationResult>.Invalid($"Alcanzaste el límite de {MaxRegistrationsPerDay} negocios registrados en 24 horas.");
         }
 
-        var validated = await ValidateAsync(input, null, cancellationToken);
+        var validated = await ValidateAsync(input, input.Kind, cancellationToken);
         if (!validated.Succeeded)
         {
             return Result<BusinessRegistrationResult>.From(validated);
         }
 
         var data = validated.Value!;
-        var business = new Business { OwnerId = actor.UserId };
+        // Los lugares de interés no tienen propietario comercial: los gestionan los administradores.
+        var business = new Business { Kind = input.Kind, OwnerId = isPlace ? null : actor.UserId };
         Apply(business, data);
         business.Slug = await GenerateUniqueSlugAsync(data.Name, data.Municipality.Name, null, cancellationToken);
 
@@ -87,9 +94,9 @@ public sealed class BusinessService(
             business.Publish(now);
         }
 
-        business.SearchKeywords = BuildKeywords(data.CategoryNames, []);
+        business.SearchKeywords = BuildKeywords(data.CategoryNames, PlaceKeywords(business));
         businesses.Add(business);
-        audit.Record(actor, "business.register", "Business", business.Id, new { business.Name, business.Status });
+        audit.Record(actor, isPlace ? "place.register" : "business.register", "Business", business.Id, new { business.Name, business.Status, business.Kind });
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Success(new BusinessRegistrationResult(business.Id, business.Slug, business.Status));
     }
@@ -124,7 +131,23 @@ public sealed class BusinessService(
             InstagramUrl = business.InstagramUrl,
             TikTokUrl = business.TikTokUrl,
             XUrl = business.XUrl,
-            YouTubeUrl = business.YouTubeUrl
+            YouTubeUrl = business.YouTubeUrl,
+            Kind = business.Kind,
+            Place = business.Place is { } p
+                ? new PlaceInput
+                {
+                    Type = p.Type,
+                    History = p.History,
+                    VisitorInfo = p.VisitorInfo,
+                    Admission = p.Admission,
+                    SuggestedDuration = p.SuggestedDuration,
+                    BestTimeToVisit = p.BestTimeToVisit,
+                    Accessibility = p.Accessibility,
+                    FeaturesText = string.Join('\n', p.Features),
+                    SeoTitle = p.SeoTitle,
+                    SeoDescription = p.SeoDescription
+                }
+                : new PlaceInput()
         };
         return Result.Success(new BusinessEditDto(business.Id, business.Slug, business.Status, business.StatusReason, input));
     }
@@ -137,7 +160,8 @@ public sealed class BusinessService(
             return Result<string>.NotFound();
         }
 
-        var validated = await ValidateAsync(input, business.Id, cancellationToken);
+        // El tipo de ficha no cambia al editar.
+        var validated = await ValidateAsync(input, business.Kind, cancellationToken);
         if (!validated.Succeeded)
         {
             return Result<string>.From(validated);
@@ -158,8 +182,9 @@ public sealed class BusinessService(
             }
         }
 
-        business.SearchKeywords = BuildKeywords(data.CategoryNames, await businesses.GetServiceNamesAsync(business.Id, cancellationToken));
-        audit.Record(actor, "business.update", "Business", business.Id);
+        business.SearchKeywords = BuildKeywords(data.CategoryNames,
+            (await businesses.GetServiceNamesAsync(business.Id, cancellationToken)).Concat(PlaceKeywords(business)));
+        audit.Record(actor, business.IsPlace ? "place.update" : "business.update", "Business", business.Id);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Success(business.Slug);
     }
@@ -447,9 +472,13 @@ public sealed class BusinessService(
             }
         }
 
-        business.SearchKeywords = BuildKeywords(categoryNames, serviceNames);
+        business.SearchKeywords = BuildKeywords(categoryNames, serviceNames.Concat(PlaceKeywords(business)));
         business.UpdatedAt = clock.UtcNow;
     }
+
+    /// <summary>Tipo y características del lugar como palabras clave (la historia completa no se indexa: es contenido editorial largo).</summary>
+    private static IEnumerable<string> PlaceKeywords(Business business) =>
+        business.Place is { } p ? p.Features.Prepend(PlaceTypeNames.Name(p.Type)).Prepend("lugar de interés turismo") : [];
 
     private static string BuildKeywords(IEnumerable<string> categoryNames, IEnumerable<string> serviceNames)
     {
@@ -460,9 +489,10 @@ public sealed class BusinessService(
     private sealed record ValidatedBusiness(
         string Name, string ShortDescription, string? Description, int PrimaryCategoryId, IReadOnlyList<int> SecondaryCategoryIds,
         IReadOnlyList<string> CategoryNames, MunicipalityDto Municipality, string Address, string? Neighborhood, double Latitude, double Longitude,
-        string? Phone, string? WhatsApp, string? Email, string? Website, string? Facebook, string? Instagram, string? TikTok, string? X, string? YouTube);
+        string? Phone, string? WhatsApp, string? Email, string? Website, string? Facebook, string? Instagram, string? TikTok, string? X, string? YouTube,
+        PlaceProfile? Place);
 
-    private async Task<Result<ValidatedBusiness>> ValidateAsync(BusinessInput input, Guid? existingId, CancellationToken cancellationToken)
+    private async Task<Result<ValidatedBusiness>> ValidateAsync(BusinessInput input, ListingKind kind, CancellationToken cancellationToken)
     {
         var errors = new ValidationErrors();
         var name = input.Name?.Trim() ?? string.Empty;
@@ -536,7 +566,10 @@ public sealed class BusinessService(
             errors.AddIf(!EmailQueue.IsValidAddress(email), nameof(BusinessInput.Email), "Correo de contacto inválido.");
         }
 
-        errors.AddIf(phone is null && whatsApp is null && email is null, nameof(BusinessInput.Phone), "Ingresa al menos un medio de contacto: teléfono, WhatsApp o correo.");
+        // Un lugar público puede no tener teléfono ni correo; un comercio necesita al menos un medio de contacto.
+        errors.AddIf(kind == ListingKind.Business && phone is null && whatsApp is null && email is null, nameof(BusinessInput.Phone),
+            "Ingresa al menos un medio de contacto: teléfono, WhatsApp o correo.");
+        var place = kind == ListingKind.Place ? ValidatePlace(input.Place ?? new PlaceInput(), errors) : null;
 
         var website = NormalizeUrl(input.Website, null, nameof(BusinessInput.Website), "Sitio web inválido.", errors);
         var facebook = NormalizeUrl(input.FacebookUrl, WebUrl.FacebookDomains, nameof(BusinessInput.FacebookUrl), "Debe ser un enlace de Facebook.", errors);
@@ -552,7 +585,35 @@ public sealed class BusinessService(
 
         return Result.Success(new ValidatedBusiness(name, shortDescription, description, primary!.Id, secondary, categoryNames, municipality!,
             address, string.IsNullOrWhiteSpace(input.Neighborhood) ? null : input.Neighborhood.Trim(), lat, lng,
-            phone, whatsApp, email, website, facebook, instagram, tiktok, x, youtube));
+            phone, whatsApp, email, website, facebook, instagram, tiktok, x, youtube, place));
+    }
+
+    private static PlaceProfile ValidatePlace(PlaceInput input, ValidationErrors errors)
+    {
+        static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        var prefix = nameof(BusinessInput.Place) + ".";
+        var profile = new PlaceProfile
+        {
+            Type = Enum.IsDefined(input.Type) ? input.Type : PlaceType.Other,
+            History = Clean(input.History),
+            VisitorInfo = Clean(input.VisitorInfo),
+            Admission = Clean(input.Admission),
+            SuggestedDuration = Clean(input.SuggestedDuration),
+            BestTimeToVisit = Clean(input.BestTimeToVisit),
+            Accessibility = Clean(input.Accessibility),
+            Features = PlaceInput.ParseFeatures(input.FeaturesText),
+            SeoTitle = Clean(input.SeoTitle),
+            SeoDescription = Clean(input.SeoDescription)
+        };
+        errors.AddIf(profile.History?.Length > 8000, prefix + nameof(PlaceInput.History), "La historia no puede superar 8.000 caracteres.");
+        errors.AddIf(profile.VisitorInfo?.Length > 3000, prefix + nameof(PlaceInput.VisitorInfo), "La información para visitantes no puede superar 3.000 caracteres.");
+        errors.AddIf(profile.Admission?.Length > 500, prefix + nameof(PlaceInput.Admission), "Máximo 500 caracteres.");
+        errors.AddIf(profile.SuggestedDuration?.Length > 60, prefix + nameof(PlaceInput.SuggestedDuration), "Máximo 60 caracteres.");
+        errors.AddIf(profile.BestTimeToVisit?.Length > 200, prefix + nameof(PlaceInput.BestTimeToVisit), "Máximo 200 caracteres.");
+        errors.AddIf(profile.Accessibility?.Length > 1000, prefix + nameof(PlaceInput.Accessibility), "Máximo 1.000 caracteres.");
+        errors.AddIf(profile.SeoTitle?.Length > 70, prefix + nameof(PlaceInput.SeoTitle), "El título SEO no puede superar 70 caracteres.");
+        errors.AddIf(profile.SeoDescription?.Length > 160, prefix + nameof(PlaceInput.SeoDescription), "La meta descripción no puede superar 160 caracteres.");
+        return profile;
     }
 
     private static string? NormalizePhone(string? value, string field, ValidationErrors errors)
@@ -619,6 +680,27 @@ public sealed class BusinessService(
         business.TikTokUrl = data.TikTok;
         business.XUrl = data.X;
         business.YouTubeUrl = data.YouTube;
+
+        if (data.Place is { } place)
+        {
+            if (business.Place is null)
+            {
+                business.Place = place;
+            }
+            else
+            {
+                business.Place.Type = place.Type;
+                business.Place.History = place.History;
+                business.Place.VisitorInfo = place.VisitorInfo;
+                business.Place.Admission = place.Admission;
+                business.Place.SuggestedDuration = place.SuggestedDuration;
+                business.Place.BestTimeToVisit = place.BestTimeToVisit;
+                business.Place.Accessibility = place.Accessibility;
+                business.Place.Features = place.Features;
+                business.Place.SeoTitle = place.SeoTitle;
+                business.Place.SeoDescription = place.SeoDescription;
+            }
+        }
     }
 
     private async Task<string> GenerateUniqueSlugAsync(string name, string municipalityName, Guid? excludeId, CancellationToken cancellationToken)

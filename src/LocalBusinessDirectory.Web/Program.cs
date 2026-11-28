@@ -33,6 +33,7 @@ builder.Services.Configure<AppOptions>(configuration.GetSection(AppOptions.Secti
 builder.Services.Configure<GoogleMapsOptions>(configuration.GetSection(GoogleMapsOptions.SectionName));
 builder.Services.AddSingleton<IAppUrls, AppUrls>();
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<UserLocation>();
 
 // Razor codifica los caracteres especiales de HTML pero deja legibles las tildes y la ñ.
 builder.Services.Configure<WebEncoderOptions>(options => options.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
@@ -256,6 +257,10 @@ static async Task InitializeDatabaseAsync(WebApplication app)
     {
         await services.GetRequiredService<DatabaseSeeder>().SeedAsync();
         await services.GetRequiredService<IAdminBootstrapService>().ApplyAllAsync();
+        if (app.Configuration.GetValue("Database:SeedSamplePlaces", false))
+        {
+            await services.GetRequiredService<DatabaseSeeder>().SeedSamplePlacesAsync();
+        }
     }
 }
 

@@ -1,0 +1,39 @@
+@model LocalBusinessDirectory.Application.Geography.MunicipalityDto?
+@{
+    // Diálogo para elegir país y ciudad. Guarda la elección (cookie) y vuelve a la página actual.
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+<dialog id="location-dialog" class="modal overflow-visible" aria-labelledby="location-dialog-title">
+    <form method="post" action="/ubicacion" class="modal-body form-stack">
+        <div class="flex items-start justify-between gap-4">
+            <div>
+                <h2 id="location-dialog-title" class="font-display text-xl font-bold">¿Dónde quieres explorar?</h2>
+                <p class="mt-1 text-sm text-gris-600">Usaremos esta ubicación como punto de partida en tus búsquedas.</p>
+            </div>
+            <button type="button" class="btn-ghost btn-icon -mt-2 -mr-2" data-dialog-close aria-label="Cerrar"><partial name="UI/_Icon" model='"x"' /></button>
+        </div>
+        <input type="hidden" name="returnUrl" value="@returnUrl" />
+        <div class="field">
+            <label for="loc-country" class="label">País</label>
+            <select id="loc-country" class="input" aria-describedby="loc-country-hint">
+                @foreach (var country in Countries.Supported)
+                {
+                    <option value="@country.Code">@country.Name</option>
+                }
+            </select>
+            <p id="loc-country-hint" class="hint">Por ahora Nayuba está disponible en Colombia.</p>
+        </div>
+        <div class="field relative" data-city-combobox data-remember>
+            <label for="loc-city" class="label">Ciudad o municipio</label>
+            <input id="loc-city" type="text" class="input" placeholder="Escribe al menos dos letras" autocomplete="off" spellcheck="false" autofocus
+                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="loc-city-list" aria-describedby="loc-city-hint" value="@Model?.FullName" data-city-input />
+            <input type="hidden" name="municipio" value="@Model?.Code" data-city-code />
+            <ul id="loc-city-list" role="listbox" class="combo-list" hidden></ul>
+            <p id="loc-city-hint" class="hint">Por ejemplo: Cartagena, Medellín, Pasto.</p>
+        </div>
+        <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
+            <button type="submit" class="btn-ghost" data-city-clear>Explorar todo el país</button>
+            <button type="submit" class="btn-primary">Guardar ubicación</button>
+        </div>
+    </form>
+</dialog>

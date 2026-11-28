@@ -5,7 +5,7 @@
 <div class="container-page py-8">
     <div class="mb-4 flex items-center justify-between">
         <h1 class="text-3xl font-display font-extrabold">Categorías</h1>
-        <a href="/admin/categorias/nueva" class="btn-primary"><partial name="_Icon" model='"plus"' />Nueva categoría</a>
+        <a href="/admin/categorias/nueva" class="btn-primary"><partial name="UI/_Icon" model='"plus"' />Nueva categoría</a>
     </div>
     <partial name="_AdminNav" />
     <div class="grid gap-4 md:grid-cols-2">
@@ -13,7 +13,7 @@
         {
             <section class="card p-5">
                 <div class="flex items-center justify-between">
-                    <h2 class="flex items-center gap-2 font-bold"><partial name="_Icon" model="c.Icon" />@c.Name
+                    <h2 class="flex items-center gap-2 font-bold"><partial name="UI/_Icon" model="c.Icon" />@c.Name
                         @if (!c.IsActive) { <span class="badge-slate">Inactiva</span> }</h2>
                     <div class="flex gap-1">
                         <a href="/admin/categorias/@c.Id/editar" class="btn-ghost btn-sm">Editar</a>

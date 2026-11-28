@@ -1,5 +1,10 @@
 # 04 · Sistema de diseño
 
+> v2: los nombres de color de este documento (Sol, Brasa, Piedra, Tinta) son de la propuesta v1. Equivalencias
+> vigentes: Sol → `amarillo`, Brasa → `rojo`, Piedra → `gris`, Tinta → `carbon`. La estructura de componentes sigue
+> vigente; la implementación está en `Styles/components/*.css` y los parciales en `Views/Shared/*/`. Formularios:
+> ver `docs/development/frontend-architecture.md` (estructura `form-card` / `form-section` / `field`).
+
 Componentes reutilizables de Nayuba. Cada componente indica su **parcial Razor** sugerido (en `Views/Shared/Components`
 o `Views/Shared/_*.cshtml`) y sus **clases de componente** Tailwind (definidas con `@layer components` / `@utility` en
 `Styles/app.css`). Los tokens están en [tokens/tailwind-theme.css](tokens/tailwind-theme.css).

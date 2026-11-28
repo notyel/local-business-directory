@@ -1,4 +1,5 @@
 @inject IOptions<AppOptions> AppConfig
+@inject UserLocation Location
 @{
     var siteName = AppConfig.Value.SiteName;
     var title = ViewData["Title"] as string;
@@ -14,6 +15,7 @@
     var hideBottomNav = ViewData["HideBottomNav"] as bool? == true;
     var isHome = path == "/";
     string? Current(string prefix) => (prefix == "/" ? path == "/" : path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) ? "page" : null;
+    var city = await Location.GetCityAsync();
     var initial = isAuthenticated && User.DisplayName().Length > 0 ? User.DisplayName()[..1].ToUpperInvariant() : "?";
 }
 <!DOCTYPE html>
@@ -41,7 +43,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="@fullTitle" />
     <meta name="twitter:description" content="@description" />
-    <meta name="theme-color" content="#FFC61A" />
+    <meta name="theme-color" content="#17191D" />
     <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="/fonts/inter-var-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/plus-jakarta-sans-var-latin.woff2" as="font" type="font/woff2" crossorigin />
@@ -50,49 +52,60 @@
 </head>
 <body class="flex min-h-full flex-col">
     <a href="#contenido" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-white focus:px-4 focus:py-2 focus:shadow-lg">Saltar al contenido</a>
-    <header class="sticky top-0 z-40 border-b border-piedra-200 bg-white/95 backdrop-blur">
-        <div class="container-page flex h-14 items-center gap-3 lg:h-[72px] lg:gap-6">
+    <header class="site-header">
+        <div class="container-page flex h-14 items-center gap-2 lg:h-[72px] lg:gap-5">
             <a href="/" class="shrink-0" aria-label="Nayuba, ir al inicio">
-                <partial name="_Logo" model="(string?)null" />
+                <partial name="Brand/_Logo" model='"horizontal"' />
             </a>
+            <button type="button" class="location-pill ml-1 hidden sm:inline-flex" data-dialog-open="#location-dialog" aria-haspopup="dialog" title="Cambiar ubicación">
+                <span class="text-rojo-500"><partial name="UI/_Icon" model='"map-pin"' /></span>
+                <span class="truncate">@(city?.Name ?? "Elige tu ciudad")</span>
+                <partial name="UI/_Icon" model='"chevron-down"' />
+            </button>
             @if (!isHome)
             {
-                <form action="/buscar" method="get" role="search" class="hidden max-w-xl flex-1 md:block">
-                    <label for="header-q" class="sr-only">Buscar negocios</label>
-                    <div class="flex min-h-11 items-center gap-2 rounded-xl border border-piedra-300 bg-white pr-1 pl-3 shadow-xs focus-within:border-tinta focus-within:ring-3 focus-within:ring-sol-300">
-                        <span class="text-piedra-500"><partial name="_Icon" model='"search"' /></span>
-                        <input id="header-q" name="q" type="search" maxlength="100" placeholder="¿Qué buscas? Panadería, odontólogo…" class="min-w-0 flex-1 border-0 bg-transparent py-2 text-[15px] outline-none placeholder:text-piedra-400 focus:ring-0" value="@Context.Request.Query["q"]" />
-                        <button type="submit" class="btn-primary btn-sm h-9 w-9 px-0" aria-label="Buscar"><partial name="_Icon" model='"search"' /></button>
+                <form action="/buscar" method="get" role="search" class="hidden max-w-md flex-1 md:block">
+                    <label for="header-q" class="sr-only">Buscar en Nayuba</label>
+                    <div class="flex min-h-11 items-center gap-2 rounded-full border border-gris-300 bg-white pr-1 pl-4 focus-within:border-carbon focus-within:ring-3 focus-within:ring-amarillo-300">
+                        <span class="text-gris-500"><partial name="UI/_Icon" model='"search"' /></span>
+                        <input id="header-q" name="q" type="search" maxlength="100" placeholder="Negocios, servicios o lugares" class="min-w-0 flex-1 border-0 bg-transparent py-2 text-[15px] outline-none placeholder:text-gris-400 focus:ring-0" value="@Context.Request.Query["q"]" />
+                        @if (city is not null && !Context.Request.Query.ContainsKey("municipio"))
+                        {
+                            <input type="hidden" name="municipio" value="@city.Code" />
+                        }
+                        <button type="submit" class="btn-primary btn-sm h-9 w-9 rounded-full px-0" aria-label="Buscar"><partial name="UI/_Icon" model='"search"' /></button>
                     </div>
                 </form>
             }
             <nav class="ml-auto hidden h-full items-center gap-1 lg:flex" aria-label="Principal">
                 <a href="/buscar" class="nav-link" aria-current="@Current("/buscar")">Explorar</a>
+                <a href="/lugares" class="nav-link" aria-current="@Current("/lugares")">Lugares</a>
                 <a href="/categorias" class="nav-link" aria-current="@Current("/categorias")">Categorías</a>
-                <a href="/mis-negocios/registrar" class="@(path.StartsWith("/planes") ? "btn-accent" : "btn-secondary") btn-sm ml-2">Registra tu negocio</a>
+                <a href="/mis-negocios/registrar" class="btn-accent btn-sm ml-2">Registra tu negocio</a>
             </nav>
-            <a href="/buscar" class="btn-ghost btn-icon ml-auto md:hidden" aria-label="Buscar negocios"><partial name="_Icon" model='"search"' /></a>
+            <button type="button" class="btn-ghost btn-icon ml-auto sm:hidden" data-dialog-open="#location-dialog" aria-label="Cambiar ubicación: @(city?.Name ?? "sin ciudad")"><span class="text-rojo-500"><partial name="UI/_Icon" model='"map-pin"' /></span></button>
+            <a href="/buscar" class="btn-ghost btn-icon md:hidden" aria-label="Buscar"><partial name="UI/_Icon" model='"search"' /></a>
             @if (isAuthenticated)
             {
-                <a href="/favoritos" class="btn-ghost btn-icon hidden lg:inline-flex" aria-label="Mis favoritos"><partial name="_Icon" model='"heart"' /></a>
+                <a href="/favoritos" class="btn-ghost btn-icon hidden lg:inline-flex" aria-label="Mis favoritos"><partial name="UI/_Icon" model='"heart"' /></a>
                 <details class="relative md:ml-auto lg:ml-0">
                     <summary class="btn-ghost cursor-pointer list-none px-1.5 [&::-webkit-details-marker]:hidden" aria-label="Menú de usuario">
-                        <span class="flex h-9 w-9 items-center justify-center rounded-full bg-sol-100 font-display text-sm font-bold text-tinta">@initial</span>
+                        <span class="avatar">@initial</span>
                         <span class="hidden max-w-32 truncate text-sm sm:inline">@User.DisplayName()</span>
                     </summary>
-                    <div class="absolute right-0 z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-piedra-200 bg-white py-2 shadow-lg">
-                        <a class="menu-item" href="/perfil"><partial name="_Icon" model='"user"' />Perfil</a>
-                        <a class="menu-item" href="/favoritos"><partial name="_Icon" model='"heart"' />Mis favoritos</a>
-                        <a class="menu-item" href="/perfil/resenas"><partial name="_Icon" model='"star"' />Mis reseñas</a>
-                        <a class="menu-item" href="/mis-negocios"><partial name="_Icon" model='"store"' />Mis negocios</a>
-                        <a class="menu-item" href="/mis-pagos"><partial name="_Icon" model='"credit-card"' />Mis pagos</a>
-                        <a class="menu-item" href="/perfil/seguridad"><partial name="_Icon" model='"shield"' />Configuración</a>
+                    <div class="absolute right-0 z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-gris-200 bg-white py-2 shadow-lg">
+                        <a class="menu-item" href="/perfil"><partial name="UI/_Icon" model='"user"' />Perfil</a>
+                        <a class="menu-item" href="/favoritos"><partial name="UI/_Icon" model='"heart"' />Mis favoritos</a>
+                        <a class="menu-item" href="/perfil/resenas"><partial name="UI/_Icon" model='"star"' />Mis reseñas</a>
+                        <a class="menu-item" href="/mis-negocios"><partial name="UI/_Icon" model='"store"' />Mis negocios</a>
+                        <a class="menu-item" href="/mis-pagos"><partial name="UI/_Icon" model='"credit-card"' />Mis pagos</a>
+                        <a class="menu-item" href="/perfil/seguridad"><partial name="UI/_Icon" model='"shield"' />Configuración</a>
                         @if (User.IsAdmin())
                         {
-                            <a class="menu-item font-semibold" href="/admin"><partial name="_Icon" model='"chart"' />Administración</a>
+                            <a class="menu-item font-semibold" href="/admin"><partial name="UI/_Icon" model='"chart"' />Administración</a>
                         }
-                        <form method="post" action="/cuenta/salir" class="mt-1 border-t border-piedra-100 pt-1">
-                            <button type="submit" class="menu-item w-full text-left text-brasa-700 hover:bg-brasa-50">Cerrar sesión</button>
+                        <form method="post" action="/cuenta/salir" class="mt-1 border-t border-gris-100 pt-1">
+                            <button type="submit" class="menu-item w-full text-left text-rojo-700 hover:bg-rojo-50">Cerrar sesión</button>
                         </form>
                     </div>
                 </details>
@@ -101,16 +114,17 @@
             {
                 <div class="flex items-center gap-1 md:ml-auto lg:ml-0">
                     <a href="/cuenta/ingresar" class="btn-ghost btn-sm hidden sm:inline-flex">Ingresar</a>
-                    <a href="/cuenta/registro" class="btn-primary btn-sm">Crear cuenta</a>
+                    <a href="/cuenta/registro" class="btn-dark btn-sm">Crear cuenta</a>
                 </div>
             }
         </div>
     </header>
+    <partial name="Search/_LocationDialog" model="city" />
 
     @if (isAuthenticated && !User.IsEmailVerified())
     {
-        <div class="border-b border-sol-300 bg-sol-100">
-            <div class="container-page flex flex-wrap items-center justify-between gap-2 py-2 text-sm text-sol-800">
+        <div class="border-b border-amarillo-200 bg-amarillo-50">
+            <div class="container-page flex flex-wrap items-center justify-between gap-2 py-2 text-sm text-amarillo-800">
                 <span>Verifica tu correo para registrar negocios y escribir reseñas.</span>
                 <form method="post" action="/cuenta/reenviar-verificacion">
                     <button type="submit" class="font-semibold underline underline-offset-2">Reenviar correo de verificación</button>
@@ -119,22 +133,23 @@
         </div>
     }
 
-    <partial name="_Flash" />
+    <partial name="Feedback/_Flash" />
 
     <main id="contenido" class="flex-1">
         @RenderBody()
     </main>
 
-    <footer class="mt-16 bg-piedra-900 text-piedra-300 @(hideBottomNav ? "" : "pb-16 lg:pb-0")">
+    <footer class="mt-16 bg-gris-900 text-gris-300 @(hideBottomNav ? "" : "pb-16 lg:pb-0")">
         <div class="container-page grid gap-8 py-12 text-sm sm:grid-cols-2 lg:grid-cols-[1.4fr_repeat(3,1fr)] lg:py-14">
             <div class="space-y-3">
-                <partial name="_Logo" model='"dark"' />
+                <partial name="Brand/_Logo" model='"dark"' />
                 <p class="max-w-xs leading-relaxed">Descubre y contacta negocios locales en los 1.122 municipios de Colombia.</p>
             </div>
             <div>
                 <p class="font-semibold text-white">Explorar</p>
                 <ul class="mt-3 space-y-2">
                     <li><a class="hover:text-white" href="/buscar">Buscar negocios</a></li>
+                    <li><a class="hover:text-white" href="/lugares">Lugares de interés</a></li>
                     <li><a class="hover:text-white" href="/categorias">Categorías</a></li>
                     <li><a class="hover:text-white" href="/directorio">Directorio por ciudad</a></li>
                 </ul>
@@ -154,7 +169,7 @@
                 </ul>
             </div>
         </div>
-        <div class="border-t border-piedra-800">
+        <div class="border-t border-gris-800">
             <div class="container-page flex flex-wrap justify-between gap-2 py-5 text-xs">
                 <span>© @DateTime.UtcNow.Year @siteName</span>
                 <span>Hecho en Colombia</span>
@@ -164,16 +179,16 @@
 
     @if (!hideBottomNav)
     {
-        <nav class="fixed inset-x-0 bottom-0 z-40 grid h-16 grid-cols-5 border-t border-piedra-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Navegación inferior">
-            <a href="/" class="bottom-nav-item" aria-current="@Current("/")"><partial name="_Icon" model='"home"' />Inicio</a>
-            <a href="/buscar" class="bottom-nav-item" aria-current="@(path.StartsWith("/buscar") && Context.Request.Query["vista"] != "mapa" ? "page" : null)"><partial name="_Icon" model='"search"' />Buscar</a>
-            <a href="/buscar?vista=mapa" class="bottom-nav-item" aria-current="@(Context.Request.Query["vista"] == "mapa" ? "page" : null)"><partial name="_Icon" model='"map"' />Mapa</a>
-            <a href="/favoritos" class="bottom-nav-item" aria-current="@Current("/favoritos")"><partial name="_Icon" model='"heart"' />Favoritos</a>
-            <a href="@(isAuthenticated ? "/perfil" : "/cuenta/ingresar")" class="bottom-nav-item" aria-current="@(Current("/perfil") ?? Current("/cuenta"))"><partial name="_Icon" model='"user"' />Cuenta</a>
+        <nav class="fixed inset-x-0 bottom-0 z-40 grid h-16 grid-cols-5 border-t border-gris-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Navegación inferior">
+            <a href="/" class="bottom-nav-item" aria-current="@Current("/")"><partial name="UI/_Icon" model='"home"' />Inicio</a>
+            <a href="/buscar" class="bottom-nav-item" aria-current="@(path.StartsWith("/buscar") && Context.Request.Query["vista"] != "mapa" ? "page" : null)"><partial name="UI/_Icon" model='"search"' />Buscar</a>
+            <a href="/buscar?vista=mapa" class="bottom-nav-item" aria-current="@(Context.Request.Query["vista"] == "mapa" ? "page" : null)"><partial name="UI/_Icon" model='"map"' />Mapa</a>
+            <a href="/favoritos" class="bottom-nav-item" aria-current="@Current("/favoritos")"><partial name="UI/_Icon" model='"heart"' />Favoritos</a>
+            <a href="@(isAuthenticated ? "/perfil" : "/cuenta/ingresar")" class="bottom-nav-item" aria-current="@(Current("/perfil") ?? Current("/cuenta"))"><partial name="UI/_Icon" model='"user"' />Cuenta</a>
         </nav>
     }
 
-    <script type="module" src="~/js/site.js" asp-append-version="true" nonce="@nonce"></script>
+    <script type="module" src="~/js/app.js" asp-append-version="true" nonce="@nonce"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

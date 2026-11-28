@@ -1,5 +1,6 @@
 @model SearchPageViewModel
 @inject IOptions<GoogleMapsOptions> Maps
+@inject UserLocation Location
 @{
     var c = Model.Result.Criteria;
     var municipalityLinks = ViewData["MunicipalityLinks"] as IReadOnlyList<LocalBusinessDirectory.Application.Geography.MunicipalityDto>;
@@ -7,33 +8,67 @@
     var nonce = Context.CspNonce();
     var listUrl = QueryHelpers.Replace(Context.Request, "vista", null);
     var mapUrl = QueryHelpers.Replace(Context.Request, "vista", "mapa");
+    // La búsqueda básica usa la ciudad del filtro; si no hay filtro geográfico y es /buscar, propone la ciudad guardada.
+    var barCity = Model.Result.Municipality ?? (Model.FormAction == "/buscar" && c.Department is null && c.Lat is null ? await Location.GetCityAsync() : null);
+    var kindValue = c.Kind switch { LocalBusinessDirectory.Domain.Businesses.ListingKind.Place => "lugar", LocalBusinessDirectory.Domain.Businesses.ListingKind.Business => "negocio", _ => null };
+    var advancedCount = new[] { c.Category is not null, kindValue is not null && Model.FormAction == "/buscar", c.OpenNow, c.VerifiedOnly, c.MinRating is not null, c.Lat is not null, c.Sort != SearchSort.Relevance, c.Department is not null && c.Municipality is null }.Count(x => x);
 }
-<div class="container-page py-8">
-    <partial name="_Breadcrumbs" model="Model.Breadcrumbs" />
-    <div class="flex flex-wrap items-end justify-between gap-3">
-        <div>
-            <h1 class="text-2xl font-display font-extrabold sm:text-3xl">@Model.Heading</h1>
-            @if (Model.Intro is not null)
-            {
-                <p class="mt-1 max-w-3xl text-slate-600">@Model.Intro</p>
-            }
-        </div>
-        <div class="flex rounded-xl border border-slate-300 bg-white p-1 text-sm" role="tablist" aria-label="Tipo de vista">
-            <a href="@listUrl" class="@(Model.MapView ? "tab" : "tab-on")" aria-selected="@(!Model.MapView)"><span class="inline-flex items-center gap-1"><partial name="_Icon" model='"list"' />Lista</span></a>
-            <a href="@mapUrl" class="@(Model.MapView ? "tab-on" : "tab")" aria-selected="@Model.MapView"><span class="inline-flex items-center gap-1"><partial name="_Icon" model='"map"' />Mapa</span></a>
+<div class="border-b border-gris-200 bg-gris-50">
+    <div class="container-page py-6 lg:py-8">
+        <partial name="Navigation/_Breadcrumbs" model="Model.Breadcrumbs" />
+        @if (Model.FormAction == "/buscar")
+        {
+            <partial name="Search/_SearchBar" model='new SearchBarModel(c.Query, barCity, "page", "/buscar", kindValue)' />
+        }
+        <div class="mt-5 flex flex-wrap items-end justify-between gap-3">
+            <div class="min-w-0">
+                <h1 class="font-display text-2xl font-extrabold sm:text-3xl">@Model.Heading</h1>
+                @if (Model.Intro is not null)
+                {
+                    <p class="mt-1 max-w-3xl text-gris-600">@Model.Intro</p>
+                }
+            </div>
+            <div class="flex rounded-xl border border-gris-300 bg-white p-1 text-sm" aria-label="Tipo de vista">
+                <a href="@listUrl" class="@(Model.MapView ? "tab" : "tab-on")" aria-current="@(Model.MapView ? null : "page")"><partial name="UI/_Icon" model='"list"' />Lista</a>
+                <a href="@mapUrl" class="@(Model.MapView ? "tab-on" : "tab")" aria-current="@(Model.MapView ? "page" : null)"><partial name="UI/_Icon" model='"map"' />Mapa</a>
+            </div>
         </div>
     </div>
+</div>
 
-    <form action="@Model.FormAction" method="get" class="card mt-6 grid gap-3 p-4 md:grid-cols-6" role="search" id="search-form" data-geo-form>
+<div class="container-page py-6">
+    <details id="busqueda-avanzada" class="form-card group" open="@(advancedCount > 0 || Model.FormAction != "/buscar")">
+        <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 [&::-webkit-details-marker]:hidden">
+            <span class="inline-flex items-center gap-2 font-display font-bold">
+                <partial name="UI/_Icon" model='"sliders"' />Búsqueda avanzada
+                @if (advancedCount > 0)
+                {
+                    <span class="badge bg-carbon text-white">@advancedCount @(advancedCount == 1 ? "filtro" : "filtros")</span>
+                }
+            </span>
+            <span class="text-sm text-gris-500 transition group-open:rotate-180"><partial name="UI/_Icon" model='"chevron-down"' /></span>
+        </summary>
+    <form action="@Model.FormAction" method="get" class="grid gap-4 border-t border-gris-200 p-5 md:grid-cols-6" role="search" id="search-form" data-geo-form aria-label="Búsqueda avanzada">
         @if (Model.MapView)
         {
             <input type="hidden" name="vista" value="mapa" />
         }
-        <div class="md:col-span-2">
-            <label for="q" class="label">Qué buscas</label>
+        @if (Model.FormAction == "/buscar")
+        {
+            <div class="field md:col-span-2">
+                <span class="label" id="tipo-label">Qué tipo de resultados</span>
+                <div class="grid grid-cols-3 gap-2" role="radiogroup" aria-labelledby="tipo-label">
+                    <label class="option-card justify-center px-2 text-sm"><input type="radio" name="tipo" value="" checked="@(kindValue is null)" class="sr-only" />Todo</label>
+                    <label class="option-card justify-center px-2 text-sm"><input type="radio" name="tipo" value="negocio" checked="@(kindValue == "negocio")" class="sr-only" />Negocios</label>
+                    <label class="option-card justify-center px-2 text-sm"><input type="radio" name="tipo" value="lugar" checked="@(kindValue == "lugar")" class="sr-only" />Lugares</label>
+                </div>
+            </div>
+        }
+        <div class="field md:col-span-2">
+            <label for="q" class="label">Palabras clave</label>
             <input id="q" name="q" type="search" value="@c.Query" maxlength="100" placeholder="Nombre, producto o servicio" class="input" />
         </div>
-        <div>
+        <div class="field md:col-span-2">
             <label for="categoria" class="label">Categoría</label>
             <select id="categoria" name="categoria" class="input">
                 <option value="">Todas</option>
@@ -49,7 +84,7 @@
                 }
             </select>
         </div>
-        <div>
+        <div class="field md:col-span-2">
             <label for="departamento" class="label">Departamento</label>
             <select id="departamento" name="departamento" class="input" data-department-select data-target="#municipio">
                 <option value="">Todo el país</option>
@@ -59,7 +94,7 @@
                 }
             </select>
         </div>
-        <div>
+        <div class="field md:col-span-2">
             <label for="municipio" class="label">Municipio</label>
             <select id="municipio" name="municipio" class="input" disabled="@(Model.Municipalities.Count == 0)">
                 <option value="">Todos los municipios</option>
@@ -69,7 +104,7 @@
                 }
             </select>
         </div>
-        <div>
+        <div class="field md:col-span-2">
             <label for="orden" class="label">Ordenar por</label>
             <select id="orden" name="orden" class="input">
                 <option value="Relevance" selected="@(c.Sort == SearchSort.Relevance)">Relevancia</option>
@@ -80,9 +115,9 @@
                 <option value="Distance" selected="@(c.Sort == SearchSort.Distance)" disabled="@(c.Lat is null)">Distancia</option>
             </select>
         </div>
-        <div class="flex flex-wrap items-center gap-4 md:col-span-4">
-            <label class="inline-flex items-center gap-2 text-sm"><input type="checkbox" name="abierto" value="true" checked="@c.OpenNow" class="h-5 w-5 rounded border-piedra-300 accent-tinta" /> Abierto ahora</label>
-            <label class="inline-flex items-center gap-2 text-sm"><input type="checkbox" name="verificado" value="true" checked="@c.VerifiedOnly" class="h-5 w-5 rounded border-piedra-300 accent-tinta" /> Solo verificados</label>
+        <div class="flex flex-wrap items-center gap-x-6 gap-y-2 md:col-span-6">
+            <label class="check"><input type="checkbox" name="abierto" value="true" checked="@c.OpenNow" /> Abierto ahora</label>
+            <label class="check"><input type="checkbox" name="verificado" value="true" checked="@c.VerifiedOnly" /> Solo verificados</label>
             <label class="inline-flex items-center gap-2 text-sm">Calificación mínima
                 <select name="calificacion" class="input w-auto py-1.5">
                     <option value="">Cualquiera</option>
@@ -93,7 +128,7 @@
                 </select>
             </label>
             <span class="inline-flex items-center gap-2 text-sm">
-                <button type="button" class="btn-secondary btn-sm" data-geolocate><partial name="_Icon" model='"crosshair"' />@(c.Lat is null ? "Usar mi ubicación" : "Actualizar ubicación")</button>
+                <button type="button" class="btn-secondary btn-sm" data-geolocate><partial name="UI/_Icon" model='"crosshair"' />@(c.Lat is null ? "Usar mi ubicación" : "Actualizar ubicación")</button>
                 <label class="inline-flex items-center gap-1">Radio
                     <select name="radio" class="input w-auto py-1.5" disabled="@(c.Lat is null)" data-geo-radius>
                         @foreach (var r in DirectoryService.AllowedRadiiKm)
@@ -111,12 +146,13 @@
             <input type="hidden" name="lng" value="@c.Lng?.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-geo-lng disabled="@(c.Lng is null)" />
             <input type="hidden" name="orden" value="Distance" data-geo-sort disabled />
         </div>
-        <div class="flex items-end justify-end gap-2 md:col-span-2">
-            <a href="@Model.FormAction" class="btn-ghost">Limpiar</a>
-            <button type="submit" class="btn-primary"><partial name="_Icon" model='"search"' />Buscar</button>
+        <div class="flex flex-col-reverse gap-2 border-t border-gris-200 pt-4 sm:flex-row sm:items-center sm:justify-end md:col-span-6">
+            <a href="@Model.FormAction" class="btn-ghost">Limpiar filtros</a>
+            <button type="submit" class="btn-dark"><partial name="UI/_Icon" model='"search"' />Aplicar filtros</button>
         </div>
-        <p class="text-sm text-amber-700 md:col-span-6" data-geo-status hidden></p>
+        <p class="text-sm text-amarillo-800 md:col-span-6" data-geo-status hidden></p>
     </form>
+    </details>
 
     @if (municipalityLinks is { Count: > 0 })
     {
@@ -125,7 +161,7 @@
             <div class="mt-3 flex flex-wrap gap-2 text-sm">
                 @foreach (var m in municipalityLinks)
                 {
-                    <a href="/directorio/@m.DepartmentSlug/@m.Slug" class="rounded-lg bg-slate-100 px-2 py-1 hover:bg-sol-100">@m.Name</a>
+                    <a href="/directorio/@m.DepartmentSlug/@m.Slug" class="rounded-lg bg-slate-100 px-2 py-1 hover:bg-amarillo-100">@m.Name</a>
                 }
             </div>
         </details>
@@ -166,7 +202,7 @@
 @section Scripts {
     @if (Model.MapView && mapsEnabled)
     {
-        <script type="module" src="~/js/search-map.js" asp-append-version="true" nonce="@nonce"></script>
-        <partial name="_GoogleMapsLoader" />
+        <script type="module" src="~/js/features/search-map.js" asp-append-version="true" nonce="@nonce"></script>
+        <partial name="Maps/_GoogleMapsLoader" />
     }
 }

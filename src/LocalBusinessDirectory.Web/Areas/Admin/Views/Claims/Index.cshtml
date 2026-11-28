@@ -47,5 +47,5 @@
             </li>
         }
     </ul>
-    <partial name="_Pager" model='new PagerModel(Model.Page, Model.TotalPages, p => QueryHelpers.Replace(Context.Request, "pagina", p.ToString()))' />
+    <partial name="Navigation/_Pager" model='new PagerModel(Model.Page, Model.TotalPages, p => QueryHelpers.Replace(Context.Request, "pagina", p.ToString()))' />
 </div>

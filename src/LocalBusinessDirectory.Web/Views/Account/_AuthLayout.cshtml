@@ -1,0 +1,31 @@
+@{
+    // Layout de las pantallas de cuenta (ingresar, registrarse, recuperar). Panel de marca en Carbón + formulario.
+    Layout = "_Layout";
+    ViewData["HideBottomNav"] = true;
+    ViewData["Robots"] ??= "noindex";
+}
+<div class="container-page py-8 lg:py-14">
+    <div class="mx-auto grid max-w-5xl overflow-hidden rounded-3xl border border-gris-200 bg-white lg:grid-cols-[5fr_6fr]">
+        <aside class="relative hidden flex-col justify-between gap-10 overflow-hidden bg-carbon p-10 text-white lg:flex" aria-hidden="true">
+            <div class="pointer-events-none absolute -right-20 -bottom-20 h-72 w-72 rounded-full border-[40px] border-white/[0.05]"></div>
+            <partial name="Brand/_Logo" model='"dark"' />
+            <div class="relative">
+                <p class="font-display text-3xl leading-tight font-extrabold">Descubre lo mejor de tu ciudad, <span class="text-amarillo-400">cerca de ti.</span></p>
+                <ul class="mt-8 space-y-4 text-[15px] text-gris-300">
+                    <li class="flex items-center gap-3"><span class="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-amarillo-400"><partial name="UI/_Icon" model='"heart"' /></span>Guarda tus lugares y negocios favoritos</li>
+                    <li class="flex items-center gap-3"><span class="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-amarillo-400"><partial name="UI/_Icon" model='"star"' /></span>Comparte reseñas que ayudan a otros</li>
+                    <li class="flex items-center gap-3"><span class="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-rojo-400"><partial name="UI/_Icon" model='"store"' /></span>Registra tu negocio gratis</li>
+                </ul>
+            </div>
+            <p class="relative text-xs text-gris-400">Hecho en Colombia</p>
+        </aside>
+        <div class="flex flex-col justify-center p-6 sm:p-10 lg:p-12">
+            <div class="mb-6 lg:hidden"><partial name="Brand/_Logo" model='"horizontal"' /></div>
+            <div class="form-narrow lg:mx-0 lg:max-w-sm">
+                @RenderBody()
+            </div>
+        </div>
+    </div>
+</div>
+@section Head { @await RenderSectionAsync("Head", required: false) }
+@section Scripts { @await RenderSectionAsync("Scripts", required: false) }

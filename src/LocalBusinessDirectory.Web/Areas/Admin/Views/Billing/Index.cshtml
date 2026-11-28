@@ -36,7 +36,7 @@
                         <td>@o.Description<p class="text-xs text-slate-500">@Format.OrderKindName(o.Kind) · @o.UserEmail</p></td>
                         <td class="whitespace-nowrap">@Format.Cop(o.AmountCop)</td>
                         <td><span class="@(o.Status switch { OrderStatus.Paid => "badge-green", OrderStatus.Pending => "badge-amber", _ => "badge-slate" })">@Format.Order(o.Status)</span>
-                            @if (o.Status == OrderStatus.Paid) { <p class="mt-1 text-xs text-slate-500">@Format.Payment(o.PaymentMethod) · @o.PaymentReference</p> }</td>
+                            @if (o.Status == OrderStatus.Paid) { <p class="hint">@Format.Payment(o.PaymentMethod) · @o.PaymentReference</p> }</td>
                         <td>
                             @if (o.Status == OrderStatus.Pending)
                             {
@@ -63,5 +63,5 @@
             </tbody>
         </table>
     </div>
-    <partial name="_Pager" model='new PagerModel(Model.Page, Model.TotalPages, p => QueryHelpers.Replace(Context.Request, "pagina", p.ToString()))' />
+    <partial name="Navigation/_Pager" model='new PagerModel(Model.Page, Model.TotalPages, p => QueryHelpers.Replace(Context.Request, "pagina", p.ToString()))' />
 </div>

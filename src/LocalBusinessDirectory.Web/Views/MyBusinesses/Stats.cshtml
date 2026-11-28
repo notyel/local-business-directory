@@ -26,13 +26,13 @@
     @if (Model.AdvancedEnabled)
     {
         <div class="mt-6 grid gap-6 lg:grid-cols-2">
-            <partial name="_BarChart" model='new StatsChartModel("Visitas por día", Model.DailyViews)' />
-            <partial name="_BarChart" model='new StatsChartModel("Contactos por día", Model.DailyContacts)' />
+            <partial name="UI/_BarChart" model='new StatsChartModel("Visitas por día", Model.DailyViews)' />
+            <partial name="UI/_BarChart" model='new StatsChartModel("Contactos por día", Model.DailyContacts)' />
         </div>
     }
     else
     {
-        <div class="mt-6 flex flex-col items-start gap-3 rounded-2xl bg-piedra-50 p-6 sm:flex-row sm:items-center sm:justify-between">
+        <div class="mt-6 flex flex-col items-start gap-3 rounded-2xl bg-gris-50 p-6 sm:flex-row sm:items-center sm:justify-between">
             <p class="text-sm">Con tu plan <strong>@Model.PlanName</strong> ves los totales de 30 días. Los planes Profesional y Premium incluyen la evolución diaria y periodos de 7 y 90 días.</p>
             <a href="/mis-negocios/@Model.BusinessId/plan" class="btn-primary">Ver planes</a>
         </div>

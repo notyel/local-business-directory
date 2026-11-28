@@ -1,0 +1,13 @@
+/* Insignias: siempre con texto, nunca solo color. */
+@layer components {
+  .badge-green { @apply badge bg-exito-50 text-exito-700; }
+  .badge-amber { @apply badge bg-amarillo-100 text-amarillo-800; }
+  .badge-red { @apply badge bg-rojo-50 text-rojo-800; }
+  .badge-slate { @apply badge bg-gris-100 text-gris-700; }
+  .badge-brand { @apply badge bg-carbon text-white; }
+  .badge-featured { @apply badge bg-amarillo-400 text-carbon; }
+  .badge-place { @apply badge bg-carbon text-white; }
+  .badge-new { @apply badge bg-rojo-50 text-rojo-700; }
+  .badge-ad { @apply badge bg-gris-100 text-gris-700; }
+  .badge-verified { @apply badge border border-gris-200 bg-white text-carbon; }
+}

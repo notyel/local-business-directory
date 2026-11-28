@@ -1,242 +1,30 @@
+/*
+ * NAYUBA — hoja de estilos de entrada (Tailwind CSS v4).
+ * Solo importa módulos: no agregar estilos aquí. Convenciones: docs/development/frontend-architecture.md
+ * Identidad visual: docs/design/01-identidad-visual.md
+ */
 @import "tailwindcss";
 
 @source "../Views";
 @source "../Areas";
 @source "../wwwroot/js";
 
-/*
- * Identidad visual Nayuba — fuente de verdad: docs/design/01-identidad-visual.md
- * Amarillo Sol (marca) · Rojo Brasa (secundario) · Piedra (neutros cálidos) · Tinta (texto).
- */
+/* 1. Tokens */
+@import "./tokens/fonts.css";
+@import "./tokens/theme.css";
 
-@font-face {
-  font-family: "Inter";
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url("/fonts/inter-var-latin.woff2") format("woff2");
-}
+/* 2. Base y primitivas */
+@import "./base.css";
+@import "./utilities.css";
 
-@font-face {
-  font-family: "Plus Jakarta Sans";
-  font-style: normal;
-  font-weight: 200 800;
-  font-display: swap;
-  src: url("/fonts/plus-jakarta-sans-var-latin.woff2") format("woff2");
-}
-
-@theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
-
-  /* Amarillo Sol — primario de marca (fondo, nunca color de texto) */
-  --color-sol-50: #FFFBEB;
-  --color-sol-100: #FFF3C4;
-  --color-sol-200: #FFE68A;
-  --color-sol-300: #FFD84D;
-  --color-sol-400: #FFC61A;
-  --color-sol-500: #F2B000;
-  --color-sol-600: #D19600;
-  --color-sol-700: #8F6400;
-  --color-sol-800: #7A5400;
-  --color-sol-900: #5C3F00;
-
-  /* Rojo Brasa — secundario */
-  --color-brasa-50: #FFF1F2;
-  --color-brasa-100: #FFE0E3;
-  --color-brasa-200: #FFC2C8;
-  --color-brasa-300: #FF8F9B;
-  --color-brasa-400: #F25567;
-  --color-brasa-500: #E43A4F;
-  --color-brasa-600: #D7263D;
-  --color-brasa-700: #B81D33;
-  --color-brasa-800: #93182A;
-  --color-brasa-900: #6E1420;
-
-  /* Piedra — neutros cálidos */
-  --color-piedra-50: #F7F6F3;
-  --color-piedra-100: #EFEDE8;
-  --color-piedra-200: #E2DFD8;
-  --color-piedra-300: #CBC7BD;
-  --color-piedra-400: #A29D92;
-  --color-piedra-500: #78736A;
-  --color-piedra-600: #5C584F;
-  --color-piedra-700: #45423B;
-  --color-piedra-800: #2E2C27;
-  --color-piedra-900: #1C1B18;
-  --color-tinta: #141412;
-
-  /* Semánticos funcionales */
-  --color-exito-50: #ECF8F1;
-  --color-exito-200: #A7DDC0;
-  --color-exito-600: #12804F;
-  --color-exito-700: #0B6640;
-  --color-info-50: #EEF4FF;
-  --color-info-200: #B9CEF7;
-  --color-info-600: #2257D6;
-  --color-info-700: #1A44A8;
-
-  /*
-   * Las vistas existentes usan las escalas por defecto de Tailwind. Se reasignan a la identidad
-   * para que toda la aplicación adopte la paleta sin reescribir cada vista:
-   * slate → Piedra, red → Brasa, amber → Sol, emerald → Éxito.
-   */
-  --color-slate-50: #F7F6F3;
-  --color-slate-100: #EFEDE8;
-  --color-slate-200: #E2DFD8;
-  --color-slate-300: #CBC7BD;
-  --color-slate-400: #A29D92;
-  --color-slate-500: #78736A;
-  --color-slate-600: #5C584F;
-  --color-slate-700: #45423B;
-  --color-slate-800: #2E2C27;
-  --color-slate-900: #141412;
-  --color-slate-950: #0B0B0A;
-
-  --color-red-50: #FFF1F2;
-  --color-red-100: #FFE0E3;
-  --color-red-200: #FFC2C8;
-  --color-red-300: #FF8F9B;
-  --color-red-400: #F25567;
-  --color-red-500: #E43A4F;
-  --color-red-600: #B81D33;
-  --color-red-700: #B81D33;
-  --color-red-800: #93182A;
-  --color-red-900: #6E1420;
-
-  --color-amber-50: #FFFBEB;
-  --color-amber-100: #FFF3C4;
-  --color-amber-200: #FFD84D;
-  --color-amber-300: #FFD84D;
-  --color-amber-400: #F2B000;
-  --color-amber-500: #D19600;
-  --color-amber-600: #8F6400;
-  --color-amber-700: #7A5400;
-  --color-amber-800: #7A5400;
-  --color-amber-900: #5C3F00;
-
-  --color-emerald-50: #ECF8F1;
-  --color-emerald-100: #D3EFE0;
-  --color-emerald-200: #A7DDC0;
-  --color-emerald-500: #12804F;
-  --color-emerald-600: #12804F;
-  --color-emerald-700: #0B6640;
-  --color-emerald-800: #0B6640;
-  --color-emerald-900: #084B2F;
-
-  /* Alias heredados: `brand` = acento de marca, `accent` = estrellas */
-  --color-brand-50: #FFFBEB;
-  --color-brand-100: #FFF3C4;
-  --color-brand-200: #FFE68A;
-  --color-brand-300: #F2B000;
-  --color-brand-500: #FFC61A;
-  --color-brand-600: #141412;
-  --color-brand-700: #141412;
-  --color-brand-800: #141412;
-  --color-brand-900: #141412;
-  --color-accent-400: #F2B000;
-  --color-accent-500: #F2B000;
-
-  /* Forma: se usa la escala por defecto — controles rounded-xl (12), tarjetas rounded-2xl (16), modales rounded-3xl (24) */
-
-  --shadow-xs: 0 1px 2px rgb(20 20 18 / 0.06);
-  --shadow-sm: 0 1px 3px rgb(20 20 18 / 0.08), 0 1px 2px rgb(20 20 18 / 0.04);
-  --shadow-md: 0 6px 16px -4px rgb(20 20 18 / 0.12);
-  --shadow-lg: 0 16px 40px -12px rgb(20 20 18 / 0.22);
-  --shadow-xl: 0 16px 40px -12px rgb(20 20 18 / 0.22);
-}
-
-@layer base {
-  html { -webkit-text-size-adjust: 100%; }
-  body { @apply bg-white text-tinta antialiased; }
-  h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0.01em; }
-  h1 { letter-spacing: -0.02em; }
-  :focus-visible {
-    outline: 2px solid var(--color-tinta);
-    outline-offset: 2px;
-    box-shadow: 0 0 0 5px var(--color-sol-300);
-  }
-  mark { background: var(--color-sol-200); color: inherit; border-radius: 2px; }
-  [x-cloak], [hidden] { display: none !important; }
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
-  }
-}
-
-@utility btn {
-  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-transparent px-4 text-[15px] font-semibold whitespace-nowrap transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50;
-}
-
-@utility badge {
-  @apply inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap;
-}
-
-@utility chip {
-  @apply inline-flex min-h-9 items-center gap-1.5 rounded-full border border-piedra-300 bg-white px-3.5 text-sm font-medium text-tinta whitespace-nowrap transition-colors hover:bg-piedra-50;
-}
-
-@utility tab {
-  @apply inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-piedra-600 hover:bg-piedra-100 hover:text-tinta;
-}
-
-@layer components {
-  .container-page { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8; }
-  .card { @apply rounded-2xl border border-piedra-200 bg-white; }
-  .card-hover { @apply transition hover:border-piedra-300 hover:shadow-md; }
-
-  /* Botones: amarillo = acción principal (uno por vista), rojo = conversión, tinta = acción fuerte */
-  .btn-primary { @apply btn bg-sol-400 text-tinta hover:bg-sol-500 active:bg-sol-600; }
-  .btn-accent { @apply btn bg-brasa-600 text-white hover:bg-brasa-700; }
-  .btn-dark { @apply btn bg-tinta text-white hover:bg-piedra-800; }
-  .btn-secondary { @apply btn border-piedra-300 bg-white text-tinta shadow-xs hover:bg-piedra-50; }
-  .btn-ghost { @apply btn text-tinta hover:bg-piedra-100; }
-  .btn-danger { @apply btn border-brasa-200 bg-white text-brasa-700 hover:bg-brasa-50; }
-  .btn-danger-solid { @apply btn bg-brasa-600 text-white hover:bg-brasa-700; }
-  .btn-sm { @apply min-h-9 px-3 text-sm; }
-  .btn-lg { @apply min-h-13 px-6 text-base; }
-  .btn-icon { @apply btn w-11 px-0; }
-
-  .chip-on { @apply chip border-sol-700 bg-sol-100 font-semibold text-sol-900 hover:bg-sol-100; }
-
-  /* Formularios */
-  .label { @apply mb-1.5 block text-sm font-medium text-tinta; }
-  .input { @apply block min-h-11 w-full rounded-xl border border-piedra-300 bg-white px-3 py-2.5 text-base text-tinta shadow-xs placeholder:text-piedra-400 focus:border-tinta focus:ring-3 focus:ring-sol-300 focus:outline-none sm:text-[15px]; }
-  .input-error { @apply mt-1.5 text-[13px] font-medium text-brasa-700; }
-  .field-validation-error { @apply mt-1.5 block text-[13px] font-medium text-brasa-700; }
-  .input-validation-error { @apply border-2 border-brasa-600; }
-  .validation-summary-errors { @apply mb-4 rounded-xl border border-brasa-200 bg-brasa-50 p-3 text-sm text-brasa-800; }
-  .validation-summary-valid { @apply hidden; }
-
-  /* Insignias: siempre con texto, nunca solo color */
-  .badge-green { @apply badge bg-exito-50 text-exito-700; }
-  .badge-amber { @apply badge bg-sol-100 text-sol-800; }
-  .badge-red { @apply badge bg-brasa-50 text-brasa-800; }
-  .badge-slate { @apply badge bg-piedra-100 text-piedra-700; }
-  .badge-brand { @apply badge bg-sol-100 text-sol-900; }
-  .badge-featured { @apply badge bg-sol-400 text-tinta; }
-  .badge-ad { @apply badge bg-piedra-100 text-piedra-700; }
-  .badge-verified { @apply badge border border-piedra-200 bg-white text-tinta; }
-
-  .table { @apply min-w-full divide-y divide-piedra-200 text-sm; }
-  .table th { @apply bg-piedra-50 px-4 py-3 text-left text-xs font-semibold tracking-wide text-piedra-600 uppercase; }
-  .table td { @apply px-4 py-3 align-top text-piedra-700; }
-  .table tbody tr { @apply hover:bg-piedra-50; }
-
-  /* Enlaces: Tinta con subrayado Sol */
-  .link { @apply font-semibold text-tinta underline decoration-sol-500 decoration-2 underline-offset-[3px] hover:decoration-tinta; }
-  .prose-text { @apply whitespace-pre-line leading-relaxed text-piedra-700; }
-
-  /* Navegación */
-  .nav-link { @apply inline-flex h-full items-center px-3 text-[15px] font-medium text-tinta hover:text-piedra-700; }
-  .nav-link[aria-current="page"] { @apply font-semibold shadow-[inset_0_-3px_0_var(--color-sol-400)]; }
-  .tab-on { @apply tab bg-tinta text-white hover:bg-tinta hover:text-white; }
-  .menu-item { @apply flex min-h-11 items-center gap-3 px-4 text-sm text-tinta hover:bg-piedra-50; }
-
-  .bottom-nav-item { @apply relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-piedra-600; }
-  .bottom-nav-item[aria-current="page"] { @apply font-semibold text-tinta; }
-  .bottom-nav-item[aria-current="page"]::before { content: ""; @apply absolute top-0 h-1 w-8 rounded-b bg-sol-400; }
-
-  .icon-circle { @apply flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sol-100 text-tinta; }
-  .photo-placeholder { @apply flex items-center justify-center bg-piedra-100 text-piedra-400; }
-  .section-title { @apply font-display text-[22px] font-bold tracking-tight sm:text-[26px]; }
-}
+/* 3. Componentes (un archivo por familia) */
+@import "./components/layout.css";
+@import "./components/buttons.css";
+@import "./components/forms.css";
+@import "./components/cards.css";
+@import "./components/badges.css";
+@import "./components/navigation.css";
+@import "./components/search.css";
+@import "./components/feedback.css";
+@import "./components/tables.css";
+@import "./components/places.css";

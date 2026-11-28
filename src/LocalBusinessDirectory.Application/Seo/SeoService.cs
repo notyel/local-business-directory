@@ -9,7 +9,7 @@ public sealed record CategoryLocationWithBusinesses(string DepartmentSlug, strin
 public interface ISeoRepository
 {
     Task<int> CountPublishedAsync(CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<(string Slug, DateTime UpdatedAt)>> GetBusinessPageAsync(int page, int pageSize, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<(string Path, DateTime UpdatedAt)>> GetBusinessPageAsync(int page, int pageSize, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<LocationWithBusinesses>> GetLocationsAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<(string Slug, DateTime LastModified)>> GetCategoriesAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<CategoryLocationWithBusinesses>> GetCategoryLocationsAsync(CancellationToken cancellationToken = default);
@@ -41,7 +41,7 @@ public sealed class SeoService(ISeoRepository repository) : ISeoService
         }
 
         return (await repository.GetBusinessPageAsync(page, BusinessesPerSitemap, cancellationToken))
-            .Select(b => new SitemapUrl($"/negocios/{b.Slug}", b.UpdatedAt)).ToList();
+            .Select(b => new SitemapUrl(b.Path, b.UpdatedAt)).ToList();
     }
 
     public async Task<IReadOnlyList<SitemapUrl>> GetDirectoryUrlsAsync(CancellationToken cancellationToken = default)

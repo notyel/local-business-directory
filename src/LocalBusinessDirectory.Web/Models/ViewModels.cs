@@ -43,6 +43,12 @@ public sealed class BusinessPageViewModel
     public bool EmailVerified { get; init; }
     public AdDto? Ad { get; init; }
     public ReviewInput ReviewForm { get; init; } = new();
+
+    /// <summary>Lugares de interés cercanos (perfil de lugar y de negocio).</summary>
+    public IReadOnlyList<BusinessCardDto> NearbyPlaces { get; init; } = [];
+
+    /// <summary>Negocios alrededor (solo en el perfil de un lugar de interés).</summary>
+    public IReadOnlyList<BusinessCardDto> NearbyBusinesses { get; init; } = [];
 }
 
 public sealed class BusinessFormViewModel
@@ -55,6 +61,11 @@ public sealed class BusinessFormViewModel
     public required IReadOnlyList<CategoryDto> Categories { get; init; }
     public required IReadOnlyList<DepartmentDto> Departments { get; init; }
     public required IReadOnlyList<MunicipalityDto> Municipalities { get; init; }
+
+    /// <summary>Solo administradores, al crear: pueden registrar un lugar de interés en vez de un negocio.</summary>
+    public bool CanChooseKind { get; init; }
+
+    public bool IsPlace => Input.Kind == ListingKind.Place;
 }
 
 public sealed class ScheduleViewModel
@@ -207,3 +218,7 @@ public sealed record StatsChartModel(string Title, IReadOnlyList<DailyCount> Dat
 
 /// <summary>Estado vacío reutilizable: icono, título, explicación y una acción opcional (docs/design/04-sistema-diseno.md §15).</summary>
 public sealed record EmptyStateModel(string Icon, string Title, string Message, string? ActionText = null, string? ActionUrl = null);
+
+/// <summary>Barra de búsqueda principal: país, ciudad y texto libre (Views/Shared/Search/_SearchBar).</summary>
+/// <param name="Variant">"hero" (inicio) o "page" (cabecera de resultados).</param>
+public sealed record SearchBarModel(string? Query, MunicipalityDto? City, string Variant = "hero", string Action = "/buscar", string? Kind = null);

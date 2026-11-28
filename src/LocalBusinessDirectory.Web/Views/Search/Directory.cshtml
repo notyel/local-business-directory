@@ -1,12 +1,12 @@
 @model IReadOnlyList<LocalBusinessDirectory.Application.Geography.DepartmentDto>
 <div class="container-page py-10">
-    <partial name="_Breadcrumbs" model='new List<BreadcrumbItem> { new("Inicio", "/"), new("Directorio", null) }' />
+    <partial name="Navigation/_Breadcrumbs" model='new List<BreadcrumbItem> { new("Inicio", "/"), new("Directorio", null) }' />
     <h1 class="text-3xl font-display font-extrabold">Directorio comercial por departamento</h1>
     <p class="mt-2 text-slate-600">Selecciona un departamento para ver sus municipios y negocios.</p>
     <ul class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         @foreach (var department in Model)
         {
-            <li><a href="/directorio/@department.Slug" class="card flex items-center gap-2 p-4 font-semibold card-hover"><partial name="_Icon" model='"map-pin"' />@department.Name</a></li>
+            <li><a href="/directorio/@department.Slug" class="card flex items-center gap-2 p-4 font-semibold card-hover"><partial name="UI/_Icon" model='"map-pin"' />@department.Name</a></li>
         }
     </ul>
 </div>

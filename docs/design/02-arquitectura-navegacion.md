@@ -13,10 +13,14 @@ VISITANTE (público)
 ├── Categorías ....................... /categorias
 │   └── Categoría ................... /categorias/{slug}
 ├── Directorio geográfico (SEO) ...... /directorio/{departamento}/{municipio?}/{categoria?}
+├── Lugares de interés ............... /lugares
+│   └── Perfil del lugar ............. /lugares/{slug}   (/negocios/{slug} de un lugar redirige 301)
 ├── Detalle del negocio .............. /negocios/{slug}
 │   ├── #resenas · #horarios · #ubicacion (anclas)
 │   └── Reportar / Reclamar .......... (requieren sesión)
 ├── Mapa ............................. /buscar/resultados?vista=mapa  (mismo listado, vista mapa)
+├── Ubicación preferida .............. POST /ubicacion (cookie nayuba_ubicacion)
+├── Autocompletado de ciudades ....... /geo/ciudades?q=
 ├── Planes para negocios ............. /planes
 ├── Ingresar ......................... /cuenta/ingresar
 ├── Crear cuenta ..................... /cuenta/registro
@@ -44,7 +48,7 @@ ADMINISTRADOR (área /admin, layout propio)
 │   └── Reclamaciones ................ /admin/reclamaciones
 ├── Publicidad y destacados .......... /admin/anuncios · /admin/facturacion/planes
 ├── Suscripciones y cobros ........... /admin/facturacion · /admin/facturacion/planes
-├── Auditoría ........................ /admin/auditoria
+├── Auditoría ........................ /admin/auditoriaoria
 └── Configuración general (nueva) .... /admin/configuracion
 ```
 
@@ -143,3 +147,24 @@ Layout independiente (`Areas/Admin`) para que el panel nunca se confunda con el 
 | Escribir reseña | Igual que arriba, con retorno a `#resenas` |
 | Reportar / Reclamar | Redirige a `/cuenta/ingresar?returnUrl=…` |
 | Entrar a `/admin` sin rol | `/cuenta/acceso-denegado` con enlace a Inicio |
+
+## 7. Selección de ubicación (país y ciudad)
+
+- El header muestra la ciudad elegida (pin rojo) y abre el diálogo **¿Dónde quieres explorar?**: país (hoy solo
+  Colombia, la geografía disponible) y ciudad con autocompletado (`/geo/ciudades`).
+- La elección se guarda en la cookie `nayuba_ubicacion` (código DIVIPOLA, 1 año) y se usa como **punto de partida**
+  de la búsqueda principal y del buscador del header. Nunca filtra resultados de forma implícita: la ciudad viaja
+  visible en el formulario (`municipio=`).
+- Agregar un país requiere su geografía en la base de datos y registrarlo en `Countries.Supported`.
+
+## 8. Negocios y lugares de interés
+
+| | Negocio | Lugar de interés |
+| --- | --- | --- |
+| URL pública | `/negocios/{slug}` | `/lugares/{slug}` |
+| Quién lo registra | Usuario verificado (propietario) | Solo administradores (`/mis-negocios/registrar?tipo=lugar`) |
+| Propietario, planes, destacados, reclamación | Sí | No |
+| Perfil | Contacto, servicios, horario | Historia, planea tu visita, características, datos clave, cercanos |
+| Datos estructurados | `LocalBusiness` | `TouristAttraction` + tipo específico (`LandmarksOrHistoricalBuildings`, `Museum`, `Park`…) |
+
+En el panel, **Negocios y lugares** (`/admin/negocios?tipo=lugar`) lista y filtra ambos tipos.

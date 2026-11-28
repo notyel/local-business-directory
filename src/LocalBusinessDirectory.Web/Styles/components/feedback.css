@@ -1,0 +1,9 @@
+@layer components {
+  .alert-success { @apply alert border-exito-200 bg-exito-50 text-exito-700; }
+  .alert-error { @apply alert border-rojo-200 bg-rojo-50 text-rojo-800; }
+  .alert-warning { @apply alert border-amarillo-300 bg-amarillo-50 text-amarillo-900; }
+  .alert-info { @apply alert border-info-200 bg-info-50 text-info-700; }
+  .skeleton { @apply animate-pulse rounded-xl bg-gris-100; }
+  .modal { @apply m-auto w-[calc(100%-2rem)] max-w-lg rounded-3xl border-0 bg-white p-0 text-carbon shadow-lg; }
+  .modal-body { @apply p-6; }
+}

@@ -98,10 +98,11 @@ public sealed class SeoRepository(AppDbContext db) : ISeoRepository
     public Task<int> CountPublishedAsync(CancellationToken cancellationToken = default) =>
         db.Businesses.CountAsync(b => b.Status == BusinessStatus.Published, cancellationToken);
 
-    public async Task<IReadOnlyList<(string Slug, DateTime UpdatedAt)>> GetBusinessPageAsync(int page, int pageSize, CancellationToken cancellationToken = default) =>
+    /// <summary>Rutas públicas (negocios y lugares de interés) para el sitemap.</summary>
+    public async Task<IReadOnlyList<(string Path, DateTime UpdatedAt)>> GetBusinessPageAsync(int page, int pageSize, CancellationToken cancellationToken = default) =>
         (await db.Businesses.AsNoTracking().Where(b => b.Status == BusinessStatus.Published).OrderBy(b => b.Id)
-            .Skip((page - 1) * pageSize).Take(pageSize).Select(b => new { b.Slug, b.UpdatedAt }).ToListAsync(cancellationToken))
-        .Select(b => (b.Slug, b.UpdatedAt)).ToList();
+            .Skip((page - 1) * pageSize).Take(pageSize).Select(b => new { b.Slug, b.Kind, b.UpdatedAt }).ToListAsync(cancellationToken))
+        .Select(b => (Business.PublicPath(b.Kind, b.Slug), b.UpdatedAt)).ToList();
 
     public async Task<IReadOnlyList<LocationWithBusinesses>> GetLocationsAsync(CancellationToken cancellationToken = default)
     {

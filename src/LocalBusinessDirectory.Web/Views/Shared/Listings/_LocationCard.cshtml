@@ -1,0 +1,20 @@
+@model BusinessDetailDto
+@inject IOptions<GoogleMapsOptions> Maps
+@using System.Globalization
+@{
+    var b = Model.Data;
+    var inv = CultureInfo.InvariantCulture;
+    var directionsUrl = $"https://www.google.com/maps/dir/?api=1&destination={b.Latitude.ToString(inv)},{b.Longitude.ToString(inv)}";
+}
+<section class="card overflow-hidden" aria-labelledby="location">
+    @if (Maps.Value.Enabled)
+    {
+        <div id="business-map" class="h-60 w-full bg-gris-100" data-lat="@b.Latitude.ToString(inv)" data-lng="@b.Longitude.ToString(inv)" data-name="@b.Name" data-map-id="@Maps.Value.MapId"></div>
+    }
+    <div class="p-5">
+        <h2 id="location" class="font-display text-base font-bold">Ubicación</h2>
+        <p class="mt-2 text-sm">@b.Address@(b.Neighborhood is null ? "" : $", {b.Neighborhood}")</p>
+        <p class="text-sm text-gris-600">@b.MunicipalityName, @b.DepartmentName</p>
+        <a href="@directionsUrl" target="_blank" rel="noopener" class="btn-dark btn-sm mt-4 w-full" data-track="DirectionsClick" data-business="@b.Id"><partial name="UI/_Icon" model='"directions"' />Cómo llegar</a>
+    </div>
+</section>

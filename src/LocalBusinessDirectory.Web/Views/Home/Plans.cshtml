@@ -11,7 +11,7 @@
     <div class="mt-8 grid gap-6 md:grid-cols-3">
         @foreach (var plan in Model)
         {
-            <div class="card flex flex-col p-6 @(plan.Code == "profesional" ? "ring-2 ring-sol-400 border-sol-400" : "")">
+            <div class="card flex flex-col p-6 @(plan.Code == "profesional" ? "ring-2 ring-amarillo-400 border-amarillo-400" : "")">
                 <h2 class="text-xl font-bold">@plan.Name</h2>
                 <p class="mt-1 text-sm text-slate-600">@plan.Description</p>
                 <p class="mt-4 text-3xl font-display font-extrabold">
