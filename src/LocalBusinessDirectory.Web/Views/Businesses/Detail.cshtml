@@ -88,20 +88,20 @@
         </div>
     }
 
-    <div class="-mt-12 flex flex-col gap-4 sm:flex-row sm:items-end">
-        <div class="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-4 border-white bg-white shadow-lg">
+    <div class="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:gap-6">
+        <div class="-mt-14 flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-3xl border-[5px] border-white bg-white shadow-xl sm:-mt-20 sm:h-40 sm:w-40 sm:rounded-[28px] sm:border-[6px]">
             @if (d.LogoUrl is not null)
             {
-                <img src="@d.LogoUrl" alt="Logo de @b.Name" class="h-full w-full object-cover" width="96" height="96" />
+                <img src="@d.LogoUrl" alt="Logo de @b.Name" class="h-full w-full object-cover" width="160" height="160" />
             }
             else
             {
-                <span class="font-display text-3xl font-extrabold text-carbon">@b.Name[..1]</span>
+                <span class="font-display text-4xl font-extrabold text-carbon sm:text-5xl">@b.Name[..1]</span>
             }
         </div>
-        <div class="flex-1 pb-1">
+        <div class="min-w-0 flex-1 sm:pb-1">
             <partial name="Navigation/_Breadcrumbs" model="crumbs" />
-            <h1 class="flex flex-wrap items-center gap-2 font-display text-3xl font-extrabold">
+            <h1 class="flex flex-wrap items-center gap-2 font-display text-3xl font-extrabold sm:text-4xl">
                 @b.Name
                 @if (b.IsVerified)
                 {
