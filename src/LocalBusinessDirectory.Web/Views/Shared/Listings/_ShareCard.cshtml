@@ -7,6 +7,7 @@
     var url = AppConfig.Value.BaseUrl.TrimEnd('/') + b.Url;
     var u = Uri.EscapeDataString(url);
     var title = Uri.EscapeDataString(b.Name);
+    var displayUrl = url.Replace("https://", "").Replace("http://", "");
     var networks = new (string Href, string Icon, string Name, string Css)[]
     {
         ($"https://wa.me/?text={title}%20{u}", "whatsapp", "WhatsApp", "share-whatsapp"),
@@ -15,13 +16,17 @@
         ($"https://www.linkedin.com/sharing/share-offsite/?url={u}", "linkedin", "LinkedIn", "share-linkedin")
     };
 }
-<section class="card p-5" aria-labelledby="share-title">
+<section class="card @@container p-5" aria-labelledby="share-title">
     <h2 id="share-title" class="font-display text-base font-bold">Compartir</h2>
-    <div class="mt-4 flex flex-wrap items-center gap-2">
+    <div class="share-grid mt-4">
         @foreach (var n in networks)
         {
-            <a href="@n.Href" target="_blank" rel="noopener nofollow" class="share-btn @n.Css" aria-label="Compartir @b.Name en @n.Name" title="@n.Name"><partial name="UI/_Icon" model="n.Icon" /></a>
+            <a href="@n.Href" target="_blank" rel="noopener nofollow" class="share-tile @n.Css" aria-label="Compartir @b.Name en @n.Name"><partial name="UI/_Icon" model="n.Icon" /><span class="share-tile-label" aria-hidden="true">@n.Name</span></a>
         }
-        <button type="button" class="btn-secondary btn-sm" data-share data-share-title="@b.Name" data-share-url="@url"><partial name="UI/_Icon" model='"link"' /><span data-share-label>Copiar enlace</span></button>
+    </div>
+    <div class="share-link mt-4">
+        <label for="share-url" class="sr-only">Enlace de la ficha</label>
+        <input id="share-url" type="text" readonly value="@displayUrl" class="share-link-input" data-select-on-focus />
+        <button type="button" class="btn-primary btn-sm shrink-0" data-share data-share-done="Copiado" data-share-title="@b.Name" data-share-url="@url"><partial name="UI/_Icon" model='"copy"' /><span data-share-label>Copiar</span></button>
     </div>
 </section>

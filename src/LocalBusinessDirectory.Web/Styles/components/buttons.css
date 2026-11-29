@@ -6,12 +6,19 @@
   .btn-secondary { @apply btn border-gris-300 bg-white text-carbon shadow-xs hover:border-carbon hover:bg-gris-50; }
   /* WhatsApp con sus colores de marca (#25D366), para que se reconozca al instante. */
   .btn-whatsapp { @apply btn border-[#25D366] bg-[#25D366] text-white shadow-xs hover:border-[#1EBE5D] hover:bg-[#1EBE5D]; }
-  /* Compartir en redes: botón redondo con el color oficial de cada marca. */
-  .share-btn { @apply inline-flex h-11 w-11 items-center justify-center rounded-full text-white shadow-xs transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-carbon; }
-  .share-whatsapp { @apply bg-[#25D366]; }
-  .share-facebook { @apply bg-[#1877F2]; }
-  .share-x { @apply bg-black; }
-  .share-linkedin { @apply bg-[#0A66C2]; }
+  /* Compartir en redes: tesela con el logo en el color de cada marca y su nombre debajo.
+     WhatsApp usa un verde más oscuro que el oficial para que el logo contraste sobre el gris claro. */
+  /* Tarjeta angosta (barra lateral): 2 columnas con icono y nombre en línea; desde 22rem: 4 en fila, nombre debajo. */
+  .share-grid { @apply grid grid-cols-2 gap-2 @min-[22rem]:grid-cols-4; }
+  .share-tile { @apply flex h-12 min-w-0 items-center justify-center gap-2 rounded-xl @min-[22rem]:h-17 @min-[22rem]:flex-col @min-[22rem]:gap-1.5 border border-gris-100 bg-gris-50 text-sm font-medium @min-[22rem]:text-xs transition hover:border-gris-300 hover:bg-white hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-carbon; }
+  .share-tile-label { @apply text-gris-700; }
+  .share-whatsapp { @apply text-[#128C4A]; }
+  .share-facebook { @apply text-[#1877F2]; }
+  .share-x { @apply text-black; }
+  .share-linkedin { @apply text-[#0A66C2]; }
+  /* Campo con el enlace de la ficha y botón para copiarlo. */
+  .share-link { @apply flex items-center gap-2 rounded-xl border border-gris-200 bg-white py-1 pr-1 pl-3 focus-within:border-carbon; }
+  .share-link-input { @apply min-w-0 flex-1 truncate border-0 bg-transparent p-0 text-sm text-gris-600 outline-none; }
   .btn-ghost { @apply btn text-carbon hover:bg-gris-100; }
   .btn-danger { @apply btn border-rojo-200 bg-white text-rojo-700 hover:bg-rojo-50; }
   .btn-danger-solid { @apply btn bg-rojo-600 text-white hover:bg-rojo-700; }

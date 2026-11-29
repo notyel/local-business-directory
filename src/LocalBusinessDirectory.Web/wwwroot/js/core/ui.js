@@ -56,13 +56,21 @@ document.addEventListener('click', async (event) => {
     await navigator.clipboard.writeText(url);
     if (label) {
       const original = label.dataset.shareOriginal ??= label.textContent;
-      label.textContent = 'Enlace copiado';
+      label.textContent = button.dataset.shareDone ?? 'Enlace copiado';
       setTimeout(() => { label.textContent = original; }, 2500);
     }
   } catch {
     window.prompt('Copia este enlace:', url);
   }
 });
+
+// Campos de solo lectura con un enlace: al enfocarlos (teclado) o pulsarlos (ratón) se selecciona todo para copiarlo
+// a mano. Con el ratón hace falta 'click': al soltar el botón el navegador deshace la selección hecha en 'focusin'.
+const selectWholeField = (event) => {
+  event.target.closest?.('[data-select-on-focus]')?.select();
+};
+document.addEventListener('focusin', selectWholeField);
+document.addEventListener('click', selectWholeField);
 
 // Listas largas: [data-show-more] oculta los [data-more-item="true"] mientras tenga data-collapsed="true";
 // el botón [data-show-more-toggle] alterna entre "Mostrar más" y "Mostrar menos".
