@@ -1,10 +1,10 @@
 @model ClaimFormViewModel
 <div class="container-page flex justify-center py-12">
     <div class="card w-full max-w-lg p-8">
-        <h1 class="text-2xl font-black">¿Eres el dueño de @Model.BusinessName?</h1>
+        <h1 class="text-2xl font-display font-extrabold">¿Eres el dueño de @Model.BusinessName?</h1>
         <p class="mt-2 text-sm text-slate-600">Envíanos tu solicitud. Un administrador verificará la información y, si la aprueba, podrás administrar la ficha desde «Mis negocios».</p>
-        <form method="post" action="/negocios/@Model.BusinessSlug/reclamar" class="mt-6 space-y-4" novalidate>
-            <partial name="_ValidationSummary" />
+        <form method="post" action="/negocios/@Model.BusinessSlug/reclamar" class="form-stack mt-6" novalidate>
+            <partial name="Feedback/_ValidationSummary" />
             <div>
                 <label asp-for="Input.Position" class="label"></label>
                 <input asp-for="Input.Position" class="input" placeholder="Propietario, gerente, representante legal…" />

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Librería de correo transaccional de Nayuba, extraída de Nakanaba.Services.Mailing (nakanaba-vitrin):
+    tipos de correo con su asunto y plantilla (MailFactory), plantillas HTML con diseño común (cabecera, cuerpo, pie),
+    renderizado con marcadores {{Nombre}} y envío SMTP con MailKit.
+    Diferencias con el original: las plantillas van incrustadas en el ensamblado (no dependen de la carpeta de salida),
+    todo valor dinámico se codifica en HTML y cada correo trae también su versión en texto plano.
+  -->
+  <ItemGroup>
+    <PackageReference Include="MailKit" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Options" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Templates\**\*.html" LogicalName="Mailing.Templates.%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Assets\*.png" LogicalName="Mailing.Assets.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="LocalBusinessDirectory.UnitTests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,9 @@
+@model OpenState
+@if (Model == OpenState.Open)
+{
+    <span class="inline-flex items-center gap-1.5 text-sm font-semibold text-exito-600"><span class="h-2 w-2 rounded-full bg-exito-600" aria-hidden="true"></span>Abierto ahora</span>
+}
+else if (Model == OpenState.Closed)
+{
+    <span class="inline-flex items-center gap-1.5 text-sm font-semibold text-gris-700"><span class="h-2 w-2 rounded-full bg-gris-400" aria-hidden="true"></span>Cerrado</span>
+}

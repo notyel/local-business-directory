@@ -30,9 +30,13 @@ StartupConfiguration.Apply(builder);
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(configuration);
 builder.Services.Configure<AppOptions>(configuration.GetSection(AppOptions.SectionName));
+builder.Services.Configure<LegalOptions>(configuration.GetSection(LegalOptions.SectionName));
 builder.Services.Configure<GoogleMapsOptions>(configuration.GetSection(GoogleMapsOptions.SectionName));
 builder.Services.AddSingleton<IAppUrls, AppUrls>();
+builder.Services.AddSingleton<ScriptImportMap>();
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<UserLocation>();
+builder.Services.AddScoped<UserFavorites>();
 
 // Razor codifica los caracteres especiales de HTML pero deja legibles las tildes y la ñ.
 builder.Services.Configure<WebEncoderOptions>(options => options.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
@@ -147,6 +151,7 @@ builder.Services.AddAntiforgery(options =>
 builder.Services.AddControllersWithViews(options =>
 {
     options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+    options.Filters.Add<ConcurrencyConflictFilter>();
 });
 
 builder.Services.AddRateLimiter(options =>
@@ -165,7 +170,7 @@ builder.Services.AddRateLimiter(options =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     options.AddPolicy(RateLimitPolicies.Writes, context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = builder.Configuration.GetValue("Security:WritesPerMinute", 30), Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
 
 builder.Services.AddResponseCompression(options =>
@@ -199,7 +204,25 @@ else
 
 app.UseStatusCodePagesWithReExecute("/error/{0}");
 app.UseHttpsRedirection();
-app.UseResponseCompression();
+// Diagnóstico: número y duración de las consultas SQL de cada petición en la cabecera Server-Timing
+// (visible en las herramientas del navegador, pestaña Red → Tiempos).
+app.Use(async (context, next) =>
+{
+    var metrics = LocalBusinessDirectory.Infrastructure.Persistence.QueryMetrics.Begin();
+    context.Response.OnStarting(() =>
+    {
+        context.Response.Headers.Append("Server-Timing",
+            $"db;desc=\"{metrics.Count} consultas SQL\";dur={metrics.ElapsedMs.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}");
+        return Task.CompletedTask;
+    });
+    await next();
+});
+
+// En desarrollo no se comprime: Browser Link y la recarga en caliente de Visual Studio necesitan inyectar sus scripts en el HTML.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseResponseCompression();
+}
 app.UseMiddleware<SecurityHeadersMiddleware>();
 
 app.UseStaticFiles(new StaticFileOptions
@@ -209,6 +232,11 @@ app.UseStaticFiles(new StaticFileOptions
         if (ctx.Context.Request.Query.ContainsKey("v"))
         {
             ctx.Context.Response.Headers.CacheControl = "public,max-age=31536000,immutable";
+        }
+        else if (ctx.File.Name.EndsWith(".js", StringComparison.OrdinalIgnoreCase) || ctx.File.Name.EndsWith(".css", StringComparison.OrdinalIgnoreCase))
+        {
+            // Sin versión: el navegador revalida (ETag) en cada uso en lugar de reutilizar una copia vieja.
+            ctx.Context.Response.Headers.CacheControl = "no-cache";
         }
     }
 });
@@ -256,6 +284,10 @@ static async Task InitializeDatabaseAsync(WebApplication app)
     {
         await services.GetRequiredService<DatabaseSeeder>().SeedAsync();
         await services.GetRequiredService<IAdminBootstrapService>().ApplyAllAsync();
+        if (app.Configuration.GetValue("Database:SeedSamplePlaces", false))
+        {
+            await services.GetRequiredService<DatabaseSeeder>().SeedSamplePlacesAsync();
+        }
     }
 }
 

@@ -1,0 +1,43 @@
+@model SearchBarModel
+@{
+    // Búsqueda principal en tres pasos: país → ciudad → qué buscas. Los filtros adicionales viven en la búsqueda avanzada.
+    var id = Model.Variant;
+    var hero = Model.Variant == "hero";
+}
+<form action="@Model.Action" method="get" role="search" class="searchbar" data-geo-form aria-label="Buscar en Nayuba">
+    <div class="searchbar-field md:w-44 md:shrink-0">
+        <partial name="UI/_Icon" model='"globe"' />
+        <label for="@id-country" class="sr-only">País</label>
+        <select id="@id-country" class="searchbar-select" aria-describedby="@id-country-hint">
+            @foreach (var country in Countries.Supported)
+            {
+                <option value="@country.Code">@country.Name</option>
+            }
+        </select>
+        <span id="@id-country-hint" class="sr-only">Por ahora Nayuba está disponible en Colombia.</span>
+    </div>
+    <div class="searchbar-field md:w-64 md:shrink-0" data-city-combobox data-remember>
+        <partial name="UI/_Icon" model='"map-pin"' />
+        <label for="@id-city" class="sr-only">Ciudad o municipio</label>
+        <input id="@id-city" type="text" class="searchbar-input" placeholder="Ciudad o municipio" autocomplete="off" spellcheck="false"
+               role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="@id-city-list" value="@Model.City?.FullName" data-city-input />
+        <input type="hidden" name="municipio" value="@Model.City?.Code" data-city-code />
+        <ul id="@id-city-list" role="listbox" class="combo-list" hidden></ul>
+    </div>
+    <div class="searchbar-field min-w-0 flex-1 md:border-r-0">
+        <partial name="UI/_Icon" model='"search"' />
+        <label for="@id-q" class="sr-only">¿Qué buscas?</label>
+        <input id="@id-q" name="q" type="search" maxlength="100" value="@Model.Query" class="searchbar-input"
+               placeholder="@(hero ? "Negocios, productos, servicios o lugares" : "¿Qué buscas?")" autofocus="@hero" />
+    </div>
+    @if (Model.Kind is not null)
+    {
+        <input type="hidden" name="tipo" value="@Model.Kind" />
+    }
+    <input type="hidden" name="lat" data-geo-lat disabled />
+    <input type="hidden" name="lng" data-geo-lng disabled />
+    <input type="hidden" name="orden" value="Distance" data-geo-sort disabled />
+    <div class="searchbar-submit">
+        <button type="submit" class="btn-primary @(hero ? "btn-lg" : "")"><partial name="UI/_Icon" model='"search"' />Buscar</button>
+    </div>
+</form>

@@ -14,9 +14,26 @@ namespace LocalBusinessDirectory.Infrastructure.Repositories;
 
 public sealed class EmailRepository(AppDbContext db) : EfRepository<EmailMessage>(db), IEmailRepository
 {
-    public async Task<IReadOnlyList<EmailMessage>> GetDueAsync(DateTime utcNow, int take, CancellationToken cancellationToken = default) =>
-        await Db.EmailMessages.Where(m => m.Status == EmailStatus.Pending && m.NextAttemptAt <= utcNow)
-            .OrderBy(m => m.CreatedAt).Take(take).ToListAsync(cancellationToken);
+    /// <summary>Plazo de la reserva: si la instancia cae a mitad del envío, el correo vuelve a estar disponible después.</summary>
+    public static readonly TimeSpan LeaseDuration = TimeSpan.FromMinutes(5);
+
+    public async Task<IReadOnlyList<EmailMessage>> ClaimDueAsync(DateTime utcNow, int take, CancellationToken cancellationToken = default)
+    {
+        // Reserva atómica: las filas bloqueadas por otro despachador se saltan (SKIP LOCKED) y las reservadas aquí
+        // corren su próximo intento al final del plazo, de modo que ninguna otra ejecución las toma mientras se envían.
+        var leaseUntil = utcNow.Add(LeaseDuration);
+        var pending = (int)EmailStatus.Pending;
+        return await Db.EmailMessages.FromSqlInterpolated($"""
+            UPDATE email_messages SET next_attempt_at = {leaseUntil}
+            WHERE id IN (
+                SELECT id FROM email_messages
+                WHERE status = {pending} AND next_attempt_at <= {utcNow}
+                ORDER BY created_at
+                LIMIT {take}
+                FOR UPDATE SKIP LOCKED)
+            RETURNING *
+            """).ToListAsync(cancellationToken);
+    }
 }
 
 public sealed class AnalyticsRepository(AppDbContext db) : IAnalyticsRepository
@@ -98,10 +115,11 @@ public sealed class SeoRepository(AppDbContext db) : ISeoRepository
     public Task<int> CountPublishedAsync(CancellationToken cancellationToken = default) =>
         db.Businesses.CountAsync(b => b.Status == BusinessStatus.Published, cancellationToken);
 
-    public async Task<IReadOnlyList<(string Slug, DateTime UpdatedAt)>> GetBusinessPageAsync(int page, int pageSize, CancellationToken cancellationToken = default) =>
+    /// <summary>Rutas públicas (negocios y lugares de interés) para el sitemap.</summary>
+    public async Task<IReadOnlyList<(string Path, DateTime UpdatedAt)>> GetBusinessPageAsync(int page, int pageSize, CancellationToken cancellationToken = default) =>
         (await db.Businesses.AsNoTracking().Where(b => b.Status == BusinessStatus.Published).OrderBy(b => b.Id)
-            .Skip((page - 1) * pageSize).Take(pageSize).Select(b => new { b.Slug, b.UpdatedAt }).ToListAsync(cancellationToken))
-        .Select(b => (b.Slug, b.UpdatedAt)).ToList();
+            .Skip((page - 1) * pageSize).Take(pageSize).Select(b => new { b.Slug, b.Kind, b.UpdatedAt }).ToListAsync(cancellationToken))
+        .Select(b => (Business.PublicPath(b.Kind, b.Slug), b.UpdatedAt)).ToList();
 
     public async Task<IReadOnlyList<LocationWithBusinesses>> GetLocationsAsync(CancellationToken cancellationToken = default)
     {

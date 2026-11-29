@@ -1,3 +1,4 @@
+using LocalBusinessDirectory.Domain.Common;
 using LocalBusinessDirectory.Domain.Geography;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -26,6 +27,9 @@ public interface IGeographyService
     Task<DepartmentDto?> GetDepartmentBySlugAsync(string slug, CancellationToken cancellationToken = default);
     Task<MunicipalityDto?> GetMunicipalityBySlugAsync(string departmentCode, string slug, CancellationToken cancellationToken = default);
     Task<MunicipalityDto?> FindNearestMunicipalityAsync(double latitude, double longitude, CancellationToken cancellationToken = default);
+
+    /// <summary>Autocompletado de ciudades: coincidencia sin tildes, primero las que empiezan por el texto y las capitales.</summary>
+    Task<IReadOnlyList<MunicipalityDto>> SearchMunicipalitiesAsync(string? text, int take, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Catálogo geográfico DIVIPOLA, en caché de memoria (datos estáticos).</summary>
@@ -60,6 +64,26 @@ public sealed class GeographyService(IGeographyRepository repository, IMemoryCac
         GeoPoint.IsInColombia(latitude, longitude)
             ? repository.FindNearestMunicipalityAsync(latitude, longitude, cancellationToken)
             : Task.FromResult<MunicipalityDto?>(null);
+
+    public async Task<IReadOnlyList<MunicipalityDto>> SearchMunicipalitiesAsync(string? text, int take, CancellationToken cancellationToken = default)
+    {
+        var needle = TextUtils.NormalizeForComparison(text ?? string.Empty);
+        if (needle.Length < 2)
+        {
+            return [];
+        }
+
+        return (await AllMunicipalitiesAsync(cancellationToken))
+            .Select(m => new { Municipality = m, Name = TextUtils.NormalizeForComparison(m.Name), Department = TextUtils.NormalizeForComparison(m.DepartmentName) })
+            .Where(x => x.Name.Contains(needle, StringComparison.Ordinal) || $"{x.Name} {x.Department}".Contains(needle, StringComparison.Ordinal))
+            .OrderByDescending(x => x.Name.StartsWith(needle, StringComparison.Ordinal))
+            .ThenByDescending(x => x.Municipality.Code.EndsWith("001", StringComparison.Ordinal)) // capitales de departamento
+            .ThenBy(x => x.Name.Length)
+            .ThenBy(x => x.Name, StringComparer.Ordinal)
+            .Take(Math.Clamp(take, 1, 20))
+            .Select(x => x.Municipality)
+            .ToList();
+    }
 
     private async Task<IReadOnlyList<MunicipalityDto>> AllMunicipalitiesAsync(CancellationToken cancellationToken) =>
         (await cache.GetOrCreateAsync(MunicipalitiesKey, async entry =>

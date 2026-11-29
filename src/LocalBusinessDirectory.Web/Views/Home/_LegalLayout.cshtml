@@ -1,0 +1,29 @@
+@inject IOptions<LegalOptions> LegalConfig
+@{
+    // Diseño de los documentos legales: índice lateral fijo (escritorio), contenido legible y datos del responsable.
+    Layout = "_Layout";
+    var legal = LegalConfig.Value;
+    var toc = ViewData["Toc"] as IReadOnlyList<(string Id, string Title)> ?? [];
+    var updated = DateOnly.TryParse(legal.LastUpdated, out var d) ? Format.Date(d.ToDateTime(new TimeOnly(12, 0), DateTimeKind.Utc)) : legal.LastUpdated;
+}
+<div class="border-b border-gris-200 bg-gris-50">
+    <div class="container-page py-8 lg:py-10">
+        <p class="eyebrow">Legal</p>
+        <h1 class="mt-1 font-display text-3xl font-extrabold sm:text-4xl">@ViewData["Title"]</h1>
+        <p class="mt-2 text-sm text-gris-600">Última actualización: @updated · <a href="/terminos" class="link">Términos de uso</a> · <a href="/privacidad" class="link">Política de tratamiento de datos</a></p>
+    </div>
+</div>
+<div class="container-page py-8 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12 lg:py-12">
+    <nav class="legal-toc" aria-label="Contenido del documento">
+        <p class="mb-2 text-xs font-bold tracking-wider text-gris-500 uppercase">Contenido</p>
+        <ol>
+            @foreach (var (id, title) in toc)
+            {
+                <li><a href="#@id">@title</a></li>
+            }
+        </ol>
+    </nav>
+    <article class="legal-prose">
+        @RenderBody()
+    </article>
+</div>

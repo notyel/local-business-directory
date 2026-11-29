@@ -1,172 +1,345 @@
 @model SearchPageViewModel
 @inject IOptions<GoogleMapsOptions> Maps
+@inject UserLocation Location
+@inject IOptions<AppOptions> AppConfig
+@using LocalBusinessDirectory.Application.Catalog
 @{
+    // Resultados: filtros en columna izquierda (escritorio, se aplican al cambiar) y en hoja a pantalla completa (móvil).
     var c = Model.Result.Criteria;
+    var q = Context.Request.Query;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
     var municipalityLinks = ViewData["MunicipalityLinks"] as IReadOnlyList<LocalBusinessDirectory.Application.Geography.MunicipalityDto>;
     var mapsEnabled = Maps.Value.Enabled;
     var nonce = Context.CspNonce();
+    var isSearch = Model.FormAction == "/buscar";
+    var isCategoryPage = Model.FormAction.StartsWith("/categorias/", StringComparison.Ordinal);
+    var isPlacesPage = Model.FormAction == "/lugares";
     var listUrl = QueryHelpers.Replace(Context.Request, "vista", null);
     var mapUrl = QueryHelpers.Replace(Context.Request, "vista", "mapa");
-}
-<div class="container-page py-8">
-    <partial name="_Breadcrumbs" model="Model.Breadcrumbs" />
-    <div class="flex flex-wrap items-end justify-between gap-3">
-        <div>
-            <h1 class="text-2xl font-black sm:text-3xl">@Model.Heading</h1>
-            @if (Model.Intro is not null)
-            {
-                <p class="mt-1 max-w-3xl text-slate-600">@Model.Intro</p>
-            }
-        </div>
-        <div class="flex rounded-xl border border-slate-300 bg-white p-1 text-sm" role="tablist" aria-label="Tipo de vista">
-            <a href="@listUrl" class="rounded-lg px-3 py-1.5 font-medium @(Model.MapView ? "text-slate-600" : "bg-brand-700 text-white")" aria-selected="@(!Model.MapView)"><span class="inline-flex items-center gap-1"><partial name="_Icon" model='"list"' />Lista</span></a>
-            <a href="@mapUrl" class="rounded-lg px-3 py-1.5 font-medium @(Model.MapView ? "bg-brand-700 text-white" : "text-slate-600")" aria-selected="@Model.MapView"><span class="inline-flex items-center gap-1"><partial name="_Icon" model='"map"' />Mapa</span></a>
-        </div>
-    </div>
+    var barCity = Model.Result.Municipality ?? (isSearch && c.Department is null && c.Lat is null ? await Location.GetCityAsync() : null);
+    var kindValue = c.Kind switch { LocalBusinessDirectory.Domain.Businesses.ListingKind.Place => "lugar", LocalBusinessDirectory.Domain.Businesses.ListingKind.Business => "negocio", _ => null };
 
-    <form action="@Model.FormAction" method="get" class="card mt-6 grid gap-3 p-4 md:grid-cols-6" role="search" id="search-form" data-geo-form>
-        @if (Model.MapView)
+    // Árbol de la categoría actual (página de categoría): raíz + subcategorías como enlaces.
+    var current = Model.Result.Category;
+    var root = current is null ? null : Model.Categories.FirstOrDefault(p => p.Id == current.Id || p.Children.Any(ch => ch.Id == current.Id));
+    var categoryLabel = current?.Name;
+
+    // Chips de filtros activos: solo parámetros presentes en la URL (los de la ruta no se pueden quitar).
+    var chips = new List<(string Label, string Url)>();
+    if (!string.IsNullOrWhiteSpace(q["q"])) { chips.Add(($"“{q["q"]}”", QueryHelpers.Without(Context.Request, "q"))); }
+    if (!string.IsNullOrWhiteSpace(q["categoria"]) && categoryLabel is not null) { chips.Add((categoryLabel, QueryHelpers.Without(Context.Request, "categoria"))); }
+    if (!string.IsNullOrWhiteSpace(q["municipio"]) && Model.Result.Municipality is { } mun) { chips.Add((mun.Name, QueryHelpers.Without(Context.Request, "municipio"))); }
+    else if (!string.IsNullOrWhiteSpace(q["departamento"]) && Model.Result.Department is { } dep) { chips.Add((dep.Name, QueryHelpers.Without(Context.Request, "departamento", "municipio"))); }
+    if (c.OpenNow) { chips.Add(("Abierto ahora", QueryHelpers.Without(Context.Request, "abierto"))); }
+    if (c.VerifiedOnly) { chips.Add(("Verificados", QueryHelpers.Without(Context.Request, "verificado"))); }
+    if (c.MinRating is { } mr) { chips.Add(($"{mr}+ estrellas", QueryHelpers.Without(Context.Request, "calificacion"))); }
+    if (c.Lat is not null) { chips.Add(($"A menos de {c.RadiusKm ?? DirectoryService.DefaultRadiusKm} km", QueryHelpers.Without(Context.Request, "lat", "lng", "radio", "orden"))); }
+    var clearUrl = Model.FormAction + (Model.MapView ? "?vista=mapa" : "");
+    var sortOptions = new (SearchSort Value, string Label)[] { (SearchSort.Relevance, "Relevancia"), (SearchSort.Rating, "Mejor calificados"), (SearchSort.Reviews, "Más reseñados"), (SearchSort.Newest, "Más recientes"), (SearchSort.Name, "Nombre (A–Z)"), (SearchSort.Distance, "Más cercanos") };
+}
+@section Head {
+@if (!isSearch && Model.Result.Results.Items.Count > 0)
+{
+    // Páginas de listado indexables (categoría, directorio, lugares): CollectionPage + ItemList con las fichas de esta
+    // página, para que buscadores y asistentes de IA asocien cada negocio con su categoría y su municipio.
+    var listBase = AppConfig.Value.BaseUrl.TrimEnd('/');
+    var listUrl0 = listBase + (ViewData["Canonical"] as string ?? Model.FormAction);
+    var firstPosition = (Model.Result.Results.Page - 1) * Model.Result.Results.PageSize;
+        @Html.JsonLdScript(new Dictionary<string, object?>
         {
-            <input type="hidden" name="vista" value="mapa" />
+            ["@context"] = "https://schema.org",
+            ["@type"] = "CollectionPage",
+            ["@id"] = listUrl0,
+            ["url"] = listUrl0,
+            ["name"] = Model.Heading,
+            ["description"] = Model.Intro,
+            ["inLanguage"] = "es-CO",
+            ["isPartOf"] = new Dictionary<string, object?> { ["@id"] = listBase + "/#website" },
+            ["mainEntity"] = new Dictionary<string, object?>
+            {
+                ["@type"] = "ItemList",
+                ["numberOfItems"] = Model.Result.Results.TotalCount,
+                ["itemListElement"] = Model.Result.Results.Items.Select((b, i) => new Dictionary<string, object?>
+                {
+                    ["@type"] = "ListItem",
+                    ["position"] = firstPosition + i + 1,
+                    ["url"] = listBase + b.Url,
+                    ["name"] = b.Name
+                }).ToList()
+            }
+        })
+}
+}
+<div class="border-b border-gris-200 bg-gris-50">
+    <div class="container-page py-5 lg:py-7">
+        <partial name="Navigation/_Breadcrumbs" model="Model.Breadcrumbs" />
+        @if (isSearch)
+        {
+            <div class="mb-5">
+                <partial name="Search/_SearchBar" model='new SearchBarModel(c.Query, barCity, "page", "/buscar", kindValue)' />
+                <a href="/buscar/avanzada@(Context.Request.QueryString)" class="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-gris-700 underline-offset-2 hover:text-carbon hover:underline"><partial name="UI/_Icon" model='"sliders"' />Búsqueda avanzada</a>
+            </div>
         }
-        <div class="md:col-span-2">
-            <label for="q" class="label">Qué buscas</label>
-            <input id="q" name="q" type="search" value="@c.Query" maxlength="100" placeholder="Nombre, producto o servicio" class="input" />
-        </div>
-        <div>
-            <label for="categoria" class="label">Categoría</label>
-            <select id="categoria" name="categoria" class="input">
-                <option value="">Todas</option>
-                @foreach (var parent in Model.Categories)
+        <h1 class="font-display text-[26px] leading-tight font-extrabold sm:text-3xl lg:text-4xl">@Model.Heading</h1>
+        @if (Model.Intro is not null)
+        {
+            <p class="mt-2 max-w-3xl text-gris-600">@Model.Intro</p>
+        }
+        @if (isSearch || isPlacesPage)
+        {
+            // Pestañas de tipo: siempre visibles (escritorio y móvil). En /lugares llevan de vuelta a /buscar.
+            var activeKind = isPlacesPage ? "lugar" : kindValue;
+            var kindTabs = new (string? Value, string Label, string? Icon)[] { (null, "Todo", null), ("negocio", "Negocios", "store"), ("lugar", "Lugares de interés", "landmark") };
+            <nav class="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" aria-label="Tipo de resultado">
+                @foreach (var (value, label, icon) in kindTabs)
                 {
-                    <optgroup label="@parent.Name">
-                        <option value="@parent.Slug" selected="@(c.Category == parent.Slug)">Todo en @parent.Name</option>
-                        @foreach (var child in parent.Children)
+                    var on = activeKind == value;
+                    <a href="@QueryHelpers.Replace(Context.Request, "tipo", value, "/buscar")" class="@(on ? "chip-on" : "chip") min-h-10 shrink-0 px-4 font-semibold" aria-current="@(on ? "page" : null)">
+                        @if (icon is not null)
                         {
-                            <option value="@child.Slug" selected="@(c.Category == child.Slug)">@child.Name</option>
+                            <partial name="UI/_Icon" model="icon" />
                         }
-                    </optgroup>
+                        @label
+                    </a>
                 }
-            </select>
+            </nav>
+        }
+    </div>
+</div>
+
+<div class="container-page py-6 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-8 lg:py-8">
+    @* ───── Filtros: columna en escritorio, hoja a pantalla completa en móvil ───── *@
+    <aside id="filtros" class="filters-panel" aria-labelledby="filtros-title" data-filters-panel>
+        <div class="filters-head">
+            <h2 id="filtros-title" class="font-display text-lg font-bold">Filtros</h2>
+            <a href="@clearUrl" class="text-sm font-semibold text-gris-600 underline-offset-2 hover:text-carbon hover:underline @(chips.Count == 0 ? "invisible" : "")">Limpiar todo</a>
+            <button type="button" class="btn-ghost btn-icon -mr-2 lg:hidden" data-filters-close aria-label="Cerrar filtros"><partial name="UI/_Icon" model='"x"' /></button>
         </div>
-        <div>
-            <label for="departamento" class="label">Departamento</label>
-            <select id="departamento" name="departamento" class="input" data-department-select data-target="#municipio">
-                <option value="">Todo el país</option>
-                @foreach (var d in Model.Departments)
+
+        <form action="@Model.FormAction" method="get" id="search-form" class="filters-body" role="search" aria-label="Filtros de búsqueda" data-geo-form data-filters-form>
+            @if (Model.MapView)
+            {
+                <input type="hidden" name="vista" value="mapa" />
+            }
+
+            @if (isSearch)
+            {
+                <input type="hidden" name="q" value="@c.Query" />
+                @if (kindValue is not null)
                 {
-                    <option value="@d.Code" selected="@(c.Department == d.Code)">@d.Name</option>
+                    @* El tipo se elige con las pestañas visibles de arriba; aquí solo se conserva al cambiar otros filtros. *@
+                    <input type="hidden" name="tipo" value="@kindValue" />
                 }
-            </select>
-        </div>
-        <div>
-            <label for="municipio" class="label">Municipio</label>
-            <select id="municipio" name="municipio" class="input" disabled="@(Model.Municipalities.Count == 0)">
-                <option value="">Todos los municipios</option>
-                @foreach (var m in Model.Municipalities)
-                {
-                    <option value="@m.Code" selected="@(c.Municipality == m.Code)">@m.Name</option>
-                }
-            </select>
-        </div>
-        <div>
-            <label for="orden" class="label">Ordenar por</label>
-            <select id="orden" name="orden" class="input">
-                <option value="Relevance" selected="@(c.Sort == SearchSort.Relevance)">Relevancia</option>
-                <option value="Rating" selected="@(c.Sort == SearchSort.Rating)">Mejor calificados</option>
-                <option value="Reviews" selected="@(c.Sort == SearchSort.Reviews)">Más reseñados</option>
-                <option value="Newest" selected="@(c.Sort == SearchSort.Newest)">Más recientes</option>
-                <option value="Name" selected="@(c.Sort == SearchSort.Name)">Nombre (A–Z)</option>
-                <option value="Distance" selected="@(c.Sort == SearchSort.Distance)" disabled="@(c.Lat is null)">Distancia</option>
-            </select>
-        </div>
-        <div class="flex flex-wrap items-center gap-4 md:col-span-4">
-            <label class="inline-flex items-center gap-2 text-sm"><input type="checkbox" name="abierto" value="true" checked="@c.OpenNow" class="h-4 w-4 rounded border-slate-300 text-brand-700" /> Abierto ahora</label>
-            <label class="inline-flex items-center gap-2 text-sm"><input type="checkbox" name="verificado" value="true" checked="@c.VerifiedOnly" class="h-4 w-4 rounded border-slate-300 text-brand-700" /> Solo verificados</label>
-            <label class="inline-flex items-center gap-2 text-sm">Calificación mínima
-                <select name="calificacion" class="input w-auto py-1.5">
-                    <option value="">Cualquiera</option>
-                    @for (var r = 4; r >= 1; r--)
+            }
+            else
+            {
+                <div class="filter-group">
+                    <label for="q" class="filter-title">Buscar en estos resultados</label>
+                    <div class="relative">
+                        <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gris-400"><partial name="UI/_Icon" model='"search"' /></span>
+                        <input id="q" name="q" type="search" value="@c.Query" maxlength="100" placeholder="Nombre o palabra clave" class="input pl-10" data-no-auto-submit />
+                    </div>
+                </div>
+            }
+
+            @if (isCategoryPage && root is not null)
+            {
+                <nav class="filter-group" aria-label="Subcategorías">
+                    <p class="filter-title">Categoría</p>
+                    <a href="/categorias/@root.Slug" class="filter-link" aria-current="@(current!.Id == root.Id ? "page" : null)">Todo en @root.Name</a>
+                    @foreach (var child in root.Children)
                     {
-                        <option value="@r" selected="@(c.MinRating == r)">@r+ ★</option>
+                        <a href="/categorias/@child.Slug" class="filter-link" aria-current="@(current!.Id == child.Id ? "page" : null)">@child.Name</a>
                     }
-                </select>
-            </label>
-            <span class="inline-flex items-center gap-2 text-sm">
-                <button type="button" class="btn-secondary btn-sm" data-geolocate><partial name="_Icon" model='"crosshair"' />@(c.Lat is null ? "Usar mi ubicación" : "Actualizar ubicación")</button>
-                <label class="inline-flex items-center gap-1">Radio
-                    <select name="radio" class="input w-auto py-1.5" disabled="@(c.Lat is null)" data-geo-radius>
-                        @foreach (var r in DirectoryService.AllowedRadiiKm)
+                </nav>
+            }
+            else if (!isCategoryPage)
+            {
+                <div class="filter-group">
+                    <label for="categoria" class="filter-title">Categoría</label>
+                    <select id="categoria" name="categoria" class="input">
+                        <option value="">Todas las categorías</option>
+                        @foreach (var parent in Model.Categories)
                         {
-                            <option value="@r" selected="@((c.RadiusKm ?? DirectoryService.DefaultRadiusKm) == r)">@r km</option>
+                            <optgroup label="@parent.Name">
+                                <option value="@parent.Slug" selected="@(c.Category == parent.Slug)">Todo en @parent.Name</option>
+                                @foreach (var child in parent.Children)
+                                {
+                                    <option value="@child.Slug" selected="@(c.Category == child.Slug)">@child.Name</option>
+                                }
+                            </optgroup>
                         }
                     </select>
-                </label>
-                @if (c.Lat is not null)
-                {
-                    <a href="@QueryHelpers.Without(Context.Request, "lat", "lng", "radio", "orden")" class="link text-xs">Quitar ubicación</a>
-                }
-            </span>
-            <input type="hidden" name="lat" value="@c.Lat?.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-geo-lat disabled="@(c.Lat is null)" />
-            <input type="hidden" name="lng" value="@c.Lng?.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-geo-lng disabled="@(c.Lng is null)" />
-            <input type="hidden" name="orden" value="Distance" data-geo-sort disabled />
-        </div>
-        <div class="flex items-end justify-end gap-2 md:col-span-2">
-            <a href="@Model.FormAction" class="btn-ghost">Limpiar</a>
-            <button type="submit" class="btn-primary"><partial name="_Icon" model='"search"' />Buscar</button>
-        </div>
-        <p class="text-sm text-amber-700 md:col-span-6" data-geo-status hidden></p>
-    </form>
+                </div>
+            }
 
-    @if (municipalityLinks is { Count: > 0 })
-    {
-        <details class="card mt-4 p-4">
-            <summary class="cursor-pointer text-sm font-semibold">Municipios de este departamento</summary>
-            <div class="mt-3 flex flex-wrap gap-2 text-sm">
-                @foreach (var m in municipalityLinks)
-                {
-                    <a href="/directorio/@m.DepartmentSlug/@m.Slug" class="rounded-lg bg-slate-100 px-2 py-1 hover:bg-brand-50">@m.Name</a>
-                }
-            </div>
-        </details>
-    }
+            <fieldset class="filter-group">
+                <legend class="filter-title">Disponibilidad</legend>
+                <label class="filter-option"><input type="checkbox" name="abierto" value="true" checked="@c.OpenNow" />Abierto ahora</label>
+                <label class="filter-option"><input type="checkbox" name="verificado" value="true" checked="@c.VerifiedOnly" />Solo verificados</label>
+            </fieldset>
 
-    @if (Model.MapView)
-    {
-        <div class="mt-6 grid gap-6 lg:grid-cols-5">
-            <div class="lg:col-span-2" id="results" data-results-endpoint="/buscar/resultados">
-                <partial name="_Results" model="Model" />
-            </div>
-            <div class="lg:col-span-3">
-                <div class="sticky top-20">
-                    @if (mapsEnabled)
+            <fieldset class="filter-group">
+                <legend class="filter-title">Calificación</legend>
+                <label class="filter-option"><input type="radio" name="calificacion" value="" checked="@(c.MinRating is null)" />Cualquiera</label>
+                @for (var r = 4; r >= 2; r--)
+                {
+                    <label class="filter-option">
+                        <input type="radio" name="calificacion" value="@r" checked="@(c.MinRating == r)" />
+                        <span class="inline-flex items-center gap-0.5" aria-hidden="true">
+                            @for (var s = 1; s <= 5; s++)
+                            {
+                                <svg viewBox="0 0 24 24" class="h-4 w-4 @(s <= r ? "fill-amarillo-500" : "fill-gris-300")"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" /></svg>
+                            }
+                        </span>
+                        <span>@r o más<span class="sr-only"> estrellas</span></span>
+                    </label>
+                }
+            </fieldset>
+
+            <fieldset class="filter-group">
+                <legend class="filter-title">Distancia</legend>
+                <button type="button" class="btn-secondary btn-sm w-full" data-geolocate><partial name="UI/_Icon" model='"crosshair"' />@(c.Lat is null ? "Usar mi ubicación" : "Actualizar mi ubicación")</button>
+                <label for="radio" class="mt-1 text-sm text-gris-600">Radio de búsqueda</label>
+                <select id="radio" name="radio" class="input" disabled="@(c.Lat is null)" data-geo-radius aria-describedby="radio-hint">
+                    @foreach (var r in DirectoryService.AllowedRadiiKm)
                     {
-                        <div id="search-map" class="h-[70vh] w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-100" data-map-id="@Maps.Value.MapId"
-                             data-center-lat="@((c.Lat ?? Model.Result.Municipality?.Latitude ?? Model.Result.Department?.Latitude ?? 4.5709).ToString(System.Globalization.CultureInfo.InvariantCulture))"
-                             data-center-lng="@((c.Lng ?? Model.Result.Municipality?.Longitude ?? Model.Result.Department?.Longitude ?? -74.2973).ToString(System.Globalization.CultureInfo.InvariantCulture))"
-                             data-zoom="@(c.Lat is not null ? 13 : Model.Result.Municipality is not null ? 12 : Model.Result.Department is not null ? 8 : 6)"></div>
-                        <button type="button" class="btn-primary absolute left-1/2 top-4 -translate-x-1/2 shadow-lg" data-search-area hidden>Buscar en esta zona</button>
+                        <option value="@r" selected="@((c.RadiusKm ?? DirectoryService.DefaultRadiusKm) == r)">A menos de @r km</option>
                     }
-                    else
+                </select>
+                @if (c.Lat is null)
+                {
+                    <p id="radio-hint" class="hint">Activa tu ubicación para filtrar por distancia.</p>
+                }
+                <input type="hidden" name="lat" value="@c.Lat?.ToString(inv)" data-geo-lat disabled="@(c.Lat is null)" />
+                <input type="hidden" name="lng" value="@c.Lng?.ToString(inv)" data-geo-lng disabled="@(c.Lng is null)" />
+                <input type="hidden" name="orden" value="Distance" data-geo-sort disabled />
+                <p class="text-sm text-amarillo-800" data-geo-status hidden></p>
+            </fieldset>
+
+            <fieldset class="filter-group">
+                <legend class="filter-title">Ubicación</legend>
+                <label for="departamento" class="sr-only">Departamento</label>
+                <select id="departamento" name="departamento" class="input" data-department-select data-target="#municipio">
+                    <option value="">Todo el país</option>
+                    @foreach (var d in Model.Departments)
                     {
-                        <div class="card flex h-64 items-center justify-center p-6 text-center text-sm text-slate-500">El mapa no está disponible: falta configurar la clave de Google Maps. Los resultados muestran la distancia cuando usas tu ubicación.</div>
+                        <option value="@d.Code" selected="@(c.Department == d.Code)">@d.Name</option>
                     }
+                </select>
+                <label for="municipio" class="sr-only">Municipio</label>
+                <select id="municipio" name="municipio" class="input" disabled="@(Model.Municipalities.Count == 0)">
+                    <option value="">Todos los municipios</option>
+                    @foreach (var m in Model.Municipalities)
+                    {
+                        <option value="@m.Code" selected="@(c.Municipality == m.Code)">@m.Name</option>
+                    }
+                </select>
+            </fieldset>
+
+            <noscript><button type="submit" class="btn-dark w-full">Aplicar filtros</button></noscript>
+        </form>
+
+        <div class="filters-foot">
+            <a href="@clearUrl" class="btn-ghost">Limpiar</a>
+            <button type="submit" form="search-form" class="btn-primary flex-1">Ver resultados</button>
+        </div>
+    </aside>
+
+    @* ───── Resultados ───── *@
+    <div class="min-w-0">
+        <div class="sticky top-14 z-20 -mx-4 flex items-center gap-2 border-b border-gris-200 bg-white/95 px-4 py-2.5 backdrop-blur sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+            <button type="button" class="btn-secondary btn-sm shrink-0 lg:hidden" data-filters-open aria-controls="filtros" aria-expanded="false">
+                <partial name="UI/_Icon" model='"sliders"' />Filtros
+                @if (chips.Count > 0)
+                {
+                    <span class="flex h-5 min-w-5 items-center justify-center rounded-full bg-carbon px-1.5 text-[11px] font-bold text-white">@chips.Count</span>
+                }
+            </button>
+            <div class="ml-auto flex min-w-0 items-center gap-2">
+                <label for="orden" class="hidden text-sm text-gris-600 sm:inline">Ordenar por</label>
+                <select id="orden" name="orden" form="search-form" class="input min-h-9 w-full min-w-0 max-w-[11rem] py-1.5 text-sm sm:w-auto sm:max-w-none" data-auto-submit aria-label="Ordenar resultados">
+                    @foreach (var (value, label) in sortOptions)
+                    {
+                        <option value="@value" selected="@(c.Sort == value)" disabled="@(value == SearchSort.Distance && c.Lat is null)">@label</option>
+                    }
+                </select>
+                <div class="flex shrink-0 rounded-xl border border-gris-300 bg-white p-0.5" aria-label="Tipo de vista">
+                    <a href="@listUrl" class="@(Model.MapView ? "tab" : "tab-on") min-h-8" aria-current="@(Model.MapView ? null : "page")"><partial name="UI/_Icon" model='"list"' /><span class="hidden sm:inline">Lista</span></a>
+                    <a href="@mapUrl" class="@(Model.MapView ? "tab-on" : "tab") min-h-8" aria-current="@(Model.MapView ? "page" : null)"><partial name="UI/_Icon" model='"map"' /><span class="hidden sm:inline">Mapa</span></a>
                 </div>
             </div>
         </div>
-    }
-    else
-    {
-        <div class="mt-6" id="results">
-            <partial name="_Results" model="Model" />
-        </div>
-    }
+
+        @* Filtros rápidos (móvil): un toque, sin abrir la hoja. *@
+        <nav class="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6 lg:hidden" aria-label="Filtros rápidos">
+            <a href="@(c.OpenNow ? QueryHelpers.Without(Context.Request, "abierto") : QueryHelpers.Replace(Context.Request, "abierto", "true"))" class="@(c.OpenNow ? "chip-on" : "chip") min-h-10 shrink-0" aria-pressed="@(c.OpenNow ? "true" : "false")">Abierto ahora</a>
+            <a href="@(c.MinRating == 4 ? QueryHelpers.Without(Context.Request, "calificacion") : QueryHelpers.Replace(Context.Request, "calificacion", "4"))" class="@(c.MinRating == 4 ? "chip-on" : "chip") min-h-10 shrink-0" aria-pressed="@(c.MinRating == 4 ? "true" : "false")">4+ estrellas</a>
+            <a href="@(c.VerifiedOnly ? QueryHelpers.Without(Context.Request, "verificado") : QueryHelpers.Replace(Context.Request, "verificado", "true"))" class="@(c.VerifiedOnly ? "chip-on" : "chip") min-h-10 shrink-0" aria-pressed="@(c.VerifiedOnly ? "true" : "false")">Verificados</a>
+            <button type="button" class="chip min-h-10 shrink-0" data-geolocate-proxy><partial name="UI/_Icon" model='"crosshair"' />Cerca de mí</button>
+        </nav>
+
+        @if (chips.Count > 0)
+        {
+            <ul class="mt-4 flex flex-wrap gap-2" aria-label="Filtros activos">
+                @foreach (var (label, url) in chips)
+                {
+                    <li><a href="@url" class="chip min-h-8 gap-1 border-gris-200 bg-gris-50 py-1 text-[13px]" aria-label="Quitar filtro: @label">@label<partial name="UI/_Icon" model='"x"' /></a></li>
+                }
+                <li><a href="@clearUrl" class="inline-flex min-h-8 items-center px-2 text-[13px] font-semibold underline underline-offset-2">Limpiar todo</a></li>
+            </ul>
+        }
+
+        @if (Model.MapView)
+        {
+            <div class="mt-5 grid gap-6 xl:grid-cols-5">
+                <div class="xl:col-span-2" id="results" data-results-endpoint="/buscar/resultados">
+                    <partial name="_Results" model="Model" />
+                </div>
+                <div class="order-first xl:order-none xl:col-span-3">
+                    <div class="sticky top-24">
+                        @if (mapsEnabled)
+                        {
+                            <div id="search-map" class="h-[45vh] w-full overflow-hidden rounded-2xl border border-gris-200 bg-gris-100 xl:h-[70vh]" data-map-id="@Maps.Value.MapId"
+                                 data-center-lat="@((c.Lat ?? Model.Result.Municipality?.Latitude ?? Model.Result.Department?.Latitude ?? 4.5709).ToString(inv))"
+                                 data-center-lng="@((c.Lng ?? Model.Result.Municipality?.Longitude ?? Model.Result.Department?.Longitude ?? -74.2973).ToString(inv))"
+                                 data-zoom="@(c.Lat is not null ? 13 : Model.Result.Municipality is not null ? 12 : Model.Result.Department is not null ? 8 : 6)"></div>
+                            <button type="button" class="btn-primary absolute top-4 left-1/2 -translate-x-1/2 shadow-lg" data-search-area hidden>Buscar en esta zona</button>
+                        }
+                        else
+                        {
+                            <div class="card flex h-48 items-center justify-center p-6 text-center text-sm text-gris-500">El mapa no está disponible: falta configurar la clave de Google Maps.</div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="mt-5" id="results">
+                <partial name="_Results" model="Model" />
+            </div>
+        }
+
+        @if (municipalityLinks is { Count: > 0 })
+        {
+            <section class="mt-10 border-t border-gris-200 pt-8" aria-labelledby="mun-title">
+                <h2 id="mun-title" class="font-display text-lg font-bold">Municipios de este departamento</h2>
+                <div class="mt-3 flex flex-wrap gap-2 text-sm">
+                    @foreach (var m in municipalityLinks)
+                    {
+                        <a href="/directorio/@m.DepartmentSlug/@m.Slug" class="chip min-h-8 border-gris-200">@m.Name</a>
+                    }
+                </div>
+            </section>
+        }
+    </div>
 </div>
 
 @section Scripts {
     @if (Model.MapView && mapsEnabled)
     {
-        <script type="module" src="~/js/search-map.js" asp-append-version="true" nonce="@nonce"></script>
-        <partial name="_GoogleMapsLoader" />
+        <script type="module" src="~/js/features/search-map.js" asp-append-version="true" nonce="@nonce"></script>
+        <partial name="Maps/_GoogleMapsLoader" />
     }
 }

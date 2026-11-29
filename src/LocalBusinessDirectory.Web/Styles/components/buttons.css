@@ -1,0 +1,21 @@
+/* Amarillo = acción principal (una por vista) · Rojo = conversión/énfasis · Carbón = acción fuerte · Contorno = secundaria */
+@layer components {
+  .btn-primary { @apply btn bg-amarillo-400 text-carbon hover:bg-amarillo-500 active:bg-amarillo-600; }
+  .btn-accent { @apply btn bg-rojo-600 text-white hover:bg-rojo-700; }
+  .btn-dark { @apply btn bg-carbon text-white hover:bg-gris-800; }
+  .btn-secondary { @apply btn border-gris-300 bg-white text-carbon shadow-xs hover:border-carbon hover:bg-gris-50; }
+  .btn-ghost { @apply btn text-carbon hover:bg-gris-100; }
+  .btn-danger { @apply btn border-rojo-200 bg-white text-rojo-700 hover:bg-rojo-50; }
+  .btn-danger-solid { @apply btn bg-rojo-600 text-white hover:bg-rojo-700; }
+  .btn-sm { @apply min-h-9 px-3 text-sm; }
+  .btn-lg { @apply min-h-13 px-6 text-base; }
+  .btn-icon { @apply btn w-11 px-0; }
+  .btn-block { @apply w-full; }
+
+  /* Estado de carga: lo activa wwwroot/js/core/forms.js al enviar un formulario */
+  [data-loading="true"] { @apply pointer-events-none cursor-progress opacity-80; }
+  [data-loading="true"]::before {
+    content: "";
+    @apply h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent;
+  }
+}

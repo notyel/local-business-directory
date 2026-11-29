@@ -10,7 +10,31 @@ public sealed class AppOptions
 
     /// <summary>URL pública absoluta (p. ej. https://directorio.co) usada en correos y SEO.</summary>
     public string BaseUrl { get; set; } = "https://localhost:5001";
-    public string SiteName { get; set; } = "Directorio Comercial de Colombia";
+    public string SiteName { get; set; } = "Nayuba";
+}
+
+/// <summary>
+/// Datos del responsable del tratamiento y del prestador del servicio que exigen la Ley 1581 de 2012 y la Ley 1480 de
+/// 2011. Se muestran en los términos de uso y en la política de datos (sección <c>Legal</c> de appsettings).
+/// </summary>
+public sealed class LegalOptions
+{
+    public const string SectionName = "Legal";
+
+    public string ResponsibleName { get; set; } = string.Empty;
+
+    /// <summary>"persona natural" o "persona jurídica".</summary>
+    public string ResponsibleType { get; set; } = "persona natural";
+    public string DocumentId { get; set; } = string.Empty;
+    public string Address { get; set; } = string.Empty;
+    public string City { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string Phone { get; set; } = string.Empty;
+
+    /// <summary>Fecha de la última actualización de los documentos legales (aaaa-mm-dd).</summary>
+    public string LastUpdated { get; set; } = "2026-11-28";
+
+    public static string OrPending(string? value, string what) => string.IsNullOrWhiteSpace(value) ? $"[pendiente: {what}]" : value;
 }
 
 public sealed class GoogleMapsOptions
@@ -35,8 +59,12 @@ public sealed class AppUrls(IOptions<AppOptions> options) : IAppUrls
 }
 
 /// <summary>Encabezados de seguridad y Content-Security-Policy con nonce por petición.</summary>
-public sealed class SecurityHeadersMiddleware(RequestDelegate next, IOptions<GoogleMapsOptions> maps)
+public sealed class SecurityHeadersMiddleware(RequestDelegate next, IOptions<GoogleMapsOptions> maps, IWebHostEnvironment environment)
 {
+    // En desarrollo, Visual Studio inyecta BrowserLink y la recarga automática (_framework/aspnetcore-browser-refresh.js)
+    // sin el nonce: sin 'strict-dynamic' basta 'self' para permitirlos, y conectan por WebSocket a localhost.
+    private readonly bool isDevelopment = environment.IsDevelopment();
+
     public const string NonceKey = "csp-nonce";
 
     public Task InvokeAsync(HttpContext context)
@@ -58,11 +86,13 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next, IOptions<Goo
                 : string.Empty;
             headers.ContentSecurityPolicy = string.Join("; ",
                 "default-src 'self'",
-                $"script-src 'self' 'nonce-{nonce}' 'strict-dynamic' https:",
+                isDevelopment
+                    ? $"script-src 'self' 'nonce-{nonce}' https:"
+                    : $"script-src 'self' 'nonce-{nonce}' 'strict-dynamic' https:",
                 $"style-src 'self' 'unsafe-inline'{(maps.Value.Enabled ? " https://fonts.googleapis.com" : string.Empty)}",
                 $"img-src 'self' data: blob:{google}",
                 $"font-src 'self'{(maps.Value.Enabled ? " https://fonts.gstatic.com" : string.Empty)}",
-                $"connect-src 'self'{google}",
+                $"connect-src 'self'{google}{(isDevelopment ? " http://localhost:* https://localhost:* ws://localhost:* wss://localhost:*" : string.Empty)}",
                 $"frame-src 'self'{(maps.Value.Enabled ? " https://*.google.com" : string.Empty)}",
                 $"worker-src 'self' blob:",
                 "object-src 'none'",

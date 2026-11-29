@@ -1,0 +1,6 @@
+@layer components {
+  .table { @apply min-w-full divide-y divide-gris-200 text-sm; }
+  .table th { @apply bg-gris-50 px-4 py-3 text-left text-xs font-semibold tracking-wide text-gris-600 uppercase; }
+  .table td { @apply px-4 py-3 align-top text-gris-700; }
+  .table tbody tr { @apply hover:bg-gris-50; }
+}

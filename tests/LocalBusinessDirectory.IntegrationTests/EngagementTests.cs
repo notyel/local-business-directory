@@ -79,7 +79,7 @@ public sealed class EngagementTests(TestApp app)
 
         var html = await app.CreateBrowser().GetStringAsync($"/negocios/{business.Slug}");
         Assert.Contains("Cambié de opinión", html);
-        Assert.Contains("(editada)", html);
+        Assert.Contains("· editada", html);
     }
 
     [Fact]
@@ -315,7 +315,8 @@ public sealed class EngagementTests(TestApp app)
 
         var basic = await owner.GetStringAsync($"/mis-negocios/{business.Id}/estadisticas");
         Assert.Contains("Visitas a la ficha", basic);
-        Assert.DoesNotContain("Visitas por día", basic);
+        Assert.DoesNotContain("Evolución diaria", basic);
+        Assert.Contains("Ver planes", basic); // gráfica bloqueada con invitación a mejorar el plan
 
         await using (var scope = app.Scope())
         {
@@ -327,8 +328,8 @@ public sealed class EngagementTests(TestApp app)
         }
 
         var advanced = await owner.GetStringAsync($"/mis-negocios/{business.Id}/estadisticas?dias=7");
-        Assert.Contains("Visitas por día", advanced);
-        Assert.Contains("Últimos 7 días", advanced);
+        Assert.Contains("Evolución diaria", advanced);
+        Assert.Contains("últimos 7 días", advanced);
 
         await using (var scope = app.Scope())
         {

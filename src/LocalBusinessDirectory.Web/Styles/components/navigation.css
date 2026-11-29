@@ -1,0 +1,18 @@
+@layer components {
+  .site-header { @apply sticky top-0 z-40 border-b border-gris-200 bg-white/95 backdrop-blur; }
+  .nav-link { @apply relative inline-flex h-full items-center px-3 text-[15px] font-medium text-carbon hover:text-gris-600; }
+  .nav-link[aria-current="page"] { @apply font-semibold; }
+  .nav-link[aria-current="page"]::after { content: ""; @apply absolute inset-x-3 bottom-0 h-[3px] rounded-t bg-rojo-500; }
+  .tab-on { @apply tab bg-carbon text-white hover:bg-carbon hover:text-white; }
+  .menu-item { @apply flex min-h-11 items-center gap-3 px-4 text-sm text-carbon hover:bg-gris-50; }
+  .avatar { @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-carbon font-display text-sm font-bold text-amarillo-400; }
+
+  .bottom-nav-item { @apply relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-gris-600; }
+  .bottom-nav-item[aria-current="page"] { @apply font-semibold text-carbon; }
+  .bottom-nav-item[aria-current="page"]::before { content: ""; @apply absolute top-0 h-[3px] w-8 rounded-b bg-rojo-500; }
+
+  .section-nav { @apply sticky top-14 z-30 flex gap-1 overflow-x-auto border-b border-gris-200 bg-white/95 backdrop-blur lg:top-[72px]; }
+  .section-nav a { @apply relative inline-flex min-h-12 shrink-0 items-center px-3 text-sm font-medium text-gris-600 hover:text-carbon; }
+  .section-nav a[aria-current="true"] { @apply font-semibold text-carbon; }
+  .section-nav a[aria-current="true"]::after { content: ""; @apply absolute inset-x-3 bottom-0 h-[3px] rounded-t bg-rojo-500; }
+}

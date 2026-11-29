@@ -1,10 +1,14 @@
 @model ScheduleViewModel
 @{
+    Layout = "_BusinessLayout";
+    ViewData["Business"] = (Model.Schedule.BusinessId, Model.Schedule.BusinessName, Model.Schedule.Slug);
+    ViewData["AccountHeading"] = "Horarios";
+    ViewData["AccountIntro"] = "Indica cuándo atiendes, incluidos los festivos y cierres especiales.";
+}
+@{
     var s = Model.Schedule;
     var index = 0;
 }
-<div class="container-page max-w-5xl py-10">
-    <partial name="_ManageNav" model="(s.BusinessId, s.BusinessName, s.Slug)" />
 
     <section class="card p-6">
         <h2 class="text-lg font-bold">Horario semanal</h2>
@@ -27,7 +31,7 @@
                                 <span class="text-slate-400">a</span>
                                 <label class="sr-only" for="close-@index">Cierra</label>
                                 <input id="close-@index" type="time" name="intervals[@index].ClosesAt" value="@interval?.ClosesAt.ToString("HH:mm")" class="input w-36" />
-                                <button type="button" class="btn-ghost btn-sm" data-clear-interval title="Quitar intervalo"><partial name="_Icon" model='"x"' /></button>
+                                <button type="button" class="btn-ghost btn-sm" data-clear-interval title="Quitar intervalo"><partial name="UI/_Icon" model='"x"' /></button>
                             </div>
                             index++;
                         }
@@ -80,4 +84,3 @@
             <div class="sm:col-span-6"><button type="submit" class="btn-secondary">Agregar excepción</button></div>
         </form>
     </section>
-</div>

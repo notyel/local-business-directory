@@ -1,30 +1,31 @@
 @model PagedResult<BusinessCardDto>
-<div class="container-page py-10">
-    <h1 class="mb-4 text-3xl font-black">Mi cuenta</h1>
-    <partial name="_ProfileNav" />
-    @if (Model.TotalCount == 0)
-    {
-        <div class="card p-10 text-center">
-            <p class="text-lg font-semibold">Aún no tienes favoritos.</p>
-            <p class="mt-2 text-slate-600">Guarda negocios con el botón «Guardar» de su ficha para encontrarlos rápido.</p>
-            <a href="/buscar" class="btn-primary mt-4">Explorar negocios</a>
-        </div>
-    }
-    else
-    {
-        <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            @foreach (var card in Model.Items)
-            {
-                <div class="relative">
-                    <partial name="_BusinessCard" model="card" />
-                    <form method="post" action="/favoritos/@card.Id" class="absolute right-3 top-3">
-                        <input type="hidden" name="favorite" value="false" />
-                        <input type="hidden" name="returnUrl" value="/favoritos" />
-                        <button type="submit" class="rounded-full bg-white/90 p-2 text-red-600 shadow hover:bg-white" title="Quitar de favoritos" aria-label="Quitar @card.Name de favoritos"><partial name="_Icon" model='"x"' /></button>
-                    </form>
-                </div>
-            }
-        </div>
-        <partial name="_Pager" model='new PagerModel(Model.Page, Model.TotalPages, p => $"/favoritos?pagina={p}")' />
-    }
-</div>
+@{
+    Layout = "_AccountLayout";
+    ViewData["AccountHeading"] = "Favoritos";
+    ViewData["AccountIntro"] = "Los negocios y lugares que guardaste para volver a encontrarlos rápido.";
+}
+@if (Model.TotalCount == 0)
+{
+    <div class="card p-10 text-center">
+        <p class="text-lg font-semibold">Aún no tienes favoritos.</p>
+        <p class="mt-2 text-slate-600">Guarda negocios con el botón «Guardar» de su ficha para encontrarlos rápido.</p>
+        <a href="/buscar" class="btn-primary mt-4">Explorar negocios</a>
+    </div>
+}
+else
+{
+    <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        @foreach (var card in Model.Items)
+        {
+            <div class="relative">
+                <partial name="Cards/_ListingCard" model="card" />
+                <form method="post" action="/favoritos/@card.Id" class="absolute right-3 top-3">
+                    <input type="hidden" name="favorite" value="false" />
+                    <input type="hidden" name="returnUrl" value="/favoritos" />
+                    <button type="submit" class="rounded-full bg-white/90 p-2 text-red-600 shadow hover:bg-white" title="Quitar de favoritos" aria-label="Quitar @card.Name de favoritos"><partial name="UI/_Icon" model='"x"' /></button>
+                </form>
+            </div>
+        }
+    </div>
+    <partial name="Navigation/_Pager" model='new PagerModel(Model.Page, Model.TotalPages, p => $"/favoritos?pagina={p}")' />
+}

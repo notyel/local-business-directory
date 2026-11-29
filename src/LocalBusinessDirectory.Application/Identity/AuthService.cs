@@ -71,7 +71,18 @@ public sealed class AuthService(
         recovery.QueueEmailVerification(user);
         loginAttempts.Add(new LoginAttempt { NormalizedEmail = normalized, UserId = user.Id, IpAddress = context.IpAddress, Succeeded = true, OccurredAt = now, FailureReason = "Registration" });
 
-        var authenticated = await CreateSessionAsync(user, persistent: false, "Password", context, cancellationToken);
+        AuthenticatedUser authenticated;
+        try
+        {
+            authenticated = await CreateSessionAsync(user, persistent: false, "Password", context, cancellationToken);
+        }
+        catch (UniqueConstraintException)
+        {
+            // Dos registros simultáneos con el mismo correo: el índice único decide y el segundo recibe el mismo
+            // mensaje que si la cuenta ya existiera.
+            return Result<AuthenticatedUser>.Invalid("Ya existe una cuenta con este correo. Inicia sesión o recupera tu contraseña.", nameof(RegisterInput.Email));
+        }
+
         logger.LogInformation("Usuario {UserId} registrado.", user.Id);
         return Result.Success(authenticated);
     }

@@ -6,7 +6,7 @@
     var status = (ClaimStatus)ViewData["Status"]!;
 }
 <div class="container-page py-8">
-    <h1 class="mb-4 text-3xl font-black">Reclamaciones de propiedad</h1>
+    <h1 class="mb-4 text-3xl font-display font-extrabold">Reclamaciones de propiedad</h1>
     <partial name="_AdminNav" />
     <nav class="mb-4 flex gap-1 text-sm">
         @foreach (var (s, label) in new[] { (ClaimStatus.Pending, "Pendientes"), (ClaimStatus.Approved, "Aprobadas"), (ClaimStatus.Rejected, "Rechazadas") })
@@ -47,5 +47,5 @@
             </li>
         }
     </ul>
-    <partial name="_Pager" model='new PagerModel(Model.Page, Model.TotalPages, p => QueryHelpers.Replace(Context.Request, "pagina", p.ToString()))' />
+    <partial name="Navigation/_Pager" model='new PagerModel(Model.Page, Model.TotalPages, p => QueryHelpers.Replace(Context.Request, "pagina", p.ToString()))' />
 </div>

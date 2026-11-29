@@ -60,6 +60,7 @@ internal sealed class BusinessConfiguration : IEntityTypeConfiguration<Business>
 
     public void Configure(EntityTypeBuilder<Business> b)
     {
+        b.Property(x => x.RowVersion).IsRowVersion();
         b.ToTable("businesses", t => t.HasCheckConstraint("ck_businesses_rating", "rating_average >= 0 AND rating_average <= 5"));
         b.HasQueryFilter(x => !x.IsDeleted);
 
@@ -85,8 +86,29 @@ internal sealed class BusinessConfiguration : IEntityTypeConfiguration<Business>
         b.Property(x => x.CoverKey).HasMaxLength(200);
         b.Property(x => x.StatusReason).HasMaxLength(500);
         b.Property(x => x.RatingAverage).HasPrecision(3, 2);
+        b.Property(x => x.Kind).HasConversion<int>().IsRequired();
         b.Ignore(x => x.Latitude);
         b.Ignore(x => x.Longitude);
+        b.Ignore(x => x.IsPlace);
+
+        b.OwnsOne(x => x.Place, p =>
+        {
+            p.ToTable("place_profiles");
+            p.WithOwner().HasForeignKey(x => x.BusinessId);
+            p.HasKey(x => x.BusinessId);
+            p.Property(x => x.BusinessId).HasColumnName("business_id");
+            p.Property(x => x.Type).HasConversion<int>();
+            p.Property(x => x.History).HasMaxLength(8000);
+            p.Property(x => x.VisitorInfo).HasMaxLength(3000);
+            p.Property(x => x.Admission).HasMaxLength(500);
+            p.Property(x => x.SuggestedDuration).HasMaxLength(60);
+            p.Property(x => x.BestTimeToVisit).HasMaxLength(200);
+            p.Property(x => x.Accessibility).HasMaxLength(1000);
+            p.Property(x => x.Features).HasColumnType("text[]");
+            p.Property(x => x.SeoTitle).HasMaxLength(70);
+            p.Property(x => x.SeoDescription).HasMaxLength(160);
+            p.HasIndex(x => x.Type);
+        });
 
         b.Property<NpgsqlTsVector>(SearchVectorProperty)
             .HasColumnName("search_vector")
@@ -101,6 +123,7 @@ internal sealed class BusinessConfiguration : IEntityTypeConfiguration<Business>
         b.HasIndex(SearchVectorProperty).HasMethod("gin");
         b.HasIndex(x => x.NormalizedName).HasMethod("gin").HasOperators("gin_trgm_ops");
         b.HasIndex(x => new { x.Status, x.MunicipalityCode });
+        b.HasIndex(x => new { x.Kind, x.Status });
         b.HasIndex(x => x.PrimaryCategoryId);
         b.HasIndex(x => x.OwnerId);
         b.HasIndex(x => x.Phone);

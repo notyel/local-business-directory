@@ -1,73 +1,130 @@
 @model HomeDto
+@inject UserLocation Location
 @{
-    ViewData["Title"] = "Negocios y servicios cerca de ti en Colombia";
+    ViewData["Title"] = "Descubre negocios, servicios y lugares cerca de ti en Colombia";
     ViewData["Canonical"] = "/";
     var ad = ViewData["Ad"] as LocalBusinessDirectory.Application.Monetization.AdDto;
+    var city = await Location.GetCityAsync();
+    var localPicks = ViewData["LocalPicks"] as LocalPicksDto;
 }
-<section class="bg-gradient-to-br from-brand-800 via-brand-700 to-brand-600 text-white">
-    <div class="container-page py-16 sm:py-24">
-        <h1 class="max-w-3xl text-4xl font-black tracking-tight sm:text-5xl">Encuentra negocios locales en toda Colombia</h1>
-        <p class="mt-4 max-w-2xl text-lg text-brand-100">@Format.Number(Model.PublishedCount) negocios con horarios, contacto, ubicación y reseñas reales en los 1.122 municipios del país.</p>
-        <form action="/buscar" method="get" class="mt-8 flex max-w-3xl flex-col gap-2 rounded-2xl bg-white p-2 shadow-xl sm:flex-row" role="search" data-geo-form>
-            <label for="hero-q" class="sr-only">¿Qué buscas?</label>
-            <input id="hero-q" name="q" type="search" maxlength="100" placeholder="Restaurantes, veterinarias, ferreterías…" class="input flex-1 border-0 text-base focus:ring-0" />
-            <input type="hidden" name="lat" data-geo-lat disabled />
-            <input type="hidden" name="lng" data-geo-lng disabled />
-            <input type="hidden" name="orden" value="Distance" data-geo-sort disabled />
-            <button type="button" class="btn-secondary" data-geolocate title="Buscar cerca de mí"><partial name="_Icon" model='"crosshair"' /><span>Cerca de mí</span></button>
-            <button type="submit" class="btn-primary text-base"><partial name="_Icon" model='"search"' />Buscar</button>
-        </form>
-        <p class="mt-3 text-sm text-brand-100" data-geo-status hidden></p>
+@* Hero: Carbón como base estructural, Amarillo como acento de marca, Rojo para el indicador de ubicación. *@
+<section class="relative overflow-hidden bg-carbon text-white" data-auto-locate>
+    <div class="pointer-events-none absolute -top-24 -right-24 hidden h-96 w-96 rounded-full border-[48px] border-white/[0.04] lg:block" aria-hidden="true"></div>
+    <div class="container-page relative flex flex-col gap-7 py-12 sm:py-16 lg:py-20">
+        <div class="max-w-5xl">
+            <p class="inline-flex items-center gap-2 text-sm font-semibold text-gris-300">
+                <span class="h-2 w-2 rounded-full bg-rojo-500" aria-hidden="true"></span>
+                <span data-city-eyebrow>@(city is null ? "Descubrimiento local en Colombia" : $"Explorando {city.FullName}")</span>
+            </p>
+            <h1 class="mt-4 font-display text-[34px] leading-[1.05] font-extrabold tracking-[-0.02em] text-balance sm:text-5xl lg:text-[56px]">
+                Encuentra lo mejor <span class="whitespace-nowrap text-amarillo-400">cerca de ti</span>
+            </h1>
+            <p class="mt-4 max-w-3xl text-base text-gris-300 sm:text-lg">Negocios, servicios, productos y lugares de interés con horarios, ubicación y reseñas reales.</p>
+        </div>
+
+        <div class="text-carbon">
+            <partial name="Search/_SearchBar" model='new SearchBarModel(null, city, "hero")' />
+        </div>
+        <div class="-mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+            <form action="/buscar" method="get" data-geo-form class="contents">
+                <input type="hidden" name="lat" data-geo-lat disabled />
+                <input type="hidden" name="lng" data-geo-lng disabled />
+                <input type="hidden" name="orden" value="Distance" data-geo-sort disabled />
+                <button type="button" class="inline-flex min-h-11 items-center gap-1.5 font-semibold text-white hover:text-amarillo-400" data-geolocate>
+                    <partial name="UI/_Icon" model='"crosshair"' />Usar mi ubicación
+                </button>
+            </form>
+            <a href="/buscar/avanzada" class="inline-flex min-h-11 items-center gap-1.5 font-semibold text-white hover:text-amarillo-400"><partial name="UI/_Icon" model='"sliders"' />Búsqueda avanzada</a>
+            <p class="text-gris-300" data-geo-status hidden></p>
+        </div>
+
+        <nav aria-label="Categorías populares" class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+            <a href="/lugares" class="chip min-h-11 shrink-0 border-amarillo-400 bg-amarillo-400 px-4 font-semibold text-carbon hover:border-amarillo-500 hover:bg-amarillo-500"><partial name="UI/_Icon" model='"landmark"' />Lugares de interés</a>
+            @foreach (var category in Model.Categories.Where(c => c.Slug != "lugares-de-interes").Take(6))
+            {
+                <a href="/categorias/@category.Slug" class="chip min-h-11 shrink-0 border-gris-700 bg-transparent px-4 text-white hover:border-white"><partial name="UI/_Icon" model="category.Icon" />@category.Name</a>
+            }
+        </nav>
     </div>
 </section>
 
-<div class="container-page space-y-14 py-12">
+<div class="container-page space-y-16 py-12 lg:space-y-20 lg:py-16">
+    @* Recomendaciones locales: con ciudad conocida se pintan aquí; si no, se cargan al detectar la ubicación. *@
+    <div data-local-picks data-endpoint="/inicio/cerca" class="@(localPicks is { IsEmpty: false } ? "" : "empty:hidden")">@if (localPicks is { IsEmpty: false })
+    {
+        <partial name="_LocalPicks" model="localPicks" />
+    }</div>
+
     @if (ad is not null)
     {
-        <partial name="_AdSlot" model="ad" />
+        <partial name="Ads/_AdSlot" model="ad" />
     }
 
-    <section aria-labelledby="cat-title">
-        <div class="flex items-end justify-between">
-            <h2 id="cat-title" class="text-2xl font-bold">Explora por categoría</h2>
-            <a href="/categorias" class="link text-sm">Ver todas</a>
-        </div>
-        <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
-            @foreach (var category in Model.Categories)
-            {
-                <a href="/categorias/@category.Slug" class="card flex flex-col items-center gap-2 p-4 text-center transition hover:border-brand-300 hover:shadow-md">
-                    <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><partial name="_Icon" model="category.Icon" /></span>
-                    <span class="text-sm font-semibold leading-tight">@category.Name</span>
-                    <span class="text-xs text-slate-500">@Format.Number(Model.CategoryCounts.GetValueOrDefault(category.Id))</span>
-                </a>
-            }
-        </div>
-    </section>
-
-    @if (Model.Featured.Count > 0)
+    @if (Model.Places.Count > 0)
     {
-        <section aria-labelledby="featured-title">
-            <h2 id="featured-title" class="text-2xl font-bold">Negocios destacados</h2>
-            <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                @foreach (var card in Model.Featured)
+        <section aria-labelledby="places-title">
+            <div class="flex items-end justify-between gap-4">
+                <div>
+                    <p class="eyebrow">Historia, cultura y naturaleza</p>
+                    <h2 id="places-title" class="section-title mt-1">Lugares de interés</h2>
+                </div>
+                <a href="/lugares" class="link text-sm">Ver todos</a>
+            </div>
+            <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                @foreach (var card in Model.Places)
                 {
-                    <partial name="_BusinessCard" model="card" />
+                    <partial name="Cards/_ListingCard" model="card" />
                 }
             </div>
         </section>
     }
 
+    @if (Model.Featured.Count > 0)
+    {
+        <section aria-labelledby="featured-title">
+            <div>
+                <p class="eyebrow">Patrocinado</p>
+                <h2 id="featured-title" class="section-title mt-1">Negocios destacados</h2>
+            </div>
+            <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                @foreach (var card in Model.Featured)
+                {
+                    <partial name="Cards/_ListingCard" model="card" />
+                }
+            </div>
+        </section>
+    }
+
+    <section aria-labelledby="cat-title">
+        <div class="flex items-end justify-between gap-4">
+            <h2 id="cat-title" class="section-title">Explora por categoría</h2>
+            <a href="/categorias" class="link text-sm">Ver todas</a>
+        </div>
+        <div class="mt-6 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+            @foreach (var category in Model.Categories)
+            {
+                <a href="/categorias/@category.Slug" class="card card-hover group flex items-center gap-3 p-4">
+                    <span class="icon-circle transition-colors group-hover:bg-carbon group-hover:text-amarillo-400"><partial name="UI/_Icon" model="category.Icon" /></span>
+                    <span class="min-w-0">
+                        <span class="block font-display text-[15px] leading-tight font-bold">@category.Name</span>
+                        <span class="mt-0.5 block text-xs text-gris-500">@Format.Number(Model.CategoryCounts.GetValueOrDefault(category.Id)) publicados</span>
+                    </span>
+                </a>
+            }
+        </div>
+    </section>
+
     @if (Model.TopRated.Count > 0)
     {
         <section aria-labelledby="top-title">
-            <div class="flex items-end justify-between">
-                <h2 id="top-title" class="text-2xl font-bold">Mejor calificados</h2>
+            <div class="flex items-end justify-between gap-4">
+                <h2 id="top-title" class="section-title">Mejor calificados</h2>
                 <a href="/buscar?orden=Rating" class="link text-sm">Ver más</a>
             </div>
             <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 @foreach (var card in Model.TopRated)
                 {
-                    <partial name="_BusinessCard" model="card" />
+                    <partial name="Cards/_ListingCard" model="card" />
                 }
             </div>
         </section>
@@ -76,24 +133,39 @@
     @if (Model.Newest.Count > 0)
     {
         <section aria-labelledby="new-title">
-            <div class="flex items-end justify-between">
-                <h2 id="new-title" class="text-2xl font-bold">Recién llegados</h2>
-                <a href="/buscar?orden=Newest" class="link text-sm">Ver más</a>
+            <div class="flex items-end justify-between gap-4">
+                <div>
+                    <p class="eyebrow">Nuevos en Nayuba</p>
+                    <h2 id="new-title" class="section-title mt-1">Recién llegados</h2>
+                </div>
+                <a href="/buscar?orden=Newest&amp;tipo=negocio" class="link text-sm">Ver más</a>
             </div>
             <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 @foreach (var card in Model.Newest)
                 {
-                    <partial name="_BusinessCard" model="card" />
+                    <partial name="Cards/_ListingCard" model="card" />
                 }
             </div>
         </section>
     }
 
-    <section class="card flex flex-col items-start gap-4 bg-brand-50 p-8 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-            <h2 class="text-xl font-bold">¿Tienes un negocio?</h2>
-            <p class="mt-1 text-slate-600">Regístralo gratis y llega a clientes que buscan lo que ofreces cerca de ellos.</p>
+    @if (Model.Featured.Count == 0 && Model.TopRated.Count == 0 && Model.Newest.Count == 0 && Model.Places.Count == 0)
+    {
+        <partial name="Feedback/_EmptyState" model='new EmptyStateModel("store", "Aún no hay publicaciones", "Sé el primero en aparecer en Nayuba: crea la ficha de tu negocio gratis.", "Registra tu negocio", "/mis-negocios/registrar")' />
+    }
+
+    <section class="grid overflow-hidden rounded-3xl border border-gris-200 lg:grid-cols-[1fr_auto]">
+        <div class="flex flex-col gap-4 p-6 sm:p-10">
+            <p class="eyebrow">Para negocios</p>
+            <h2 class="font-display text-2xl font-extrabold sm:text-3xl">¿Tienes un negocio? Haz que te encuentren</h2>
+            <p class="max-w-xl text-gris-600">Crea tu ficha gratis con fotos, horarios, servicios y ubicación en el mapa, y recibe reseñas de tus clientes.</p>
+            <div class="mt-2 flex flex-col gap-2 sm:flex-row">
+                <a href="/mis-negocios/registrar" class="btn-accent">Registra tu negocio</a>
+                <a href="/planes" class="btn-secondary">Ver planes</a>
+            </div>
         </div>
-        <a href="/mis-negocios/registrar" class="btn-primary">Registrar mi negocio</a>
+        <div class="hidden items-center justify-center bg-carbon px-16 lg:flex" aria-hidden="true">
+            <img src="~/brand/nayuba-icono.svg" alt="" width="160" height="160" class="h-40 w-40" />
+        </div>
     </section>
 </div>

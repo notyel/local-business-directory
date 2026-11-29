@@ -41,6 +41,8 @@ public static class ClaimsPrincipalExtensions
     public static bool IsEmailVerified(this ClaimsPrincipal user) => user.FindFirstValue(AppClaims.EmailVerified) == "true";
 
     public static string DisplayName(this ClaimsPrincipal user) => user.FindFirstValue(ClaimTypes.Name) ?? string.Empty;
+
+    public static string? Email(this ClaimsPrincipal user) => user.FindFirstValue(ClaimTypes.Email);
 }
 
 public static class HttpContextExtensions

@@ -1,4 +1,7 @@
 @inject IOptions<AppOptions> AppConfig
+@inject IOptions<LegalOptions> Legal
+@inject UserLocation Location
+@inject ScriptImportMap ImportMap
 @{
     var siteName = AppConfig.Value.SiteName;
     var title = ViewData["Title"] as string;
@@ -6,10 +9,27 @@
     var description = ViewData["Description"] as string ?? "Encuentra negocios, servicios y comercios cerca de ti en toda Colombia: horarios, contacto, ubicación y reseñas.";
     var canonical = ViewData["Canonical"] as string;
     var robots = ViewData["Robots"] as string ?? "index,follow";
-    var ogImage = ViewData["OgImage"] as string;
+    // Sin imagen propia (ficha sin fotos, páginas generales) se comparte la imagen de marca de 1200×630.
+    var customOgImage = ViewData["OgImage"] as string;
+    var ogImage = string.IsNullOrEmpty(customOgImage) ? "/img/og/nayuba.png" : customOgImage;
+    var ogImageIsBrand = ogImage.StartsWith("/img/og/");
     var baseUrl = AppConfig.Value.BaseUrl.TrimEnd('/');
     var nonce = Context.CspNonce();
     var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var path = Context.Request.Path.Value ?? "/";
+    var hideBottomNav = ViewData["HideBottomNav"] as bool? == true;
+    var isHome = path == "/";
+    string? Current(string prefix) => (prefix == "/" ? path == "/" : path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) ? "page" : null;
+    var city = await Location.GetCityAsync();
+    var initial = isAuthenticated && User.DisplayName().Length > 0 ? User.DisplayName()[..1].ToUpperInvariant() : "?";
+    // Botón flotante de favoritos: solo en páginas de exploración. No aparece en flujos de cuenta, gestión de negocios,
+    // pagos, administración, páginas legales ni en el mapa a pantalla completa; una vista puede ocultarlo con
+    // ViewData["HideFavoritesFab"] = true.
+    string[] fabExcluded = ["/cuenta", "/perfil", "/favoritos", "/mis-negocios", "/mis-pagos", "/planes", "/admin", "/terminos", "/privacidad", "/buscar/avanzada"];
+    var showFavoritesFab = !hideBottomNav
+        && ViewData["HideFavoritesFab"] as bool? != true
+        && Context.Request.Query["vista"] != "mapa"
+        && !fabExcluded.Any(p => path.StartsWith(p, StringComparison.OrdinalIgnoreCase));
 }
 <!DOCTYPE html>
 <html lang="es-CO" class="h-full">
@@ -31,131 +51,219 @@
     <meta property="og:locale" content="es_CO" />
     @if (!string.IsNullOrEmpty(ogImage))
     {
-        <meta property="og:image" content="@(ogImage.StartsWith("http") ? ogImage : baseUrl + ogImage)" />
+        var ogImageUrl = ogImage.StartsWith("http") ? ogImage : baseUrl + ogImage;
+        <meta property="og:image" content="@ogImageUrl" />
+        @if (ogImageIsBrand)
+        {
+            <meta property="og:image:width" content="1200" />
+            <meta property="og:image:height" content="630" />
+            <meta property="og:image:type" content="image/png" />
+        }
+        <meta property="og:image:alt" content="@(ViewData["OgImageAlt"] as string ?? fullTitle)" />
+        <meta name="twitter:image" content="@ogImageUrl" />
     }
-    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:card" content="@(string.IsNullOrEmpty(ogImage) ? "summary" : "summary_large_image")" />
     <meta name="twitter:title" content="@fullTitle" />
     <meta name="twitter:description" content="@description" />
-    <meta name="theme-color" content="#0f766e" />
+    @* Entidad del sitio (Organization + WebSite) en todas las páginas: los buscadores y los asistentes de IA la usan
+       para saber quién publica el directorio. Las páginas la referencian por su @id (#organization, #website). *@
+    @if (robots.StartsWith("index"))
+    {
+        @Html.JsonLdScript(new object[]
+        {
+            new Dictionary<string, object?>
+            {
+                ["@context"] = "https://schema.org",
+                ["@type"] = "Organization",
+                ["@id"] = baseUrl + "/#organization",
+                ["name"] = siteName,
+                ["url"] = baseUrl + "/",
+                ["logo"] = baseUrl + "/brand/icon-512.png",
+                ["description"] = $"{siteName} es un directorio comercial de Colombia para encontrar negocios, servicios y lugares de interés cerca de ti, con horarios, contacto, ubicación y reseñas.",
+                ["email"] = Legal.Value.Email,
+                ["areaServed"] = new Dictionary<string, object?> { ["@type"] = "Country", ["name"] = "Colombia" },
+                ["parentOrganization"] = new Dictionary<string, object?> { ["@type"] = "Organization", ["name"] = "Nakanaba", ["url"] = "https://nakanaba.com/" }
+            },
+            new Dictionary<string, object?>
+            {
+                ["@context"] = "https://schema.org",
+                ["@type"] = "WebSite",
+                ["@id"] = baseUrl + "/#website",
+                ["name"] = siteName,
+                ["url"] = baseUrl + "/",
+                ["inLanguage"] = "es-CO",
+                ["publisher"] = new Dictionary<string, object?> { ["@id"] = baseUrl + "/#organization" },
+                ["potentialAction"] = new Dictionary<string, object?>
+                {
+                    ["@type"] = "SearchAction",
+                    ["target"] = new Dictionary<string, object?> { ["@type"] = "EntryPoint", ["urlTemplate"] = baseUrl + "/buscar?q={search_term_string}" },
+                    ["query-input"] = "required name=search_term_string"
+                }
+            }
+        })
+    }
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="Resumen del sitio para asistentes de IA" />
+    <meta name="theme-color" content="#17191D" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="preload" href="/fonts/inter-var-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/plus-jakarta-sans-var-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @* Versiona los módulos que importa app.js (./core/ui.js…) para que un cambio no quede oculto por la caché.
+       «<!script>» desactiva el tag helper de importmap de ASP.NET (requiere MapStaticAssets y quitaba el type). *@
+    <!script type="importmap" nonce="@nonce">@Html.Raw(ImportMap.Build(Context.Request.PathBase))</!script>
     @await RenderSectionAsync("Head", required: false)
 </head>
 <body class="flex min-h-full flex-col">
-    <a href="#contenido" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow">Saltar al contenido</a>
-    <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div class="container-page flex h-16 items-center gap-4">
-            <a href="/" class="flex shrink-0 items-center gap-2 font-bold text-brand-800" aria-label="Inicio - @siteName">
-                <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-700 text-white"><partial name="_Icon" model='"map-pin"' /></span>
-                <span class="hidden text-lg leading-tight sm:block">Directorio<span class="block text-xs font-medium text-slate-500">Comercial de Colombia</span></span>
+    <a href="#contenido" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-white focus:px-4 focus:py-2 focus:shadow-lg">Saltar al contenido</a>
+    <header class="site-header">
+        <div class="container-page flex h-14 items-center gap-2 lg:h-[72px] lg:gap-5">
+            <a href="/" class="shrink-0" aria-label="Nayuba, ir al inicio">
+                <partial name="Brand/_Logo" model='"horizontal"' />
             </a>
-            <form action="/buscar" method="get" role="search" class="hidden flex-1 md:block">
-                <label for="header-q" class="sr-only">Buscar negocios</label>
-                <div class="relative max-w-xl">
-                    <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400"><partial name="_Icon" model='"search"' /></span>
-                    <input id="header-q" name="q" type="search" maxlength="100" placeholder="¿Qué buscas? Ej: panadería, odontólogo…" class="input pl-10" value="@Context.Request.Query["q"]" />
-                </div>
-            </form>
-            <nav class="ml-auto hidden items-center gap-1 lg:flex" aria-label="Principal">
-                <a href="/buscar" class="btn-ghost">Explorar</a>
-                <a href="/categorias" class="btn-ghost">Categorías</a>
-                <a href="/mis-negocios/registrar" class="btn-secondary">Registrar negocio</a>
+            <button type="button" class="location-pill ml-1 hidden sm:inline-flex" data-dialog-open="#location-dialog" aria-haspopup="dialog" title="Cambiar ubicación">
+                <span class="text-rojo-500"><partial name="UI/_Icon" model='"map-pin"' /></span>
+                <span class="truncate" data-city-label>@(city?.Name ?? "Elige tu ciudad")</span>
+                <partial name="UI/_Icon" model='"chevron-down"' />
+            </button>
+            @if (!isHome)
+            {
+                <form action="/buscar" method="get" role="search" class="hidden max-w-md flex-1 md:block">
+                    <label for="header-q" class="sr-only">Buscar en Nayuba</label>
+                    <div class="flex min-h-11 items-center gap-2 rounded-full border border-gris-300 bg-white pr-1 pl-4 focus-within:border-carbon focus-within:ring-3 focus-within:ring-amarillo-300">
+                        <span class="text-gris-500"><partial name="UI/_Icon" model='"search"' /></span>
+                        <input id="header-q" name="q" type="search" maxlength="100" placeholder="Negocios, servicios o lugares" class="min-w-0 flex-1 border-0 bg-transparent py-2 text-[15px] outline-none placeholder:text-gris-400 focus:ring-0" value="@Context.Request.Query["q"]" />
+                        @if (city is not null && !Context.Request.Query.ContainsKey("municipio"))
+                        {
+                            <input type="hidden" name="municipio" value="@city.Code" />
+                        }
+                        <button type="submit" class="btn-primary btn-sm h-9 w-9 rounded-full px-0" aria-label="Buscar"><partial name="UI/_Icon" model='"search"' /></button>
+                    </div>
+                </form>
+            }
+            <nav class="ml-auto hidden h-full items-center gap-1 lg:flex" aria-label="Principal">
+                <a href="/buscar" class="nav-link" aria-current="@(Current("/buscar") ?? Current("/lugares"))">Explorar</a>
+                <a href="/categorias" class="nav-link" aria-current="@Current("/categorias")">Categorías</a>
             </nav>
+            <button type="button" class="btn-ghost btn-icon ml-auto sm:hidden" data-dialog-open="#location-dialog" aria-label="Cambiar ubicación: @(city?.Name ?? "sin ciudad")"><span class="text-rojo-500"><partial name="UI/_Icon" model='"map-pin"' /></span></button>
+            <a href="/buscar" class="btn-ghost btn-icon md:hidden" aria-label="Buscar"><partial name="UI/_Icon" model='"search"' /></a>
             @if (isAuthenticated)
             {
-                <details class="relative ml-auto lg:ml-0">
-                    <summary class="btn-ghost cursor-pointer list-none" aria-label="Menú de usuario">
-                        <span class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 text-sm font-bold text-brand-800">@(User.DisplayName().Length > 0 ? User.DisplayName()[..1].ToUpperInvariant() : "?")</span>
-                        <span class="hidden max-w-32 truncate sm:inline">@User.DisplayName()</span>
+                <details class="relative md:ml-auto lg:ml-0">
+                    <summary class="btn-ghost cursor-pointer list-none px-1.5 [&::-webkit-details-marker]:hidden" aria-label="Menú de usuario">
+                        <span class="avatar">@initial</span>
+                        <span class="hidden max-w-32 truncate text-sm sm:inline">@User.DisplayName()</span>
                     </summary>
-                    <div class="absolute right-0 mt-2 w-60 overflow-hidden rounded-2xl border border-slate-200 bg-white py-2 shadow-lg">
-                        <a class="block px-4 py-2 text-sm hover:bg-slate-50" href="/mis-negocios">Mis negocios</a>
-                        <a class="block px-4 py-2 text-sm hover:bg-slate-50" href="/favoritos">Mis favoritos</a>
-                        <a class="block px-4 py-2 text-sm hover:bg-slate-50" href="/perfil/resenas">Mis reseñas</a>
-                        <a class="block px-4 py-2 text-sm hover:bg-slate-50" href="/mis-pagos">Mis pagos</a>
-                        <a class="block px-4 py-2 text-sm hover:bg-slate-50" href="/perfil">Perfil y seguridad</a>
+                    <div class="absolute right-0 z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-gris-200 bg-white py-2 shadow-lg">
+                        <a class="menu-item" href="/perfil"><partial name="UI/_Icon" model='"user"' />Perfil</a>
+                        <a class="menu-item" href="/favoritos"><partial name="UI/_Icon" model='"heart"' />Mis favoritos</a>
+                        <a class="menu-item" href="/perfil/resenas"><partial name="UI/_Icon" model='"star"' />Mis reseñas</a>
+                        <a class="menu-item" href="/mis-negocios"><partial name="UI/_Icon" model='"store"' />Mis negocios</a>
+                        <a class="menu-item" href="/mis-pagos"><partial name="UI/_Icon" model='"credit-card"' />Mis pagos</a>
+                        <a class="menu-item" href="/perfil/seguridad"><partial name="UI/_Icon" model='"shield"' />Configuración</a>
                         @if (User.IsAdmin())
                         {
-                            <a class="block px-4 py-2 text-sm font-semibold text-brand-700 hover:bg-slate-50" href="/admin">Administración</a>
+                            <a class="menu-item font-semibold" href="/admin"><partial name="UI/_Icon" model='"chart"' />Administración</a>
                         }
-                        <form method="post" action="/cuenta/salir" class="border-t border-slate-100 pt-1">
-                            <button type="submit" class="block w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50">Cerrar sesión</button>
+                        <form method="post" action="/cuenta/salir" class="mt-1 border-t border-gris-100 pt-1">
+                            <button type="submit" class="menu-item w-full text-left text-rojo-700 hover:bg-rojo-50">Cerrar sesión</button>
                         </form>
                     </div>
                 </details>
             }
             else
             {
-                <div class="ml-auto flex items-center gap-2 lg:ml-0">
-                    <a href="/cuenta/ingresar" class="btn-ghost">Ingresar</a>
-                    <a href="/cuenta/registro" class="btn-primary hidden sm:inline-flex">Crear cuenta</a>
+                <div class="flex items-center gap-1 md:ml-auto lg:ml-0">
+                    <a href="/cuenta/ingresar" class="btn-ghost btn-sm hidden sm:inline-flex">Ingresar</a>
+                    <a href="/cuenta/registro" class="btn-dark btn-sm">Crear cuenta</a>
                 </div>
             }
-            <details class="relative lg:hidden">
-                <summary class="btn-ghost cursor-pointer list-none" aria-label="Abrir menú"><partial name="_Icon" model='"menu"' /></summary>
-                <div class="absolute right-0 mt-2 w-64 rounded-2xl border border-slate-200 bg-white p-3 shadow-lg">
-                    <form action="/buscar" method="get" role="search" class="mb-2 md:hidden">
-                        <input name="q" type="search" maxlength="100" placeholder="Buscar negocios" class="input" aria-label="Buscar negocios" />
-                    </form>
-                    <a href="/buscar" class="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Explorar</a>
-                    <a href="/categorias" class="block rounded-lg px-3 py-2 text-sm hover:bg-slate-50">Categorías</a>
-                    <a href="/mis-negocios/registrar" class="block rounded-lg px-3 py-2 text-sm font-semibold text-brand-700 hover:bg-slate-50">Registrar negocio</a>
-                </div>
-            </details>
         </div>
     </header>
+    <partial name="Search/_LocationDialog" model="city" />
 
     @if (isAuthenticated && !User.IsEmailVerified())
     {
-        <div class="border-b border-amber-200 bg-amber-50">
-            <div class="container-page flex flex-wrap items-center justify-between gap-2 py-2 text-sm text-amber-900">
+        <div class="border-b border-amarillo-200 bg-amarillo-50">
+            <div class="container-page flex flex-wrap items-center justify-between gap-2 py-2 text-sm text-amarillo-800">
                 <span>Verifica tu correo para registrar negocios y escribir reseñas.</span>
                 <form method="post" action="/cuenta/reenviar-verificacion">
-                    <button type="submit" class="font-semibold underline">Reenviar correo de verificación</button>
+                    <button type="submit" class="font-semibold underline underline-offset-2">Reenviar correo de verificación</button>
                 </form>
             </div>
         </div>
     }
 
-    <partial name="_Flash" />
+    <partial name="Feedback/_Flash" />
 
     <main id="contenido" class="flex-1">
         @RenderBody()
     </main>
 
-    <footer class="mt-16 border-t border-slate-200 bg-white">
-        <div class="container-page grid gap-8 py-10 text-sm text-slate-600 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-                <p class="font-bold text-slate-900">@siteName</p>
-                <p class="mt-2">Descubre y contacta negocios locales en los 1.122 municipios de Colombia.</p>
+    <footer class="mt-16 bg-gris-900 text-gris-300 @(hideBottomNav ? "" : "pb-16 lg:pb-0")">
+        <div class="container-page grid gap-8 py-12 text-sm sm:grid-cols-2 lg:grid-cols-[1.4fr_repeat(3,1fr)] lg:py-14">
+            <div class="space-y-3">
+                <partial name="Brand/_Logo" model='"dark"' />
+                <p class="max-w-xs leading-relaxed">Descubre y contacta negocios locales en los 1.122 municipios de Colombia.</p>
             </div>
             <div>
-                <p class="font-semibold text-slate-900">Explorar</p>
-                <ul class="mt-2 space-y-1">
-                    <li><a class="hover:underline" href="/buscar">Buscar negocios</a></li>
-                    <li><a class="hover:underline" href="/categorias">Categorías</a></li>
-                    <li><a class="hover:underline" href="/directorio">Directorio por ciudad</a></li>
+                <p class="font-semibold text-white">Explorar</p>
+                <ul class="mt-3 space-y-2">
+                    <li><a class="hover:text-white" href="/buscar">Buscar negocios</a></li>
+                    <li><a class="hover:text-white" href="/lugares">Lugares de interés</a></li>
+                    <li><a class="hover:text-white" href="/categorias">Categorías</a></li>
+                    <li><a class="hover:text-white" href="/directorio">Directorio por ciudad</a></li>
                 </ul>
             </div>
             <div>
-                <p class="font-semibold text-slate-900">Para negocios</p>
-                <ul class="mt-2 space-y-1">
-                    <li><a class="hover:underline" href="/mis-negocios/registrar">Registrar mi negocio</a></li>
-                    <li><a class="hover:underline" href="/planes">Planes y destacados</a></li>
+                <p class="font-semibold text-white">Para negocios</p>
+                <ul class="mt-3 space-y-2">
+                    <li><a class="hover:text-white" href="/mis-negocios/registrar">Registra tu negocio</a></li>
+                    <li><a class="hover:text-white" href="/planes">Planes y destacados</a></li>
                 </ul>
             </div>
             <div>
-                <p class="font-semibold text-slate-900">Legal</p>
-                <ul class="mt-2 space-y-1">
-                    <li><a class="hover:underline" href="/terminos">Términos de uso</a></li>
-                    <li><a class="hover:underline" href="/privacidad">Política de tratamiento de datos</a></li>
+                <p class="font-semibold text-white">Legal</p>
+                <ul class="mt-3 space-y-2">
+                    <li><a class="hover:text-white" href="/terminos">Términos de uso</a></li>
+                    <li><a class="hover:text-white" href="/privacidad">Política de tratamiento de datos</a></li>
                 </ul>
             </div>
         </div>
-        <p class="border-t border-slate-100 py-4 text-center text-xs text-slate-500">© @DateTime.UtcNow.Year @siteName</p>
+        <div class="border-t border-gris-800">
+            <div class="container-page flex flex-col gap-4 py-5 text-xs sm:flex-row sm:items-center sm:justify-between">
+                <span>© @DateTime.UtcNow.Year @siteName · Hecho en Colombia</span>
+                <a href="https://nakanaba.com" target="_blank" rel="noopener" class="group inline-flex items-center gap-3 text-gris-300 hover:text-white" aria-label="Nayuba es un producto de Nakanaba. Powered by Nakanaba Digital">
+                    <img src="~/brand/nakanaba-logo-white.webp" alt="" width="32" height="32" class="h-8 w-8 shrink-0 opacity-90 group-hover:opacity-100" loading="lazy" decoding="async" />
+                    <span class="flex flex-col leading-tight">
+                        <span class="text-[13px] font-semibold text-white">Un producto de Nakanaba</span>
+                        <span>Powered by Nakanaba Digital</span>
+                    </span>
+                </a>
+            </div>
+        </div>
     </footer>
 
-    <script type="module" src="~/js/site.js" asp-append-version="true" nonce="@nonce"></script>
+    @if (!hideBottomNav)
+    {
+        <nav class="fixed inset-x-0 bottom-0 z-40 grid h-16 grid-cols-5 border-t border-gris-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Navegación inferior">
+            <a href="/" class="bottom-nav-item" aria-current="@Current("/")"><partial name="UI/_Icon" model='"home"' />Inicio</a>
+            <a href="/buscar" class="bottom-nav-item" aria-current="@(path.StartsWith("/buscar") && Context.Request.Query["vista"] != "mapa" ? "page" : null)"><partial name="UI/_Icon" model='"search"' />Buscar</a>
+            <a href="/buscar?vista=mapa" class="bottom-nav-item" aria-current="@(Context.Request.Query["vista"] == "mapa" ? "page" : null)"><partial name="UI/_Icon" model='"map"' />Mapa</a>
+            <a href="/favoritos" class="bottom-nav-item" aria-current="@Current("/favoritos")"><partial name="UI/_Icon" model='"heart"' />Favoritos</a>
+            <a href="@(isAuthenticated ? "/perfil" : "/cuenta/ingresar")" class="bottom-nav-item" aria-current="@(Current("/perfil") ?? Current("/cuenta"))"><partial name="UI/_Icon" model='"user"' />Cuenta</a>
+        </nav>
+    }
+
+    @if (showFavoritesFab)
+    {
+        var firstName = isAuthenticated ? User.DisplayName().Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() : null;
+        <partial name="UI/_FavoritesFab" model="new FavoritesFabModel(firstName, city?.Name, city?.Code)" />
+    }
+
+    <script type="module" src="~/js/app.js" asp-append-version="true" nonce="@nonce"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

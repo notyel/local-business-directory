@@ -8,6 +8,8 @@ Fuente principal del avance del proyecto. Estados: `PENDING`, `IN_PROGRESS`, `CO
 - Seguridad: [architecture/security.md](architecture/security.md)
 - Entorno de desarrollo: [development/setup.md](development/setup.md)
 - Avance de implementación: [development/implementation-progress.md](development/implementation-progress.md)
+- Arquitectura del frontend (estructura, convenciones, formularios): [development/frontend-architecture.md](development/frontend-architecture.md)
+- Diseño de producto (identidad Nayuba, navegación, pantallas, sistema de diseño): [design/README.md](design/README.md)
 
 ## Índice de historias de usuario
 

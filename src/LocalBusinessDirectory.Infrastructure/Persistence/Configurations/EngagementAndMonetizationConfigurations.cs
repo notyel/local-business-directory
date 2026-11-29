@@ -22,6 +22,21 @@ internal sealed class ReviewConfiguration : IEntityTypeConfiguration<Review>
     }
 }
 
+internal sealed class ReviewPhotoConfiguration : IEntityTypeConfiguration<ReviewPhoto>
+{
+    public void Configure(EntityTypeBuilder<ReviewPhoto> b)
+    {
+        b.ToTable("review_photos");
+        b.Property(p => p.Id).ValueGeneratedNever();
+        b.Property(p => p.StorageKey).HasMaxLength(300).IsRequired();
+        b.Property(p => p.ContentType).HasMaxLength(50).IsRequired();
+        b.HasIndex(p => p.ReviewId);
+        b.HasIndex(p => new { p.BusinessId, p.CreatedAt });
+        b.HasOne(p => p.Review).WithMany(r => r.Photos).HasForeignKey(p => p.ReviewId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<Domain.Businesses.Business>().WithMany().HasForeignKey(p => p.BusinessId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 internal sealed class FavoriteConfiguration : IEntityTypeConfiguration<Favorite>
 {
     public void Configure(EntityTypeBuilder<Favorite> b)
@@ -149,6 +164,7 @@ internal sealed class BillingOrderConfiguration : IEntityTypeConfiguration<Billi
 {
     public void Configure(EntityTypeBuilder<BillingOrder> b)
     {
+        b.Property(x => x.RowVersion).IsRowVersion();
         b.ToTable("billing_orders", t => t.HasCheckConstraint("ck_billing_orders_amount", "amount_cop >= 0"));
         b.Property(o => o.Number).HasDefaultValueSql("nextval('billing_order_numbers')").ValueGeneratedOnAdd();
         b.HasIndex(o => o.Number).IsUnique();

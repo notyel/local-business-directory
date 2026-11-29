@@ -102,7 +102,31 @@ public sealed class AccountController(IAuthService auth, IAccountRecoveryService
         ViewData["Title"] = "Verificación de correo";
         ViewData["Robots"] = "noindex";
         var result = await recovery.VerifyEmailAsync(token ?? string.Empty, cancellationToken);
-        return View(result.Succeeded);
+        if (!result.Succeeded)
+        {
+            return View(false);
+        }
+
+        // Redirección (PRG): la sesión se actualiza al comienzo de cada petición, así que la página de éxito, ya en una
+        // petición nueva, ve el correo verificado (sin el aviso «Verifica tu correo» de la cabecera). El token tampoco
+        // queda en la URL de la página que el usuario comparte o recarga.
+        TempData[EmailJustVerifiedKey] = true;
+        return RedirectToAction(nameof(EmailVerified));
+    }
+
+    private const string EmailJustVerifiedKey = "email-verified";
+
+    [HttpGet("correo-verificado")]
+    public IActionResult EmailVerified()
+    {
+        if (TempData[EmailJustVerifiedKey] is not true)
+        {
+            return User.Identity?.IsAuthenticated == true ? Redirect("/perfil") : RedirectToAction(nameof(Login));
+        }
+
+        ViewData["Title"] = "Correo verificado";
+        ViewData["Robots"] = "noindex";
+        return View("VerifyEmail", true);
     }
 
     [HttpPost("reenviar-verificacion")]

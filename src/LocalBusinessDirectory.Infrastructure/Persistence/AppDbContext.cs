@@ -37,6 +37,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<BusinessImage> BusinessImages => Set<BusinessImage>();
 
     public DbSet<Review> Reviews => Set<Review>();
+    public DbSet<ReviewPhoto> ReviewPhotos => Set<ReviewPhoto>();
     public DbSet<Favorite> Favorites => Set<Favorite>();
     public DbSet<Report> Reports => Set<Report>();
     public DbSet<OwnershipClaim> OwnershipClaims => Set<OwnershipClaim>();
@@ -51,7 +52,37 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<BusinessEvent> BusinessEvents => Set<BusinessEvent>();
     public DbSet<EmailMessage> EmailMessages => Set<EmailMessage>();
 
-    async Task IUnitOfWork.SaveChangesAsync(CancellationToken cancellationToken) => await base.SaveChangesAsync(cancellationToken);
+    /// <summary>
+    /// Guarda los cambios traduciendo las violaciones de unicidad de PostgreSQL (23505) a
+    /// <see cref="UniqueConstraintException"/>: así la capa de aplicación resuelve las carreras entre peticiones
+    /// simultáneas (doble clic, dos pestañas, reintentos) sin depender de Npgsql.
+    /// </summary>
+    async Task IUnitOfWork.SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await base.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation } pg)
+        {
+            // Las entidades que causaron el conflicto se desprenden para que el contexto pueda seguir usándose.
+            foreach (var entry in ex.Entries)
+            {
+                entry.State = EntityState.Detached;
+            }
+
+            throw new UniqueConstraintException(pg.ConstraintName, ex);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            foreach (var entry in ex.Entries)
+            {
+                entry.State = EntityState.Detached;
+            }
+
+            throw new ConcurrencyConflictException(ex);
+        }
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

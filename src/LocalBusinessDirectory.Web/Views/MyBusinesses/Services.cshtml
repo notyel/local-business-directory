@@ -1,10 +1,14 @@
 @model ServicesViewModel
 @{
+    Layout = "_BusinessLayout";
+    ViewData["Business"] = (Model.Services.BusinessId, Model.Services.BusinessName, Model.Services.Slug);
+    ViewData["AccountHeading"] = "Servicios y productos";
+    ViewData["AccountIntro"] = "Lo que ofreces aparece en tu ficha y ayuda a que te encuentren en las búsquedas.";
+}
+@{
     var s = Model.Services;
     var atLimit = s.Services.Count >= s.MaxServices;
 }
-<div class="container-page max-w-5xl py-10">
-    <partial name="_ManageNav" model="(s.BusinessId, s.BusinessName, s.Slug)" />
     <section class="card p-6">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-lg font-bold">Servicios y productos</h2>
@@ -74,4 +78,3 @@
             </form>
         }
     </section>
-</div>

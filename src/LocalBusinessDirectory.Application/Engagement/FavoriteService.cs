@@ -14,12 +14,16 @@ public interface IFavoriteRepository
     void Add(Favorite favorite);
     void Remove(Favorite favorite);
     Task<PagedResult<Guid>> ListBusinessIdsAsync(Guid userId, int page, int pageSize, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Guid>> ListAllBusinessIdsAsync(Guid userId, int max, CancellationToken cancellationToken = default);
 }
 
 public interface IFavoriteService
 {
     Task<Result<FavoriteToggleResult>> SetAsync(Guid userId, Guid businessId, bool favorite, CancellationToken cancellationToken = default);
     Task<bool> IsFavoriteAsync(Guid userId, Guid businessId, CancellationToken cancellationToken = default);
+
+    /// <summary>Fichas guardadas por el usuario (estado del corazón en las tarjetas), hasta las 1000 más recientes.</summary>
+    Task<IReadOnlySet<Guid>> GetFavoriteIdsAsync(Guid userId, CancellationToken cancellationToken = default);
     Task<PagedResult<BusinessCardDto>> ListAsync(Guid userId, int page, CancellationToken cancellationToken = default);
 }
 
@@ -52,13 +56,25 @@ public sealed class FavoriteService(
             return Result.Success(new FavoriteToggleResult(favorite, business.FavoriteCount));
         }
 
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        catch (Exception ex) when (ex is UniqueConstraintException or ConcurrencyConflictException)
+        {
+            // Doble clic o dos pestañas: otra petición ya guardó (o ya quitó) el mismo favorito.
+            // El resultado deseado ya es el estado actual, así que la operación es idempotente.
+        }
+
         var count = await businesses.RecalculateFavoritesAsync(businessId, cancellationToken);
         return Result.Success(new FavoriteToggleResult(favorite, count));
     }
 
     public async Task<bool> IsFavoriteAsync(Guid userId, Guid businessId, CancellationToken cancellationToken = default) =>
         await favorites.FindAsync(userId, businessId, cancellationToken) is not null;
+
+    public async Task<IReadOnlySet<Guid>> GetFavoriteIdsAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        (await favorites.ListAllBusinessIdsAsync(userId, 1000, cancellationToken)).ToHashSet();
 
     public async Task<PagedResult<BusinessCardDto>> ListAsync(Guid userId, int page, CancellationToken cancellationToken = default)
     {

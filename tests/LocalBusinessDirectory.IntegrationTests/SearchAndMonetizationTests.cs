@@ -301,7 +301,7 @@ public sealed class SearchAndMonetizationTests(TestApp app)
         Assert.Empty(national.Featured);
 
         var html = await app.CreateBrowser().GetStringAsync($"/buscar?q={token}&municipio=13001");
-        Assert.Contains(">Destacados<", html);
+        Assert.Contains(">Destacados · patrocinado<", html);
 
         try
         {
@@ -404,10 +404,28 @@ public sealed class SearchAndMonetizationTests(TestApp app)
 
         var directory = XDocument.Parse(await client.GetStringAsync("/sitemaps/directorio.xml"));
         Assert.Contains(directory.Descendants().Where(e => e.Name.LocalName == "loc"), e => e.Value == "https://localhost/directorio/bolivar/cartagena-de-indias");
+        Assert.Contains(directory.Descendants().Where(e => e.Name.LocalName == "loc"), e => e.Value == "https://localhost/planes");
+
+        // GEO: resumen para asistentes de IA con los precios vigentes de los planes.
+        var llms = await client.GetStringAsync("/llms.txt");
+        Assert.StartsWith("# ", llms);
+        Assert.Contains("https://localhost/planes", llms);
+        Assert.Contains("COP/mes", llms);
+
+        // Planes: precio en el título y datos estructurados de servicio, ofertas y preguntas frecuentes.
+        var plansPage = await client.GetStringAsync("/planes");
+        Assert.Contains("<title>Planes y precios para negocios: desde $", plansPage);
+        Assert.Contains("\"@type\":\"Service\"", plansPage);
+        Assert.Contains("\"@type\":\"FAQPage\"", plansPage);
+        Assert.Contains("\"unitCode\":\"MON\"", plansPage);
+        Assert.Contains("\"@type\":\"Organization\"", plansPage);
+        Assert.Contains("og:image\" content=\"https://localhost/img/og/planes.png\"", plansPage);
 
         var landing = await client.GetStringAsync("/directorio/bolivar/cartagena-de-indias");
         Assert.Contains("Negocios en Cartagena de Indias, Bolívar", landing);
         Assert.Contains("\"@type\":\"BreadcrumbList\"", landing);
+        Assert.Contains("\"@type\":\"CollectionPage\"", landing);
+        Assert.Contains("\"@type\":\"ItemList\"", landing);
         Assert.Contains("<link rel=\"canonical\" href=\"https://localhost/directorio/bolivar/cartagena-de-indias\"", landing);
         Assert.Equal(1, landing.Split("rel=\"canonical\"").Length - 1);
 

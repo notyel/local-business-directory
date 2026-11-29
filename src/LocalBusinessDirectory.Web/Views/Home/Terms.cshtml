@@ -1,13 +1,122 @@
+@inject IOptions<LegalOptions> LegalConfig
+@inject IOptions<AppOptions> AppConfig
 @{
-    ViewData["Title"] = "Términos de uso";
+    Layout = "_LegalLayout";
+    ViewData["Title"] = "Términos y condiciones de uso";
+    ViewData["Description"] = "Condiciones de uso de Nayuba: cuentas, publicación de negocios, reseñas y fotos, planes pagos, responsabilidades y derechos de los usuarios.";
     ViewData["Canonical"] = "/terminos";
+    var l = LegalConfig.Value;
+    var site = AppConfig.Value.SiteName;
+    ViewData["Toc"] = new List<(string, string)>
+    {
+        ("objeto", "1. Objeto y aceptación"), ("definiciones", "2. Definiciones"), ("prestador", "3. Prestador del servicio"),
+        ("cuentas", "4. Registro y cuentas"), ("uso", "5. Uso permitido"), ("contenido", "6. Contenido de los usuarios"),
+        ("resenas", "7. Reseñas y fotos"), ("negocios", "8. Fichas de negocios"), ("pagos", "9. Planes y pagos"),
+        ("retracto", "10. Retracto y reembolsos"), ("publicidad", "11. Publicidad y destacados"), ("propiedad", "12. Propiedad intelectual"),
+        ("responsabilidad", "13. Responsabilidad"), ("terceros", "14. Servicios de terceros"), ("suspension", "15. Suspensión y terminación"),
+        ("pqr", "16. Peticiones, quejas y reclamos"), ("cambios", "17. Cambios a estos términos"), ("ley", "18. Ley aplicable")
+    };
 }
-<article class="container-page max-w-3xl py-12">
-    <h1 class="text-3xl font-black">Términos de uso</h1>
-    <div class="mt-6 space-y-4 text-slate-700">
-        <p>Al usar el directorio aceptas publicar información veraz. Quien registra un negocio declara estar autorizado para hacerlo; los administradores pueden suspender fichas con información falsa, duplicada o no autorizada.</p>
-        <p>Las reseñas deben reflejar experiencias reales. No se permite contenido ofensivo, spam ni reseñas con conflicto de interés. Cada persona puede publicar una reseña por negocio y editarla cuando quiera.</p>
-        <p>Los planes pagos, destacados y anuncios se activan una vez confirmado el pago y rigen durante la vigencia contratada.</p>
-        <p>El directorio no es responsable por la calidad de los productos o servicios ofrecidos por los negocios listados.</p>
-    </div>
-</article>
+<p class="lead">Estos términos regulan el uso de @site, un directorio en línea de negocios, servicios y lugares de interés de Colombia. Léelos con atención: al crear una cuenta o usar el sitio aceptas cumplirlos.</p>
+
+<h2 id="objeto">1. Objeto y aceptación</h2>
+<p>@site permite buscar negocios y lugares de interés, consultar su ubicación, horarios y datos de contacto, guardar favoritos, publicar reseñas con fotos y, a los comerciantes, crear y administrar la ficha de su negocio y contratar servicios de visibilidad.</p>
+<p>El uso del sitio implica la aceptación de estos términos y de la <a href="/privacidad">Política de tratamiento de datos personales</a>. Al registrarte manifiestas tu aceptación de forma expresa marcando la casilla correspondiente, lo que tiene plena validez como mensaje de datos (Ley 527 de 1999). Si no estás de acuerdo, no uses el servicio.</p>
+<p>Debes ser mayor de 18 años para crear una cuenta. Los menores de edad solo pueden consultar la información pública del directorio.</p>
+
+<h2 id="definiciones">2. Definiciones</h2>
+<ul>
+    <li><strong>Usuario:</strong> toda persona que navega o se registra en @site.</li>
+    <li><strong>Propietario:</strong> usuario que registra un negocio o cuya reclamación de propiedad fue aprobada, y que administra su ficha.</li>
+    <li><strong>Ficha:</strong> página pública de un negocio o lugar de interés con su información.</li>
+    <li><strong>Contenido de usuario:</strong> textos, calificaciones, fotos, datos e información que los usuarios publican.</li>
+    <li><strong>Servicios pagos:</strong> planes de suscripción, posiciones destacadas y campañas publicitarias.</li>
+</ul>
+
+<h2 id="prestador">3. Prestador del servicio</h2>
+<p>@site es operado por <strong>@LegalOptions.OrPending(l.ResponsibleName, "nombre del responsable")</strong>, @l.ResponsibleType, identificado con @LegalOptions.OrPending(l.DocumentId, "documento de identidad o NIT"), con domicilio en @LegalOptions.OrPending(l.Address, "dirección"), @LegalOptions.OrPending(l.City, "ciudad"), Colombia. Correo de contacto: <a href="mailto:@l.Email">@l.Email</a>@(string.IsNullOrWhiteSpace(l.Phone) ? "" : $" · Teléfono: {l.Phone}").</p>
+
+<h2 id="cuentas">4. Registro y cuentas</h2>
+<ul>
+    <li>Puedes registrarte con tu correo y una contraseña, o con una cuenta de Google, Microsoft o Facebook. La información que entregues debe ser veraz y estar actualizada.</li>
+    <li>Para publicar reseñas, subir fotos o registrar negocios debes confirmar tu correo electrónico.</li>
+    <li>Eres responsable de la confidencialidad de tu contraseña y de toda actividad que ocurra en tu cuenta. Avísanos de inmediato si detectas un uso no autorizado.</li>
+    <li>Cada persona puede tener una sola cuenta. No se permite crear cuentas falsas, suplantar a otra persona ni ceder la cuenta.</li>
+    <li>Puedes eliminar tu cuenta en cualquier momento desde <a href="/perfil/eliminar">Eliminar cuenta</a>. Esta acción borra tus reseñas, fotos y favoritos y anonimiza tus datos de forma irreversible; tus negocios quedan despublicados y podrán ser reclamados.</li>
+</ul>
+
+<h2 id="uso">5. Uso permitido</h2>
+<p>Te comprometes a usar @site de buena fe y conforme a la ley. Está prohibido:</p>
+<ul>
+    <li>Publicar información falsa, engañosa, difamatoria, discriminatoria, obscena, violenta o que vulnere derechos de terceros.</li>
+    <li>Extraer datos de forma masiva o automatizada (scraping, robots) sin autorización escrita, o usar los datos de contacto de los negocios para enviar publicidad no solicitada.</li>
+    <li>Intentar acceder sin autorización a cuentas o sistemas, vulnerar las medidas de seguridad o interferir con el funcionamiento del sitio.</li>
+    <li>Usar el sitio para actividades ilegales, fraude, lavado de activos o la oferta de bienes y servicios prohibidos.</li>
+    <li>Manipular calificaciones, posiciones o estadísticas con cuentas falsas, reseñas pagadas o tráfico artificial.</li>
+</ul>
+
+<h2 id="contenido">6. Contenido de los usuarios</h2>
+<p>Conservas la titularidad de los derechos sobre el contenido que publicas. Al publicarlo otorgas a @site una licencia gratuita, no exclusiva, mundial y por el tiempo que el contenido permanezca publicado, para alojarlo, reproducirlo, adaptarlo técnicamente (por ejemplo, redimensionar fotos), mostrarlo en el sitio y en sus canales, y para usarlo en la promoción del directorio, siempre con mención del nombre visible del autor cuando corresponda.</p>
+<p>Declaras que tienes los derechos necesarios sobre lo que publicas y que no infringe derechos de autor, de imagen, de marca ni la intimidad de terceros. Respondes frente a cualquier reclamación derivada de tu contenido.</p>
+<p>@site no revisa previamente todo el contenido, pero puede moderarlo, ocultarlo o retirarlo cuando incumpla estos términos o la ley, cuando lo ordene una autoridad, o tras un reporte fundado. Cualquier usuario puede reportar contenido desde el enlace «Reportar».</p>
+
+<h2 id="resenas">7. Reseñas y fotos</h2>
+<ul>
+    <li>Las reseñas deben basarse en una experiencia real y propia con el negocio o lugar, y reflejar tu opinión honesta.</li>
+    <li>No puedes reseñar tu propio negocio, el de tu empleador, familiares o competidores, ni publicar reseñas a cambio de dinero, descuentos u otros beneficios.</li>
+    <li>Las fotos deben ser tomadas por ti durante tu visita y mostrar el lugar, sus productos o servicios. No publiques fotos de personas identificables sin su autorización, de menores de edad, de documentos o datos personales, ni imágenes con contenido sexual, violento o de terceros protegido por derechos de autor.</li>
+    <li>Las reseñas, calificaciones y fotos son públicas y se muestran con tu nombre visible. Las opiniones destacadas y el porcentaje de recomendación se calculan automáticamente a partir de las reseñas publicadas.</li>
+    <li>Puedes editar o eliminar tu reseña y sus fotos en cualquier momento. Las reseñas ocultadas por moderación no pueden editarse.</li>
+    <li>Los propietarios no pueden exigir el retiro de una reseña negativa legítima; pueden reportarla si consideran que incumple estas reglas.</li>
+</ul>
+
+<h2 id="negocios">8. Fichas de negocios</h2>
+<ul>
+    <li>Quien registra un negocio declara ser su propietario o estar autorizado para representarlo, y que la información publicada (nombre, dirección, ubicación, horarios, contacto, servicios y fotos) es veraz y está actualizada.</li>
+    <li>El registro básico es gratuito. @site puede revisar, suspender o despublicar fichas duplicadas, falsas, cerradas definitivamente o que incumplan estos términos, informando el motivo al propietario.</li>
+    <li>Si un negocio ya existe en el directorio, su dueño puede reclamarlo aportando evidencia. @site verificará la solicitud y podrá transferir la administración al propietario verificado.</li>
+    <li>Los lugares de interés (monumentos, plazas, museos, playas, etc.) son administrados por @site con fines informativos.</li>
+    <li>Los precios, horarios y ofertas que publica cada negocio son responsabilidad de este. @site no es parte en las relaciones comerciales entre usuarios y negocios.</li>
+</ul>
+
+<h2 id="pagos">9. Planes y pagos</h2>
+<ul>
+    <li>Los planes de suscripción, los destacados y la publicidad se describen en <a href="/planes">Planes</a>, con su precio en pesos colombianos (COP), duración y beneficios. Los precios incluyen los impuestos aplicables cuando corresponda.</li>
+    <li>Al solicitar un servicio se genera una orden con un número de referencia e instrucciones de pago. El servicio se activa cuando confirmamos el pago, y te avisamos por correo.</li>
+    <li>Los servicios se contratan por el número de meses o días elegido y <strong>no se renuevan automáticamente</strong>. Antes del vencimiento te enviaremos un aviso.</li>
+    <li>Las órdenes no pagadas pueden cancelarse. Los beneficios del plan terminan al vencer el período pagado y la ficha vuelve al plan gratuito sin perder su información.</li>
+    <li>El impulso en búsquedas mejora la posición de la ficha frente a otras de relevancia similar, pero no garantiza un lugar, un número de visitas ni de ventas.</li>
+</ul>
+
+<h2 id="retracto">10. Retracto y reembolsos</h2>
+<p>Conforme al artículo 47 del Estatuto del Consumidor (Ley 1480 de 2011), en las ventas a distancia puedes ejercer el <strong>derecho de retracto</strong> dentro de los cinco (5) días hábiles siguientes a la confirmación del pago, siempre que el servicio no haya comenzado a ejecutarse con tu consentimiento. Para ejercerlo escríbenos a <a href="mailto:@l.Email">@l.Email</a> con el número de la orden; devolveremos el dinero por el mismo medio en un plazo máximo de treinta (30) días calendario.</p>
+<p>Si el servicio no se presta en las condiciones ofrecidas, puedes reclamar la garantía (efectividad del servicio o devolución proporcional) a través del procedimiento de la sección 16. Cuando el pago se haga con tarjeta u otro instrumento electrónico, aplica además la reversión del pago en los casos del artículo 51 de la Ley 1480 de 2011.</p>
+
+<h2 id="publicidad">11. Publicidad y destacados</h2>
+<p>Los negocios destacados y los anuncios se identifican con las etiquetas «Destacado» o «Patrocinado», de modo que puedas distinguirlos de los resultados ordinarios. Los anunciantes son responsables de la veracidad de sus mensajes (Ley 1480 de 2011). @site puede rechazar o retirar anuncios contrarios a la ley o a estos términos.</p>
+
+<h2 id="propiedad">12. Propiedad intelectual</h2>
+<p>La marca @site, su logotipo, el diseño del sitio, el software, las bases de datos y los textos propios están protegidos por las normas de propiedad intelectual y pertenecen a su titular o a sus licenciantes. No puedes copiarlos, modificarlos ni explotarlos comercialmente sin autorización escrita. Las marcas de los negocios pertenecen a sus respectivos titulares.</p>
+
+<h2 id="responsabilidad">13. Responsabilidad</h2>
+<ul>
+    <li>La información de las fichas y las opiniones proviene de los propietarios y de los usuarios. @site actúa como intermediario, procura mantenerla actualizada y retira lo que incumple estos términos, pero no garantiza su exactitud, integridad ni vigencia. Verifica los datos importantes (horarios, precios, disponibilidad) directamente con el negocio.</li>
+    <li>El estado «Abierto ahora» se calcula con el horario publicado y la hora de Colombia; los festivos y cambios no informados pueden alterarlo.</li>
+    <li>@site trabaja para que el servicio esté disponible y sea seguro, pero puede haber interrupciones por mantenimiento, fallas técnicas o causas ajenas a su control.</li>
+    <li>En la medida permitida por la ley, @site no responde por daños derivados de la relación entre usuarios y negocios, del contenido publicado por terceros ni del uso indebido de la cuenta por causas imputables al usuario. Nada en estos términos limita los derechos irrenunciables del consumidor.</li>
+</ul>
+
+<h2 id="terceros">14. Servicios de terceros</h2>
+<p>El sitio integra servicios de terceros, como mapas (Google Maps) e inicio de sesión con Google, Microsoft o Facebook, y enlaces a sitios web y redes sociales de los negocios. Su uso se rige por las condiciones y políticas de cada proveedor, sobre las que @site no tiene control.</p>
+
+<h2 id="suspension">15. Suspensión y terminación</h2>
+<p>@site puede suspender o bloquear cuentas y fichas que incumplan estos términos, tras evaluar el caso y, salvo en situaciones urgentes o de fraude, informar el motivo. Si la suspensión se debe a un incumplimiento grave, no habrá reembolso de los servicios pagos no utilizados. Puedes dejar de usar el servicio y eliminar tu cuenta cuando quieras.</p>
+
+<h2 id="pqr">16. Peticiones, quejas y reclamos</h2>
+<p>Puedes presentar peticiones, quejas, reclamos o solicitudes de garantía escribiendo a <a href="mailto:@l.Email">@l.Email</a> con tu nombre, correo de la cuenta, descripción de los hechos y, si aplica, el número de la orden. Responderemos dentro de los quince (15) días hábiles siguientes. Si no quedas satisfecho, puedes acudir a la Superintendencia de Industria y Comercio (<a href="https://www.sic.gov.co" rel="noopener" target="_blank">www.sic.gov.co</a>).</p>
+
+<h2 id="cambios">17. Cambios a estos términos</h2>
+<p>Podemos actualizar estos términos para reflejar cambios del servicio o de la ley. Publicaremos la nueva versión con su fecha y, si los cambios son sustanciales, te avisaremos por correo o en el sitio con anticipación razonable. El uso continuado después de la entrada en vigor implica su aceptación.</p>
+
+<h2 id="ley">18. Ley aplicable</h2>
+<p>Estos términos se rigen por las leyes de la República de Colombia. Las controversias se resolverán ante los jueces competentes de Colombia, sin perjuicio de las acciones de protección al consumidor ante la Superintendencia de Industria y Comercio.</p>

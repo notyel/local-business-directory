@@ -18,6 +18,15 @@ public class Business : Entity, IAuditable, ISoftDeletable
 {
     public const int MaxSecondaryCategories = 3;
 
+    /// <summary>Versión de la fila (xmin de PostgreSQL): evita que dos ediciones simultáneas se pisen.</summary>
+    public uint RowVersion { get; set; }
+
+    /// <summary>Comercio o lugar de interés. Determina la URL pública (/negocios o /lugares) y las funciones disponibles.</summary>
+    public ListingKind Kind { get; set; } = ListingKind.Business;
+
+    /// <summary>Perfil editorial, solo para <see cref="ListingKind.Place"/>.</summary>
+    public PlaceProfile? Place { get; set; }
+
     public Guid? OwnerId { get; set; }
     public User? Owner { get; set; }
 
@@ -77,6 +86,11 @@ public class Business : Entity, IAuditable, ISoftDeletable
     public double Longitude => Location.X;
 
     public bool IsOwnedBy(Guid userId) => OwnerId == userId;
+
+    public bool IsPlace => Kind == ListingKind.Place;
+
+    /// <summary>Ruta pública canónica según el tipo de ficha.</summary>
+    public static string PublicPath(ListingKind kind, string slug) => kind == ListingKind.Place ? $"/lugares/{slug}" : $"/negocios/{slug}";
 
     public void Publish(DateTime utcNow)
     {

@@ -3,12 +3,15 @@
     var result = Model.Result;
     var items = result.Results;
     var compact = Model.MapView;
-    var gridClass = compact ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2" : "grid gap-5 sm:grid-cols-2 lg:grid-cols-4";
-    var markers = result.Featured.Concat(items.Items).Select(i => new { id = i.Id, name = i.Name, lat = i.Latitude, lng = i.Longitude, url = "/negocios/" + i.Slug, rating = i.RatingAverage, featured = i.IsFeatured });
+    // Lista: filas con foto a la izquierda. Mapa: tarjetas compactas junto al mapa.
+    var gridClass = compact ? "grid gap-4 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2" : "grid gap-4";
+    var cardPartial = compact ? "Cards/_ListingCard" : "Cards/_ListingRow";
+    var firstIndex = (items.Page - 1) * items.PageSize;
+    var markers = result.Featured.Concat(items.Items).Select(i => new { id = i.Id, name = i.Name, lat = i.Latitude, lng = i.Longitude, url = i.Url, rating = i.RatingAverage, featured = i.IsFeatured });
 }
 <div data-results-root>
-    <p class="text-sm text-slate-600" aria-live="polite">
-        @Format.Plural(items.TotalCount, "negocio encontrado", "negocios encontrados")
+    <p class="text-sm text-gris-600" aria-live="polite">
+        <strong class="font-semibold text-carbon">@Format.Plural(items.TotalCount, "resultado", "resultados")</strong>
         @if (result.RadiusKm is { } radius)
         {
             <span>· a menos de @radius km de la ubicación seleccionada</span>
@@ -16,17 +19,17 @@
     </p>
     @if (result.GeoIgnored)
     {
-        <p class="mt-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">La ubicación está fuera de Colombia; se muestran resultados sin filtro de distancia.</p>
+        <p class="alert-warning mt-2">La ubicación está fuera de Colombia; se muestran resultados sin filtro de distancia.</p>
     }
 
     @if (result.Featured.Count > 0)
     {
-        <section class="mt-4 rounded-2xl border border-accent-400/50 bg-amber-50/50 p-4" aria-label="Negocios destacados">
-            <h2 class="mb-3 text-sm font-bold tracking-wide text-amber-800 uppercase">Destacados</h2>
+        <section class="mt-4 rounded-2xl border border-gris-200 bg-gris-50 p-4" aria-label="Negocios destacados">
+            <h2 class="eyebrow mb-3">Destacados · patrocinado</h2>
             <div class="@gridClass">
                 @foreach (var card in result.Featured)
                 {
-                    <partial name="_BusinessCard" model="card" />
+                    <partial name="@cardPartial" model="card" />
                 }
             </div>
         </section>
@@ -34,25 +37,24 @@
 
     @if (Model.Ad is not null)
     {
-        <div class="mt-4"><partial name="_AdSlot" model="Model.Ad" /></div>
+        <div class="mt-4"><partial name="Ads/_AdSlot" model="Model.Ad" /></div>
     }
 
     @if (items.Items.Count == 0 && result.Featured.Count == 0)
     {
-        <div class="card mt-4 p-8 text-center">
-            <p class="text-lg font-semibold">No encontramos negocios con esos criterios.</p>
-            <p class="mt-2 text-sm text-slate-600">Prueba quitar filtros, ampliar el radio o <a href="/categorias" class="link">explorar las categorías</a>.</p>
+        <div class="card mt-4">
+            <partial name="Feedback/_EmptyState" model='new EmptyStateModel("search", "No encontramos resultados con esos criterios", "Prueba con otras palabras, quita algunos filtros de la búsqueda avanzada o amplía el radio de distancia.", "Explorar categorías", "/categorias")' />
         </div>
     }
     else
     {
         <div class="mt-4 @gridClass">
-            @foreach (var card in items.Items)
+            @for (var i = 0; i < items.Items.Count; i++)
             {
-                <partial name="_BusinessCard" model="card" />
+                <partial name="@cardPartial" model="items.Items[i]" view-data='new ViewDataDictionary(ViewData) { ["Index"] = compact ? null : firstIndex + i + 1 }' />
             }
         </div>
-        <partial name="_Pager" model='new PagerModel(items.Page, items.TotalPages, p => QueryHelpers.Replace(Context.Request, "pagina", p == 1 ? null : p.ToString(), Model.FormAction))' />
+        <partial name="Navigation/_Pager" model='new PagerModel(items.Page, items.TotalPages, p => QueryHelpers.Replace(Context.Request, "pagina", p == 1 ? null : p.ToString(), Model.FormAction))' />
     }
     <script type="application/json" data-markers nonce="@Context.CspNonce()">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(markers))</script>
 </div>

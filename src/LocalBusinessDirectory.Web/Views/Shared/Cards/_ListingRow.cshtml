@@ -1,0 +1,29 @@
+@model BusinessCardDto
+@{
+    // Fila de resultado (lista): galería a la izquierda, datos de decisión al centro y acciones a la derecha.
+    // En móvil se apila: galería arriba y acciones al final.
+    var index = ViewData["Index"] as int?;
+    var facts = new ViewDataDictionary(ViewData) { ["Row"] = true };
+}
+<article class="group relative flex flex-col overflow-hidden rounded-2xl border border-gris-200 bg-white transition hover:border-gris-300 hover:shadow-md sm:flex-row" data-business-card data-id="@Model.Id" data-lat="@Model.Latitude.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-lng="@Model.Longitude.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-name="@Model.Name" data-url="@Model.Url">
+    <div class="relative aspect-[3/2] shrink-0 sm:aspect-auto sm:min-h-60 sm:w-64 md:w-72">
+        <partial name="Cards/_CardGallery" model="Model" />
+    </div>
+
+    <div class="flex min-w-0 flex-1 flex-col gap-2 p-4 sm:p-5">
+        <div class="flex items-start gap-3">
+            <h3 class="min-w-0 flex-1 font-display text-lg leading-snug font-bold text-carbon">
+                <a href="@Model.Url" class="after:absolute after:inset-0 after:content-['']">@(index is { } i ? $"{i}. " : "")@Model.Name</a>
+            </h3>
+            @if (Model.IsVerified && !Model.IsPlace)
+            {
+                <span class="mt-0.5 text-info-600" title="Negocio verificado"><partial name="UI/_Icon" model='"badge-check"' /><span class="sr-only">Verificado</span></span>
+            }
+        </div>
+        <partial name="Cards/_CardFacts" model="Model" view-data="facts" />
+        <div class="mt-auto flex flex-wrap items-end justify-between gap-3 pt-1">
+            <p class="min-w-0 text-xs text-gris-500">@Model.Address</p>
+            <partial name="Cards/_CardActions" model="Model" view-data="facts" />
+        </div>
+    </div>
+</article>

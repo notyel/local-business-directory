@@ -1,0 +1,317 @@
+@model BusinessPageViewModel
+@inject IOptions<AppOptions> AppConfig
+@inject IOptions<GoogleMapsOptions> Maps
+@using LocalBusinessDirectory.Application.Businesses
+@using LocalBusinessDirectory.Domain.Common
+@{
+    // Perfil de lugar de interés: contenido editorial (historia, visita, características), galería,
+    // ubicación, reseñas y lugares/negocios cercanos. Datos estructurados schema.org para SEO.
+    var d = Model.Detail;
+    var b = d.Data;
+    var place = b.Place ?? new LocalBusinessDirectory.Domain.Businesses.PlaceProfile();
+    var typeName = PlaceTypeNames.Name(place.Type);
+    var baseUrl = AppConfig.Value.BaseUrl.TrimEnd('/');
+    var nonce = Context.CspNonce();
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var directionsUrl = $"https://www.google.com/maps/dir/?api=1&destination={b.Latitude.ToString(inv)},{b.Longitude.ToString(inv)}";
+    var photos = new List<(string Url, string? Caption)>();
+    if (d.CoverUrl is not null)
+    {
+        photos.Add((d.CoverUrl, null));
+    }
+    photos.AddRange(d.Gallery);
+    var todayIntervals = b.Hours.Where(h => h.Day == OpeningHours.ToColombiaTime(DateTime.UtcNow).DayOfWeek).ToList();
+    var todayText = b.Hours.Count == 0 ? "No publicado" : todayIntervals.Count == 0 ? "Cerrado hoy" : string.Join(", ", todayIntervals.Select(i => Format.Interval(i.OpensAt, i.ClosesAt)));
+
+    var schemaDays = new Dictionary<DayOfWeek, string> {
+        [DayOfWeek.Monday] = "Monday", [DayOfWeek.Tuesday] = "Tuesday", [DayOfWeek.Wednesday] = "Wednesday",
+        [DayOfWeek.Thursday] = "Thursday", [DayOfWeek.Friday] = "Friday", [DayOfWeek.Saturday] = "Saturday", [DayOfWeek.Sunday] = "Sunday" };
+    var jsonLd = new Dictionary<string, object?>
+    {
+        ["@context"] = "https://schema.org",
+        ["@type"] = new[] { PlaceTypeNames.SchemaType(place.Type), "TouristAttraction" }.Distinct().ToArray(),
+        ["@id"] = baseUrl + b.Url,
+        ["name"] = b.Name,
+        ["description"] = place.SeoDescription ?? b.ShortDescription,
+        ["url"] = baseUrl + b.Url,
+        ["image"] = photos.Count == 0 ? null : photos.Select(p => p.Url.StartsWith("http") ? p.Url : baseUrl + p.Url).Take(6).ToArray(),
+        ["address"] = new Dictionary<string, object?>
+        {
+            ["@type"] = "PostalAddress",
+            ["streetAddress"] = b.Address,
+            ["addressLocality"] = b.MunicipalityName,
+            ["addressRegion"] = b.DepartmentName,
+            ["addressCountry"] = "CO"
+        },
+        ["geo"] = new Dictionary<string, object?> { ["@type"] = "GeoCoordinates", ["latitude"] = b.Latitude, ["longitude"] = b.Longitude },
+        ["hasMap"] = $"https://www.google.com/maps/search/?api=1&query={b.Latitude.ToString(inv)},{b.Longitude.ToString(inv)}",
+        ["telephone"] = b.Phone,
+        ["sameAs"] = new[] { b.Website, b.FacebookUrl, b.InstagramUrl, b.TikTokUrl, b.XUrl, b.YouTubeUrl }.Where(u => u is not null).ToList(),
+        ["amenityFeature"] = place.Features.Count == 0 ? null : place.Features.Select(f => new Dictionary<string, object?> { ["@type"] = "LocationFeatureSpecification", ["name"] = f, ["value"] = true }).ToList(),
+        ["openingHoursSpecification"] = b.Hours.Count == 0 ? null : b.Hours.Select(h => new Dictionary<string, object?>
+        {
+            ["@type"] = "OpeningHoursSpecification",
+            ["dayOfWeek"] = schemaDays[h.Day],
+            ["opens"] = h.OpensAt.ToString("HH:mm"),
+            ["closes"] = h.ClosesAt.ToString("HH:mm")
+        }).ToList(),
+        ["aggregateRating"] = b.ReviewCount > 0 ? new Dictionary<string, object?> { ["@type"] = "AggregateRating", ["ratingValue"] = b.RatingAverage, ["reviewCount"] = b.ReviewCount } : null
+    };
+    var crumbs = new List<BreadcrumbItem>
+    {
+        new("Inicio", "/"),
+        new("Lugares de interés", "/lugares"),
+        new(b.MunicipalityName, $"/directorio/{b.DepartmentSlug}/{b.MunicipalitySlug}"),
+        new(b.Name, null)
+    };
+    var hasVisit = place.VisitorInfo is not null || place.Accessibility is not null || place.BestTimeToVisit is not null;
+    var links = new (string? Url, string Label)[] { (b.Website, "Sitio oficial"), (b.FacebookUrl, "Facebook"), (b.InstagramUrl, "Instagram"), (b.TikTokUrl, "TikTok"), (b.XUrl, "X"), (b.YouTubeUrl, "YouTube") };
+}
+@section Head {
+    @Html.JsonLdScript(jsonLd)
+}
+
+<article class="container-page pt-6 pb-4">
+    @if (!d.IsPubliclyVisible)
+    {
+        <div class="alert-warning mb-4">
+            <span><strong>@Format.Status(b.Status):</strong> este lugar no es visible para el público. @b.StatusReason</span>
+        </div>
+    }
+
+    <partial name="Navigation/_Breadcrumbs" model="crumbs" />
+
+    <header class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        <div class="min-w-0">
+            <p class="eyebrow">@typeName · @b.MunicipalityName, @b.DepartmentName</p>
+            <h1 class="mt-2 font-display text-[32px] leading-[1.1] font-extrabold sm:text-5xl">@b.Name</h1>
+            <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-gris-600">
+                @if (b.ReviewCount > 0)
+                {
+                    <a href="#resenas" class="inline-flex items-center gap-1.5 text-carbon"><partial name="UI/_Stars" model="b.RatingAverage" /><strong>@Format.Rating(b.RatingAverage)</strong><span class="text-gris-600">(@Format.Plural(b.ReviewCount, "reseña", "reseñas"))</span></a>
+                }
+                else
+                {
+                    <a href="#resenas" class="hover:underline">Sin reseñas aún · Escribe la primera</a>
+                }
+                <span aria-hidden="true" class="text-gris-300">|</span>
+                <a href="/categorias/@b.PrimaryCategory.Slug" class="link">@b.PrimaryCategory.Name</a>
+                <partial name="UI/_OpenState" model="d.OpenState" />
+            </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <a href="@directionsUrl" target="_blank" rel="noopener" class="btn-primary" data-track="DirectionsClick" data-business="@b.Id"><partial name="UI/_Icon" model='"directions"' />Cómo llegar</a>
+            <partial name="Listings/_FavoriteButton" model="Model" />
+            <button type="button" class="btn-secondary" data-share data-share-title="@b.Name" data-share-url="@(baseUrl + b.Url)"><partial name="UI/_Icon" model='"share"' /><span data-share-label>Compartir</span></button>
+            @if (d.CanManage)
+            {
+                <a href="/mis-negocios/@b.Id" class="btn-dark"><partial name="UI/_Icon" model='"pencil"' />Editar lugar</a>
+            }
+        </div>
+    </header>
+
+    <div class="mt-6">
+        @if (photos.Count == 0)
+        {
+            <div class="flex h-56 flex-col items-center justify-center gap-3 rounded-3xl bg-carbon text-center text-white sm:h-80">
+                <span class="text-amarillo-400 [&>svg]:h-12 [&>svg]:w-12"><partial name="UI/_Icon" model='"landmark"' /></span>
+                <p class="font-display text-xl font-bold">@b.Name</p>
+                <p class="text-sm text-gris-300">Aún no hay fotos de este lugar.</p>
+            </div>
+        }
+        else if (photos.Count == 1)
+        {
+            <img src="@photos[0].Url" alt="@(photos[0].Caption ?? $"{b.Name}, {b.MunicipalityName}")" class="h-64 w-full rounded-3xl object-cover sm:h-[28rem]" fetchpriority="high" />
+        }
+        else
+        {
+            <div class="gallery-mosaic">
+                @for (var i = 0; i < Math.Min(5, photos.Count); i++)
+                {
+                    var (url, caption) = photos[i];
+                    <a href="#fotos" class="group relative block overflow-hidden bg-gris-100">
+                        <img src="@url" alt="@(caption ?? $"{b.Name}, {b.MunicipalityName}")" class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" decoding="async" loading="@(i == 0 ? "eager" : "lazy")" />
+                    </a>
+                }
+            </div>
+            @if (photos.Count > 5)
+            {
+                <a href="#fotos" class="btn-secondary btn-sm mt-3"><partial name="UI/_Icon" model='"camera"' />Ver las @photos.Count fotos</a>
+            }
+        }
+    </div>
+</article>
+
+<nav class="section-nav" aria-label="Secciones del lugar" data-section-nav>
+    <div class="container-page flex gap-1">
+        <a href="#resumen" aria-current="true">Resumen</a>
+        @if (place.History is not null) { <a href="#historia">Historia</a> }
+        @if (hasVisit) { <a href="#visita">Planea tu visita</a> }
+        @if (photos.Count > 0) { <a href="#fotos">Fotos</a> }
+        <a href="#resenas">Reseñas</a>
+        <a href="#ubicacion">Ubicación</a>
+        @if (Model.NearbyPlaces.Count > 0 || Model.NearbyBusinesses.Count > 0) { <a href="#cerca">Cerca</a> }
+    </div>
+</nav>
+
+<div class="container-page py-8 lg:py-10">
+    <div class="grid gap-8 lg:grid-cols-3">
+        <div class="min-w-0 space-y-10 lg:col-span-2">
+            <section id="resumen" aria-labelledby="resumen-title">
+                <h2 id="resumen-title" class="section-title">Acerca de @b.Name</h2>
+                <p class="mt-3 text-lg leading-relaxed font-medium text-carbon">@b.ShortDescription</p>
+                @if (!string.IsNullOrWhiteSpace(b.Description))
+                {
+                    <p class="prose-text mt-4 text-[17px]">@b.Description</p>
+                }
+
+                <dl class="mt-6 grid gap-3 sm:grid-cols-2">
+                    <div class="fact"><span class="fact-icon"><partial name="UI/_Icon" model='"landmark"' /></span><div><dt class="fact-label">Tipo de lugar</dt><dd class="fact-value">@typeName</dd></div></div>
+                    <div class="fact"><span class="fact-icon"><partial name="UI/_Icon" model='"clock"' /></span><div><dt class="fact-label">Horario de hoy</dt><dd class="fact-value">@todayText</dd></div></div>
+                    @if (place.Admission is not null)
+                    {
+                        <div class="fact"><span class="fact-icon"><partial name="UI/_Icon" model='"ticket"' /></span><div><dt class="fact-label">Entradas y tarifas</dt><dd class="fact-value">@place.Admission</dd></div></div>
+                    }
+                    @if (place.SuggestedDuration is not null)
+                    {
+                        <div class="fact"><span class="fact-icon"><partial name="UI/_Icon" model='"hourglass"' /></span><div><dt class="fact-label">Duración sugerida</dt><dd class="fact-value">@place.SuggestedDuration</dd></div></div>
+                    }
+                    @if (place.BestTimeToVisit is not null)
+                    {
+                        <div class="fact"><span class="fact-icon"><partial name="UI/_Icon" model='"sun"' /></span><div><dt class="fact-label">Mejor momento</dt><dd class="fact-value">@place.BestTimeToVisit</dd></div></div>
+                    }
+                    <div class="fact"><span class="fact-icon"><partial name="UI/_Icon" model='"map-pin"' /></span><div><dt class="fact-label">Ubicación</dt><dd class="fact-value">@b.Address</dd></div></div>
+                </dl>
+            </section>
+
+            @if (place.History is not null)
+            {
+                <section id="historia" aria-labelledby="historia-title" class="border-t border-gris-200 pt-10">
+                    <p class="eyebrow">Historia y contexto</p>
+                    <h2 id="historia-title" class="section-title mt-1">La historia de @b.Name</h2>
+                    <div class="prose-text mt-4 max-w-prose text-[17px]">@place.History</div>
+                </section>
+            }
+
+            @if (hasVisit || place.Features.Count > 0)
+            {
+                <section id="visita" aria-labelledby="visita-title" class="border-t border-gris-200 pt-10">
+                    <p class="eyebrow">Información práctica</p>
+                    <h2 id="visita-title" class="section-title mt-1">Planea tu visita</h2>
+                    @if (place.VisitorInfo is not null)
+                    {
+                        <p class="prose-text mt-4 max-w-prose">@place.VisitorInfo</p>
+                    }
+                    @if (place.Features.Count > 0)
+                    {
+                        <h3 class="mt-6 font-display text-base font-bold">Características y servicios</h3>
+                        <ul class="mt-3 grid gap-2.5 sm:grid-cols-2">
+                            @foreach (var feature in place.Features)
+                            {
+                                <li class="feature-item">@feature</li>
+                            }
+                        </ul>
+                    }
+                    @if (place.Accessibility is not null)
+                    {
+                        <div class="alert-info mt-6">
+                            <span class="shrink-0"><partial name="UI/_Icon" model='"accessibility"' /></span>
+                            <div><p class="font-semibold">Accesibilidad</p><p class="mt-0.5">@place.Accessibility</p></div>
+                        </div>
+                    }
+                </section>
+            }
+
+            @if (photos.Count > 0)
+            {
+                <section id="fotos" aria-labelledby="fotos-title" class="border-t border-gris-200 pt-10">
+                    <h2 id="fotos-title" class="section-title">Fotos</h2>
+                    <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                        @foreach (var (url, caption) in photos)
+                        {
+                            <figure>
+                                <a href="@url" target="_blank" rel="noopener"><img src="@url" alt="@(caption ?? $"Foto de {b.Name}")" loading="lazy" decoding="async" width="400" height="300" class="aspect-[4/3] w-full rounded-xl object-cover" /></a>
+                                @if (caption is not null)
+                                {
+                                    <figcaption class="mt-1 text-xs text-gris-500">@caption</figcaption>
+                                }
+                            </figure>
+                        }
+                    </div>
+                </section>
+            }
+
+            <partial name="Reviews/_ReviewsSection" model="Model" />
+        </div>
+
+        <aside class="space-y-6 lg:sticky lg:top-40 lg:self-start" id="ubicacion">
+            <partial name="Listings/_LocationCard" model="d" />
+            <partial name="Listings/_HoursCard" model="d" />
+
+            @if (b.Phone is not null || b.Email is not null || links.Any(l => l.Url is not null))
+            {
+                <section class="card p-5" aria-labelledby="links-title">
+                    <h2 id="links-title" class="font-display text-base font-bold">Contacto y enlaces</h2>
+                    <div class="mt-3 grid gap-2">
+                        @if (b.Phone is not null)
+                        {
+                            <a href="tel:@b.Phone" class="btn-secondary" data-track="PhoneClick" data-business="@b.Id"><partial name="UI/_Icon" model='"phone"' />@ColombianPhone.Format(b.Phone)</a>
+                        }
+                        @if (b.Email is not null)
+                        {
+                            <a href="mailto:@b.Email" class="btn-secondary" data-track="EmailClick" data-business="@b.Id"><partial name="UI/_Icon" model='"mail"' /><span class="truncate">@b.Email</span></a>
+                        }
+                        @foreach (var (url, label) in links.Where(l => l.Url is not null))
+                        {
+                            <a href="@url" target="_blank" rel="noopener nofollow" class="btn-secondary" data-track="WebsiteClick" data-business="@b.Id"><partial name="UI/_Icon" model='"link"' />@label</a>
+                        }
+                    </div>
+                </section>
+            }
+
+            @if (d.IsPubliclyVisible)
+            {
+                <a href="/negocios/@b.Slug/reportar" class="flex min-h-11 items-center gap-1.5 px-1 text-sm text-gris-500 hover:text-rojo-700" rel="nofollow"><partial name="UI/_Icon" model='"flag"' />Reportar información incorrecta</a>
+            }
+        </aside>
+    </div>
+
+    @if (Model.NearbyPlaces.Count > 0 || Model.NearbyBusinesses.Count > 0)
+    {
+        <div id="cerca" class="mt-16 space-y-12 border-t border-gris-200 pt-12">
+            @if (Model.NearbyPlaces.Count > 0)
+            {
+                <section aria-labelledby="near-places">
+                    <p class="eyebrow">Explora los alrededores</p>
+                    <h2 id="near-places" class="section-title mt-1">Otros lugares cerca de @b.Name</h2>
+                    <div class="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                        @foreach (var card in Model.NearbyPlaces) { <partial name="Cards/_ListingCard" model="card" /> }
+                    </div>
+                </section>
+            }
+            @if (Model.NearbyBusinesses.Count > 0)
+            {
+                <section aria-labelledby="near-businesses">
+                    <div class="flex flex-wrap items-end justify-between gap-3">
+                        <div>
+                            <p class="eyebrow">Para completar tu visita</p>
+                            <h2 id="near-businesses" class="section-title mt-1">Negocios cerca de @b.Name</h2>
+                        </div>
+                        <a href="@Model.NearbySearchUrl("negocio")" class="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold underline-offset-2 hover:underline" rel="nofollow"><partial name="UI/_Icon" model='"map"' />Ver todos en el mapa</a>
+                    </div>
+                    <div class="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                        @foreach (var card in Model.NearbyBusinesses) { <partial name="Cards/_ListingCard" model="card" /> }
+                    </div>
+                </section>
+            }
+        </div>
+    }
+</div>
+
+@section Scripts {
+    @if (Maps.Value.Enabled)
+    {
+        <script type="module" src="~/js/features/business-map.js" asp-append-version="true" nonce="@nonce"></script>
+        <partial name="Maps/_GoogleMapsLoader" />
+    }
+}

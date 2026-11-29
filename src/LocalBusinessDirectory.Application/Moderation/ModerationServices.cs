@@ -27,7 +27,10 @@ public sealed record ReportRow(
     Guid? BusinessId, string? BusinessName, string? BusinessSlug, BusinessStatus? BusinessStatus,
     Guid? ReviewId, string? ReviewComment, int? ReviewRating, ReviewStatus? ReviewStatus, string? ResolutionNote, DateTime? ResolvedAt);
 
-public sealed record AdminBusinessRow(Guid Id, string Name, string Slug, BusinessStatus Status, string? StatusReason, bool IsVerified, string MunicipalityName, string? OwnerEmail, DateTime CreatedAt, int OpenReports);
+public sealed record AdminBusinessRow(Guid Id, string Name, string Slug, BusinessStatus Status, string? StatusReason, bool IsVerified, string MunicipalityName, string? OwnerEmail, DateTime CreatedAt, int OpenReports, ListingKind Kind = ListingKind.Business)
+{
+    public string Url => Business.PublicPath(Kind, Slug);
+}
 
 public interface IReportRepository : IRepository<Report>
 {
@@ -39,7 +42,7 @@ public interface IReportRepository : IRepository<Report>
 
 public interface IAdminBusinessRepository
 {
-    Task<PagedResult<AdminBusinessRow>> SearchAsync(BusinessStatus? status, string? query, bool? verified, int page, int pageSize, CancellationToken cancellationToken = default);
+    Task<PagedResult<AdminBusinessRow>> SearchAsync(BusinessStatus? status, string? query, bool? verified, int page, int pageSize, CancellationToken cancellationToken = default, ListingKind? kind = null);
 }
 
 public interface IReportService
@@ -157,7 +160,7 @@ public interface IModerationService
 {
     Task<PagedResult<ReportRow>> SearchReportsAsync(ReportStatus? status, ReportTargetType? targetType, int page, CancellationToken cancellationToken = default);
     Task<Result> ResolveReportAsync(Actor actor, Guid reportId, bool dismissed, string? note, CancellationToken cancellationToken = default);
-    Task<PagedResult<AdminBusinessRow>> SearchBusinessesAsync(BusinessStatus? status, string? query, bool? verified, int page, CancellationToken cancellationToken = default);
+    Task<PagedResult<AdminBusinessRow>> SearchBusinessesAsync(BusinessStatus? status, string? query, bool? verified, int page, CancellationToken cancellationToken = default, ListingKind? kind = null);
     Task<Result> SuspendBusinessAsync(Actor actor, Guid businessId, string reason, CancellationToken cancellationToken = default);
     Task<Result> ApproveBusinessAsync(Actor actor, Guid businessId, CancellationToken cancellationToken = default);
     Task<Result> SetVerifiedAsync(Actor actor, Guid businessId, bool verified, CancellationToken cancellationToken = default);
@@ -203,10 +206,10 @@ public sealed class ModerationService(
         return Result.Success();
     }
 
-    public Task<PagedResult<AdminBusinessRow>> SearchBusinessesAsync(BusinessStatus? status, string? query, bool? verified, int page, CancellationToken cancellationToken = default)
+    public Task<PagedResult<AdminBusinessRow>> SearchBusinessesAsync(BusinessStatus? status, string? query, bool? verified, int page, CancellationToken cancellationToken = default, ListingKind? kind = null)
     {
         var (p, size) = Paging.Normalize(page, 25);
-        return adminBusinesses.SearchAsync(status, query?.Trim(), verified, p, size, cancellationToken);
+        return adminBusinesses.SearchAsync(status, query?.Trim(), verified, p, size, cancellationToken, kind);
     }
 
     public async Task<Result> SuspendBusinessAsync(Actor actor, Guid businessId, string reason, CancellationToken cancellationToken = default)
@@ -332,7 +335,7 @@ public sealed class ModerationService(
         report.ResolutionNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
     }
 
-    private async Task NotifyOwnerAsync(Business business, Func<User, EmailContent> build, CancellationToken cancellationToken)
+    private async Task NotifyOwnerAsync(Business business, Func<User, LocalBusinessDirectory.Mailing.Abstractions.MailRequest> build, CancellationToken cancellationToken)
     {
         if (business.OwnerId is not { } ownerId)
         {

@@ -205,14 +205,22 @@ public sealed class AuthenticationTests(TestApp app)
         await Html.PostFormAsync(client, "/cuenta/registro", "/cuenta/registro", RegisterForm(email));
         var link = await LinkFromOutboxAsync(email, "verificar-correo");
 
-        var ok = await client.GetStringAsync(link);
-        Assert.Contains("¡Correo verificado!", ok);
+        // El enlace verifica y redirige a la página de éxito, que ya ve la sesión actualizada (sin el aviso de la cabecera).
+        var verify = await client.GetAsync(link);
+        Assert.Equal(HttpStatusCode.Redirect, verify.StatusCode);
+        Assert.Equal("/cuenta/correo-verificado", verify.Headers.Location?.OriginalString);
+        var ok = await client.GetStringAsync("/cuenta/correo-verificado");
+        Assert.Contains("Tu correo está confirmado", ok);
+        Assert.Contains(email, ok);
+        Assert.DoesNotContain("Verifica tu correo para registrar negocios", ok);
+        Assert.DoesNotContain("Tu correo está confirmado", await client.GetStringAsync("/perfil")); // la página de éxito no se repite
+        Assert.Equal(HttpStatusCode.Redirect, (await client.GetAsync("/cuenta/correo-verificado")).StatusCode);
         Assert.NotNull(await app.WithDbAsync(db => db.Users.Where(u => u.Email == email).Select(u => u.EmailVerifiedAt).SingleAsync()));
 
         var reused = await client.GetStringAsync(link);
-        Assert.Contains("Enlace inválido o vencido", reused);
+        Assert.Contains("Este enlace ya venció o ya se usó", reused);
         var tampered = await client.GetStringAsync(link + "x");
-        Assert.Contains("Enlace inválido o vencido", tampered);
+        Assert.Contains("Este enlace ya venció o ya se usó", tampered);
 
         var token = Uri.UnescapeDataString(link.Split("token=")[1]);
         Assert.False(await app.WithDbAsync(db => db.UserTokens.AnyAsync(t => t.TokenHash == token)));
@@ -228,7 +236,7 @@ public sealed class AuthenticationTests(TestApp app)
         app.Clock.Fixed = DateTime.UtcNow.AddHours(25);
         try
         {
-            Assert.Contains("Enlace inválido o vencido", await client.GetStringAsync(link));
+            Assert.Contains("Este enlace ya venció o ya se usó", await client.GetStringAsync(link));
         }
         finally
         {

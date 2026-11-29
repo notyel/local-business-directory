@@ -1,47 +1,78 @@
 @model BusinessFormViewModel
 @inject IOptions<GoogleMapsOptions> Maps
+@using LocalBusinessDirectory.Application.Businesses
+@using LocalBusinessDirectory.Domain.Businesses
 @{
     var inv = System.Globalization.CultureInfo.InvariantCulture;
     var isNew = Model.Id is null;
     var action = isNew ? "/mis-negocios/registrar" : $"/mis-negocios/{Model.Id}/editar";
     var input = Model.Input;
     var nonce = Context.CspNonce();
+    var isPlace = Model.IsPlace;
+    var noun = isPlace ? "lugar" : "negocio";
+    var socials = new[] { ("FacebookUrl", "Facebook"), ("InstagramUrl", "Instagram"), ("TikTokUrl", "TikTok"), ("XUrl", "X (Twitter)"), ("YouTubeUrl", "YouTube") };
+    if (!isNew)
+    {
+        Layout = "_BusinessLayout";
+        ViewData["Business"] = (Model.Id!.Value, input.Name, Model.Slug!);
+        ViewData["AccountHeading"] = "Información";
+        ViewData["AccountIntro"] = isPlace ? "Datos del lugar, ubicación y enlaces." : "Datos del negocio, ubicación y medios de contacto.";
+    }
 }
-<div class="container-page max-w-4xl py-10">
+<div class="@(isNew ? "container-page max-w-5xl py-8 lg:py-10" : null)">
     @if (isNew)
     {
-        <h1 class="text-3xl font-black">Registra tu negocio</h1>
-        <p class="mt-1 text-slate-600">Es gratis. Tu negocio se publica de inmediato y podrás completar horarios, fotos y servicios después.</p>
-    }
-    else
-    {
-        <partial name="_ManageNav" model="(Model.Id!.Value, input.Name, Model.Slug!)" />
+        <header class="page-header">
+            <div>
+                <p class="eyebrow">@(Model.CanChooseKind ? "Administración" : "Gratis · se publica de inmediato")</p>
+                <h1 class="page-title mt-1">@(isPlace ? "Registra un lugar de interés" : "Registra tu negocio")</h1>
+                <p class="mt-2 max-w-2xl text-gris-600">Completa lo esencial ahora. Horarios, fotos y servicios los puedes agregar después.</p>
+            </div>
+        </header>
     }
 
-    <form method="post" action="@action" class="mt-6 space-y-6" novalidate>
-        <partial name="_ValidationSummary" />
+    <form method="post" action="@action" class="form-card" novalidate data-kind-switch>
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gris-200 px-5 py-3 sm:px-7">
+            <p class="required-legend">Los campos con <span class="required-mark">*</span> son obligatorios.</p>
+        </div>
+        <div class="px-5 pt-5 sm:px-7 empty:hidden"><partial name="Feedback/_ValidationSummary" /></div>
 
-        <section class="card space-y-4 p-6">
-            <h2 class="text-lg font-bold">Información básica</h2>
-            <div>
-                <label asp-for="Input.Name" class="label"></label>
-                <input asp-for="Input.Name" class="input" maxlength="120" required />
-                <span asp-validation-for="Input.Name" class="input-error"></span>
+        @if (Model.CanChooseKind)
+        {
+            <section class="form-section">
+                <div class="form-section-head">
+                    <h2>Tipo de ficha</h2>
+                    <p>Los lugares de interés (monumentos, plazas, playas…) no tienen propietario y tienen un perfil editorial propio.</p>
+                </div>
+                <div class="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Tipo de ficha">
+                    <label class="option-card"><input type="radio" name="Input.Kind" value="Business" checked="@(!isPlace)" /><span><strong class="block">Negocio</strong><span class="text-sm opacity-80">Comercio, servicio o profesional</span></span></label>
+                    <label class="option-card"><input type="radio" name="Input.Kind" value="Place" checked="@isPlace" /><span><strong class="block">Lugar de interés</strong><span class="text-sm opacity-80">Monumento, parque, playa, museo…</span></span></label>
+                </div>
+            </section>
+        }
+        else
+        {
+            <input type="hidden" name="Input.Kind" value="@input.Kind" />
+        }
+
+        <section class="form-section">
+            <div class="form-section-head">
+                <h2>Información básica</h2>
+                <p>Es lo primero que verán las personas en los resultados de búsqueda.</p>
             </div>
-            <div>
-                <label asp-for="Input.ShortDescription" class="label"></label>
-                <input asp-for="Input.ShortDescription" class="input" maxlength="200" placeholder="Ej: Panadería artesanal con pan de masa madre y desayunos." required />
-                <span asp-validation-for="Input.ShortDescription" class="input-error"></span>
-            </div>
-            <div>
-                <label asp-for="Input.Description" class="label"></label>
-                <textarea asp-for="Input.Description" class="input" rows="5" maxlength="4000"></textarea>
-                <span asp-validation-for="Input.Description" class="input-error"></span>
-            </div>
-            <div class="grid gap-4 sm:grid-cols-2">
-                <div>
-                    <label asp-for="Input.PrimaryCategoryId" class="label"></label>
-                    <select asp-for="Input.PrimaryCategoryId" class="input" required>
+            <div class="form-grid">
+                <form-field asp-for="Input.Name" full>
+                    <input asp-for="Input.Name" class="input" maxlength="120" required autocomplete="organization" />
+                </form-field>
+                <form-field asp-for="Input.ShortDescription" full hint="Entre 20 y 200 caracteres. Aparece en las tarjetas y en Google.">
+                    <input asp-for="Input.ShortDescription" class="input" maxlength="200" required
+                           placeholder="@(isPlace ? "Ej: Fortaleza colonial con vista panorámica de la ciudad." : "Ej: Panadería artesanal con pan de masa madre y desayunos.")" />
+                </form-field>
+                <form-field asp-for="Input.Description" full label="Descripción detallada" optional>
+                    <textarea asp-for="Input.Description" class="input" rows="5" maxlength="4000" data-char-count></textarea>
+                </form-field>
+                <form-field asp-for="Input.PrimaryCategoryId">
+                    <select asp-for="Input.PrimaryCategoryId" class="input" required data-combobox data-search-placeholder="Busca una categoría: panadería, hotel, taller…">
                         <option value="">Selecciona…</option>
                         @foreach (var parent in Model.Categories)
                         {
@@ -54,11 +85,9 @@
                             </optgroup>
                         }
                     </select>
-                    <span asp-validation-for="Input.PrimaryCategoryId" class="input-error"></span>
-                </div>
-                <div>
-                    <label for="secondary" class="label">Categorías secundarias (hasta 3)</label>
-                    <select id="secondary" name="Input.SecondaryCategoryIds" multiple size="5" class="input" data-max-selected="3">
+                </form-field>
+                <form-field asp-for="Input.SecondaryCategoryIds" label="Categorías secundarias" optional optional-text="hasta 3" hint="Otras actividades de tu negocio. Te ayudan a aparecer en más búsquedas.">
+                    <select asp-for="Input.SecondaryCategoryIds" multiple size="5" class="input" data-max-selected="3" data-exclude-from="#Input_PrimaryCategoryId" data-combobox data-add-label="Agregar categoría" data-search-placeholder="Busca categorías relacionadas…">
                         @foreach (var parent in Model.Categories)
                         {
                             <optgroup label="@parent.Name">
@@ -69,122 +98,157 @@
                             </optgroup>
                         }
                     </select>
-                    <p class="mt-1 text-xs text-slate-500">Usa Ctrl (o ⌘) para seleccionar varias.</p>
-                    <span asp-validation-for="Input.SecondaryCategoryIds" class="input-error"></span>
-                </div>
+                </form-field>
             </div>
         </section>
 
-        <section class="card space-y-4 p-6">
-            <h2 class="text-lg font-bold">Ubicación</h2>
-            <div class="grid gap-4 sm:grid-cols-2">
-                <div>
-                    <label asp-for="Input.DepartmentCode" class="label"></label>
-                    <select asp-for="Input.DepartmentCode" class="input" data-department-select data-target="#Input_MunicipalityCode" data-empty-label="Selecciona…" required>
+        <section class="form-section" data-kind-only="Place" hidden="@(!isPlace)">
+            <div class="form-section-head">
+                <h2>Perfil del lugar</h2>
+                <p>Contenido editorial para el perfil público y para los motores de búsqueda. Escribe solo información verificable.</p>
+            </div>
+            <div class="form-grid">
+                <form-field asp-for="Input.Place.Type">
+                    <select asp-for="Input.Place.Type" class="input">
+                        @foreach (var type in PlaceTypeNames.All)
+                        {
+                            <option value="@type" selected="@(input.Place.Type == type)">@PlaceTypeNames.Name(type)</option>
+                        }
+                    </select>
+                </form-field>
+                <form-field asp-for="Input.Place.SuggestedDuration">
+                    <input asp-for="Input.Place.SuggestedDuration" class="input" maxlength="60" placeholder="Ej: 1,5 a 2 horas" />
+                </form-field>
+                <form-field asp-for="Input.Place.History" full hint="Origen, hechos relevantes y contexto cultural. Separa los párrafos con una línea en blanco.">
+                    <textarea asp-for="Input.Place.History" class="input" rows="7" maxlength="8000" data-char-count></textarea>
+                </form-field>
+                <form-field asp-for="Input.Place.VisitorInfo" full>
+                    <textarea asp-for="Input.Place.VisitorInfo" class="input" rows="4" maxlength="3000" placeholder="Recomendaciones prácticas: qué llevar, cómo recorrerlo, normas del lugar…"></textarea>
+                </form-field>
+                <form-field asp-for="Input.Place.Admission">
+                    <input asp-for="Input.Place.Admission" class="input" maxlength="500" placeholder="Ej: Acceso libre / Con costo" />
+                </form-field>
+                <form-field asp-for="Input.Place.BestTimeToVisit">
+                    <input asp-for="Input.Place.BestTimeToVisit" class="input" maxlength="200" placeholder="Ej: Temprano en la mañana" />
+                </form-field>
+                <form-field asp-for="Input.Place.FeaturesText" hint="Una por línea (máximo @PlaceProfile.MaxFeatures).">
+                    <textarea asp-for="Input.Place.FeaturesText" class="input" rows="5" maxlength="1500" placeholder="Miradores&#10;Guías turísticos&#10;Baños públicos"></textarea>
+                </form-field>
+                <form-field asp-for="Input.Place.Accessibility">
+                    <textarea asp-for="Input.Place.Accessibility" class="input" rows="5" maxlength="1000" placeholder="Rampas, escaleras, accesos para sillas de ruedas…"></textarea>
+                </form-field>
+                <form-field asp-for="Input.Place.SeoTitle" hint="Opcional. Máximo 70 caracteres; si lo dejas vacío se genera con el nombre y la ciudad.">
+                    <input asp-for="Input.Place.SeoTitle" class="input" maxlength="70" />
+                </form-field>
+                <form-field asp-for="Input.Place.SeoDescription" hint="Opcional. Lo que muestra Google bajo el título.">
+                    <textarea asp-for="Input.Place.SeoDescription" class="input" rows="3" maxlength="160" data-char-count></textarea>
+                </form-field>
+            </div>
+        </section>
+
+        <section class="form-section">
+            <div class="form-section-head">
+                <h2>Ubicación</h2>
+                <p>Ubica el punto exacto: así aparecerá en el mapa y en las búsquedas por cercanía.</p>
+            </div>
+            <div class="form-grid">
+                <form-field asp-for="Input.DepartmentCode">
+                    <select asp-for="Input.DepartmentCode" class="input" data-department-select data-target="#Input_MunicipalityCode" data-empty-label="Selecciona…" required data-combobox data-search-placeholder="Buscar departamento…">
                         <option value="">Selecciona…</option>
                         @foreach (var d in Model.Departments)
                         {
                             <option value="@d.Code" selected="@(input.DepartmentCode == d.Code)" data-lat="@d.Latitude.ToString(inv)" data-lng="@d.Longitude.ToString(inv)">@d.Name</option>
                         }
                     </select>
-                    <span asp-validation-for="Input.DepartmentCode" class="input-error"></span>
-                </div>
-                <div>
-                    <label asp-for="Input.MunicipalityCode" class="label"></label>
-                    <select asp-for="Input.MunicipalityCode" class="input" required disabled="@(Model.Municipalities.Count == 0)">
+                </form-field>
+                <form-field asp-for="Input.MunicipalityCode">
+                    <select asp-for="Input.MunicipalityCode" class="input" required disabled="@(Model.Municipalities.Count == 0)" data-combobox data-search-placeholder="Buscar municipio…">
                         <option value="">Selecciona…</option>
                         @foreach (var m in Model.Municipalities)
                         {
                             <option value="@m.Code" selected="@(input.MunicipalityCode == m.Code)">@m.Name</option>
                         }
                     </select>
-                    <span asp-validation-for="Input.MunicipalityCode" class="input-error"></span>
-                </div>
-                <div>
-                    <label asp-for="Input.Address" class="label"></label>
-                    <input asp-for="Input.Address" class="input" maxlength="200" placeholder="Ej: Calle 34 # 3-76" required />
-                    <span asp-validation-for="Input.Address" class="input-error"></span>
-                </div>
-                <div>
-                    <label asp-for="Input.Neighborhood" class="label"></label>
+                </form-field>
+                <form-field asp-for="Input.Address">
+                    <input asp-for="Input.Address" class="input" maxlength="200" placeholder="Ej: Calle 34 # 3-76" required autocomplete="street-address" />
+                </form-field>
+                <form-field asp-for="Input.Neighborhood" label="Barrio o sector" optional>
                     <input asp-for="Input.Neighborhood" class="input" maxlength="100" />
-                </div>
-            </div>
+                </form-field>
 
-            @if (Maps.Value.Enabled)
-            {
-                <div>
-                    <p class="label">Busca la dirección o arrastra el marcador hasta la ubicación exacta</p>
-                    <div id="place-autocomplete" class="mb-2"></div>
-                    <div id="location-map" class="h-80 w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100" data-map-id="@Maps.Value.MapId"></div>
-                </div>
-            }
-            else
-            {
-                <p class="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">Ingresa las coordenadas del negocio (puedes copiarlas desde Google Maps con clic derecho sobre el lugar) o usa tu ubicación actual si estás en el negocio.</p>
-            }
-            <div class="grid gap-4 sm:grid-cols-3 sm:items-end">
-                <div>
-                    <label asp-for="Input.Latitude" class="label"></label>
-                    <input asp-for="Input.Latitude" class="input" type="number" step="any" min="-4.3" max="13.6" inputmode="decimal" value="@input.Latitude?.ToString(inv)" data-location-lat required />
-                </div>
-                <div>
-                    <label asp-for="Input.Longitude" class="label"></label>
-                    <input asp-for="Input.Longitude" class="input" type="number" step="any" min="-82" max="-66.8" inputmode="decimal" value="@input.Longitude?.ToString(inv)" data-location-lng required />
-                </div>
-                <button type="button" class="btn-secondary" data-location-current><partial name="_Icon" model='"crosshair"' />Usar mi ubicación actual</button>
-            </div>
-            <span asp-validation-for="Input.Latitude" class="input-error"></span>
-            <p class="text-sm text-amber-700" data-location-status hidden></p>
-        </section>
-
-        <section class="card space-y-4 p-6">
-            <h2 class="text-lg font-bold">Contacto</h2>
-            <p class="text-sm text-slate-500">Ingresa al menos un medio de contacto. Números de 10 dígitos (celular 3xx o fijo 60x).</p>
-            <div class="grid gap-4 sm:grid-cols-3">
-                <div>
-                    <label asp-for="Input.Phone" class="label"></label>
-                    <input asp-for="Input.Phone" class="input" type="tel" inputmode="tel" placeholder="605 123 4567" />
-                    <span asp-validation-for="Input.Phone" class="input-error"></span>
-                </div>
-                <div>
-                    <label asp-for="Input.WhatsApp" class="label"></label>
-                    <input asp-for="Input.WhatsApp" class="input" type="tel" inputmode="tel" placeholder="300 123 4567" />
-                    <span asp-validation-for="Input.WhatsApp" class="input-error"></span>
-                </div>
-                <div>
-                    <label asp-for="Input.Email" class="label"></label>
-                    <input asp-for="Input.Email" class="input" type="email" />
-                    <span asp-validation-for="Input.Email" class="input-error"></span>
-                </div>
-            </div>
-            <div>
-                <label asp-for="Input.Website" class="label"></label>
-                <input asp-for="Input.Website" class="input" type="url" placeholder="https://" />
-                <span asp-validation-for="Input.Website" class="input-error"></span>
-            </div>
-            <div class="grid gap-4 sm:grid-cols-2">
-                @foreach (var field in new[] { "FacebookUrl", "InstagramUrl", "TikTokUrl", "XUrl", "YouTubeUrl" })
+                @if (Maps.Value.Enabled)
                 {
-                    var value = typeof(LocalBusinessDirectory.Application.Businesses.BusinessInput).GetProperty(field)!.GetValue(input) as string;
-                    var label = field.Replace("Url", "") switch { "X" => "X (Twitter)", var x => x };
-                    <div>
-                        <label for="Input_@field" class="label">@label</label>
-                        <input id="Input_@field" name="Input.@field" value="@value" class="input" type="url" maxlength="300" placeholder="https://" />
-                        <span class="field-validation-valid input-error" data-valmsg-for="Input.@field">@Html.ValidationMessage("Input." + field)</span>
+                    <div class="field field-full">
+                        <p class="label">Busca la dirección o arrastra el marcador</p>
+                        <div id="place-autocomplete" class="mb-2"></div>
+                        <div id="location-map" class="h-80 w-full overflow-hidden rounded-xl border border-gris-200 bg-gris-100" data-map-id="@Maps.Value.MapId"></div>
                     </div>
                 }
+                else
+                {
+                    <p class="alert-info field-full"><span>Copia las coordenadas desde Google Maps (clic derecho sobre el lugar) o usa tu ubicación actual si estás allí.</span></p>
+                }
+                <form-field asp-for="Input.Latitude">
+                    <input asp-for="Input.Latitude" class="input tabular-nums" type="number" step="any" min="-4.3" max="13.6" inputmode="decimal" value="@input.Latitude?.ToString(inv)" data-location-lat required />
+                </form-field>
+                <form-field asp-for="Input.Longitude">
+                    <input asp-for="Input.Longitude" class="input tabular-nums" type="number" step="any" min="-82" max="-66.8" inputmode="decimal" value="@input.Longitude?.ToString(inv)" data-location-lng required />
+                </form-field>
+                <div class="field-full flex flex-wrap items-center gap-3">
+                    <button type="button" class="btn-secondary btn-sm" data-location-current><partial name="UI/_Icon" model='"crosshair"' />Usar mi ubicación actual</button>
+                    <p class="text-sm text-amarillo-800" data-location-status hidden></p>
+                </div>
             </div>
         </section>
 
-        <div class="flex justify-end gap-3">
+        <section class="form-section">
+            <div class="form-section-head">
+                <h2>Contacto y enlaces</h2>
+                <p data-kind-only="Business" hidden="@isPlace">Ingresa al menos un medio de contacto. Números de 10 dígitos: celular 3xx o fijo 60x.</p>
+                <p data-kind-only="Place" hidden="@(!isPlace)">Opcional para lugares públicos. Agrega el sitio oficial si existe.</p>
+            </div>
+            <div class="form-grid">
+                <form-field asp-for="Input.Phone">
+                    <input asp-for="Input.Phone" class="input" type="tel" inputmode="tel" placeholder="605 123 4567" autocomplete="tel" />
+                </form-field>
+                <form-field asp-for="Input.WhatsApp">
+                    <input asp-for="Input.WhatsApp" class="input" type="tel" inputmode="tel" placeholder="300 123 4567" />
+                </form-field>
+                <form-field asp-for="Input.Email">
+                    <input asp-for="Input.Email" class="input" type="email" autocomplete="email" />
+                </form-field>
+                <form-field asp-for="Input.Website">
+                    <input asp-for="Input.Website" class="input" type="url" placeholder="https://" />
+                </form-field>
+                <details class="field-full group rounded-xl border border-gris-200" open="@socials.Any(s => typeof(BusinessInput).GetProperty(s.Item1)!.GetValue(input) is string { Length: > 0 })">
+                    <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+                        Redes sociales <span class="label-optional">(opcional)</span>
+                        <span class="ml-auto transition group-open:rotate-180"><partial name="UI/_Icon" model='"chevron-down"' /></span>
+                    </summary>
+                    <div class="grid gap-4 border-t border-gris-200 p-4 sm:grid-cols-2">
+                        @foreach (var (field, label) in socials)
+                        {
+                            var value = typeof(BusinessInput).GetProperty(field)!.GetValue(input) as string;
+                            <div class="field">
+                                <label for="Input_@field" class="label">@label</label>
+                                <input id="Input_@field" name="Input.@field" value="@value" class="input" type="url" maxlength="300" placeholder="https://" />
+                                <span class="field-validation-valid input-error" data-valmsg-for="Input.@field">@Html.ValidationMessage("Input." + field)</span>
+                            </div>
+                        }
+                    </div>
+                </details>
+            </div>
+        </section>
+
+        <div class="form-actions">
             <a href="@(isNew ? "/mis-negocios" : $"/mis-negocios/{Model.Id}")" class="btn-ghost">Cancelar</a>
-            <button type="submit" class="btn-primary">@(isNew ? "Publicar negocio" : "Guardar cambios")</button>
+            <button type="submit" class="btn-primary">@(isNew ? (isPlace ? "Publicar lugar" : "Publicar negocio") : "Guardar cambios")</button>
         </div>
     </form>
 </div>
 
 @section Scripts {
-    <script type="module" src="~/js/location-picker.js" asp-append-version="true" nonce="@nonce"></script>
-    <partial name="_GoogleMapsLoader" />
+    <script type="module" src="~/js/features/location-picker.js" asp-append-version="true" nonce="@nonce"></script>
+    <partial name="Maps/_GoogleMapsLoader" />
 }

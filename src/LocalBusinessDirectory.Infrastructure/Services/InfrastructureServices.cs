@@ -2,13 +2,13 @@ using LocalBusinessDirectory.Application.Administration;
 using LocalBusinessDirectory.Application.Common;
 using LocalBusinessDirectory.Application.Notifications;
 using LocalBusinessDirectory.Domain.Operations;
-using MailKit.Net.Smtp;
-using MailKit.Security;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using MimeKit;
+using LocalBusinessDirectory.Mailing.Abstractions;
+using LocalBusinessDirectory.Mailing.Configuration;
+using LocalBusinessDirectory.Mailing.Implementations;
 
 namespace LocalBusinessDirectory.Infrastructure.Services;
 
@@ -16,60 +16,59 @@ public sealed class EmailOptions
 {
     public const string SectionName = "Email";
 
-    public string FromAddress { get; set; } = "no-responder@directorio.local";
-    public string FromName { get; set; } = EmailTemplates.SiteName;
+    /// <summary>Carpeta de los .eml cuando no hay servidor SMTP (<c>SmtpSettings:Host</c> vacío).</summary>
     public string PickupDirectory { get; set; } = "App_Data/mail";
     public int DispatchIntervalSeconds { get; set; } = 10;
     public bool DispatcherEnabled { get; set; } = true;
-    public SmtpOptions Smtp { get; set; } = new();
+    public int BatchSize { get; set; } = 50;
+
+    /// <summary>
+    /// Guarda también una copia .eml de cada correo enviado por SMTP. Útil en desarrollo: los enlaces apuntan a
+    /// localhost y los buzones (Gmail, Outlook) suelen filtrarlos, así que la copia local permite abrirlos igual.
+    /// </summary>
+    public bool SaveCopyToPickupDirectory { get; set; }
 }
 
-public sealed class SmtpOptions
-{
-    public string? Host { get; set; }
-    public int Port { get; set; } = 587;
-    public string? UserName { get; set; }
-    public string? Password { get; set; }
-
-    /// <summary>StartTls (587) o SslOnConnect (465).</summary>
-    public string Security { get; set; } = "StartTls";
-}
-
-/// <summary>Envía por SMTP (MailKit) si hay servidor configurado; si no, escribe archivos .eml (desarrollo).</summary>
-public sealed class MailKitEmailTransport(IOptions<EmailOptions> options, IHostEnvironment environment) : IEmailTransport
+/// <summary>
+/// Envía por SMTP con la librería de correo (<see cref="IEmailSender"/>) si hay servidor configurado;
+/// si no, escribe archivos .eml (desarrollo y pruebas).
+/// </summary>
+public sealed class MailKitEmailTransport(IEmailSender sender, IOptions<SmtpSettings> smtp, IOptions<EmailOptions> options, IHostEnvironment environment, ILogger<MailKitEmailTransport> logger) : IEmailTransport
 {
     public async Task SendAsync(EmailMessage message, CancellationToken cancellationToken = default)
     {
+        var email = new OutgoingEmail([message.ToAddress], message.Subject, message.HtmlBody, message.TextBody,
+            $"{message.Id:N}@{MessageIdDomain(smtp.Value)}");
         var settings = options.Value;
-        var mime = new MimeMessage();
-        mime.From.Add(new MailboxAddress(settings.FromName, settings.FromAddress));
-        mime.To.Add(MailboxAddress.Parse(message.ToAddress));
-        mime.Subject = message.Subject;
-        mime.MessageId = $"{message.Id:N}@{settings.FromAddress.Split('@').Last()}";
-        mime.Body = new BodyBuilder { HtmlBody = message.HtmlBody, TextBody = message.TextBody }.ToMessageBody();
-
-        if (string.IsNullOrWhiteSpace(settings.Smtp.Host))
+        if (sender.IsConfigured)
         {
-            var directory = Path.IsPathRooted(settings.PickupDirectory)
-                ? settings.PickupDirectory
-                : Path.Combine(environment.ContentRootPath, settings.PickupDirectory);
-            Directory.CreateDirectory(directory);
-            await mime.WriteToAsync(Path.Combine(directory, $"{DateTime.UtcNow:yyyyMMddHHmmss}-{message.Id:N}.eml"), cancellationToken);
-            return;
+            await sender.SendAsync(email, cancellationToken);
+            if (!settings.SaveCopyToPickupDirectory)
+            {
+                return;
+            }
+        }
+        else
+        {
+            logger.LogWarning("SmtpSettings:Host está vacío: el correo {MessageId} se guardó como .eml en {Directory} y no se envió.", message.Id, settings.PickupDirectory);
         }
 
-        using var client = new SmtpClient();
-        var security = settings.Smtp.Security.Equals("SslOnConnect", StringComparison.OrdinalIgnoreCase)
-            ? SecureSocketOptions.SslOnConnect
-            : SecureSocketOptions.StartTls;
-        await client.ConnectAsync(settings.Smtp.Host, settings.Smtp.Port, security, cancellationToken);
-        if (!string.IsNullOrWhiteSpace(settings.Smtp.UserName))
-        {
-            await client.AuthenticateAsync(settings.Smtp.UserName, settings.Smtp.Password ?? string.Empty, cancellationToken);
-        }
+        var directory = Path.IsPathRooted(settings.PickupDirectory)
+            ? settings.PickupDirectory
+            : Path.Combine(environment.ContentRootPath, settings.PickupDirectory);
+        Directory.CreateDirectory(directory);
+        var mime = SmtpEmailSender.BuildMessage(WithDefaults(smtp.Value), email);
+        await mime.WriteToAsync(Path.Combine(directory, $"{DateTime.UtcNow:yyyyMMddHHmmss}-{message.Id:N}.eml"), cancellationToken);
+    }
 
-        await client.SendAsync(mime, cancellationToken);
-        await client.DisconnectAsync(true, cancellationToken);
+    private static SmtpSettings WithDefaults(SmtpSettings s) => string.IsNullOrWhiteSpace(s.FromEmail) && string.IsNullOrWhiteSpace(s.User)
+        ? new SmtpSettings { FromEmail = "no-responder@nayuba.local", FromName = s.FromName }
+        : s;
+
+    private static string MessageIdDomain(SmtpSettings s)
+    {
+        var from = string.IsNullOrWhiteSpace(s.FromEmail) ? s.User : s.FromEmail;
+        return from.Contains('@') ? from.Split('@').Last() : "nayuba.local";
     }
 }
 
@@ -79,11 +78,15 @@ public interface IEmailDispatcher
     Task<int> DispatchPendingAsync(CancellationToken cancellationToken = default);
 }
 
-public sealed class EmailDispatcher(IEmailRepository repository, IEmailTransport transport, IUnitOfWork unitOfWork, IClock clock, ILogger<EmailDispatcher> logger) : IEmailDispatcher
+/// <summary>
+/// Despachador del outbox. Es seguro con varias instancias o ejecuciones simultáneas: cada lote se reserva con
+/// <c>FOR UPDATE SKIP LOCKED</c> y un plazo (lease), así que un correo nunca se envía dos veces en paralelo.
+/// </summary>
+public sealed class EmailDispatcher(IEmailRepository repository, IEmailTransport transport, IUnitOfWork unitOfWork, IClock clock, IOptions<EmailOptions> options, ILogger<EmailDispatcher> logger) : IEmailDispatcher
 {
     public async Task<int> DispatchPendingAsync(CancellationToken cancellationToken = default)
     {
-        var due = await repository.GetDueAsync(clock.UtcNow, 50, cancellationToken);
+        var due = await repository.ClaimDueAsync(clock.UtcNow, Math.Clamp(options.Value.BatchSize, 1, 500), cancellationToken);
         var sent = 0;
         foreach (var message in due)
         {

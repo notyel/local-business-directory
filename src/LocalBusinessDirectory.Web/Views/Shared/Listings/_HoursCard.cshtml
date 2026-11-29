@@ -1,0 +1,42 @@
+@model BusinessDetailDto
+@using LocalBusinessDirectory.Domain.Common
+@{
+    var b = Model.Data;
+    var today = OpeningHours.ToColombiaTime(DateTime.UtcNow).DayOfWeek;
+    var title = b.IsPlace ? "Horario de visita" : "Horario";
+}
+<section class="card p-5" aria-labelledby="hours">
+    <div class="flex items-center justify-between gap-3">
+        <h2 id="hours" class="font-display text-base font-bold">@title</h2>
+        <partial name="UI/_OpenState" model="Model.OpenState" />
+    </div>
+    @if (b.Hours.Count == 0)
+    {
+        <p class="mt-3 text-sm text-gris-500">@(b.IsPlace ? "Sin horario publicado. Puede ser un espacio de acceso libre: verifica antes de tu visita." : "El negocio no ha publicado su horario.")</p>
+    }
+    else
+    {
+        <dl class="mt-3 space-y-1.5 text-sm">
+            @foreach (var day in OpeningHours.WeekOrder)
+            {
+                var intervals = b.Hours.Where(h => h.Day == day).ToList();
+                <div class="flex justify-between gap-3 @(day == today ? "font-semibold text-carbon" : "text-gris-600")">
+                    <dt>@OpeningHours.DayName(day)@(day == today ? " (hoy)" : "")</dt>
+                    <dd class="text-right tabular-nums">@(intervals.Count == 0 ? "Cerrado" : string.Join(", ", intervals.Select(i => Format.Interval(i.OpensAt, i.ClosesAt))))</dd>
+                </div>
+            }
+        </dl>
+    }
+    @if (Model.UpcomingExceptions.Count > 0)
+    {
+        <div class="alert-warning mt-4 block text-xs">
+            <p class="font-semibold">Horarios especiales</p>
+            <ul class="mt-1 space-y-1">
+                @foreach (var ex in Model.UpcomingExceptions)
+                {
+                    <li>@Format.Date(ex.Date): @(ex.IsClosed ? "Cerrado" : Format.Interval(ex.OpensAt!.Value, ex.ClosesAt!.Value))</li>
+                }
+            </ul>
+        </div>
+    }
+</section>

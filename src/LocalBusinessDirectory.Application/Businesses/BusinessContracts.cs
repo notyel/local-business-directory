@@ -7,9 +7,16 @@ namespace LocalBusinessDirectory.Application.Businesses;
 
 public sealed class BusinessInput
 {
-    [Required(ErrorMessage = "Ingresa el nombre del negocio.")]
+    /// <summary>Comercio o lugar de interés. Solo los administradores registran lugares; no cambia después de crear la ficha.</summary>
+    [Display(Name = "Tipo de ficha")]
+    public ListingKind Kind { get; set; } = ListingKind.Business;
+
+    /// <summary>Datos editoriales cuando la ficha es un lugar de interés.</summary>
+    public PlaceInput Place { get; set; } = new();
+
+    [Required(ErrorMessage = "Ingresa el nombre.")]
     [StringLength(120, MinimumLength = 2, ErrorMessage = "El nombre debe tener entre 2 y 120 caracteres.")]
-    [Display(Name = "Nombre del negocio")]
+    [Display(Name = "Nombre")]
     public string Name { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Ingresa una descripción corta.")]
@@ -97,7 +104,10 @@ public sealed record BusinessRegistrationResult(Guid Id, string Slug, BusinessSt
 
 public sealed record OwnedBusinessRow(Guid Id, string Name, string Slug, BusinessStatus Status, string? StatusReason, string MunicipalityName, string CategoryName, decimal RatingAverage, int ReviewCount, bool IsVerified, string? LogoKey, DateTime CreatedAt);
 
-public sealed record BusinessEditDto(Guid Id, string Slug, BusinessStatus Status, string? StatusReason, BusinessInput Input);
+public sealed record BusinessEditDto(Guid Id, string Slug, BusinessStatus Status, string? StatusReason, BusinessInput Input)
+{
+    public bool IsPlace => Input.Kind == ListingKind.Place;
+}
 
 public sealed class HourIntervalInput
 {

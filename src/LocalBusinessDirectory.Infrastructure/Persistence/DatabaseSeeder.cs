@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using LocalBusinessDirectory.Domain.Businesses;
 using LocalBusinessDirectory.Domain.Catalog;
 using LocalBusinessDirectory.Domain.Common;
 using LocalBusinessDirectory.Domain.Geography;
@@ -20,6 +21,101 @@ public sealed class DatabaseSeeder(AppDbContext db, ILogger<DatabaseSeeder> logg
         await SeedCategoriesAsync(cancellationToken);
         await SeedPlansAsync(cancellationToken);
         await SeedFeaturedOffersAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Lugares de interés de ejemplo (solo entornos con <c>Database:SeedSamplePlaces</c>). Contenido editorial verificable,
+    /// sin horarios ni tarifas inventadas: esos datos los completa un administrador desde la ficha.
+    /// </summary>
+    public async Task SeedSamplePlacesAsync(CancellationToken cancellationToken = default)
+    {
+        const string cartagena = "13001";
+        var municipality = await db.Municipalities.AsNoTracking().FirstOrDefaultAsync(m => m.Code == cartagena, cancellationToken);
+        if (municipality is null)
+        {
+            return;
+        }
+
+        var categories = await db.Categories.AsNoTracking().ToDictionaryAsync(c => c.Slug, cancellationToken);
+        var samples = new[]
+        {
+            new
+            {
+                Name = "Castillo de San Felipe de Barajas",
+                Category = "monumentos-y-sitios-historicos",
+                Short = "Fortaleza colonial española en el cerro de San Lázaro, una de las obras de ingeniería militar más importantes de América.",
+                Description = "El Castillo de San Felipe de Barajas domina la entrada terrestre a la ciudad desde el cerro de San Lázaro. Sus murallas, rampas, baterías y galerías subterráneas lo convierten en uno de los atractivos más visitados de Cartagena de Indias.",
+                Address = "Cerro de San Lázaro, avenida Pedro de Heredia",
+                Lat = 10.42255,
+                Lng = -75.53925,
+                Profile = new PlaceProfile
+                {
+                    Type = PlaceType.HistoricSite,
+                    History = "La construcción comenzó en 1536 como un pequeño fuerte y fue ampliada en varias etapas durante los siglos XVII y XVIII, cuando el ingeniero militar Antonio de Arévalo le dio su forma actual, con baterías escalonadas y túneles.\n\nSu nombre rinde homenaje al rey Felipe IV de España. La fortaleza resistió el asedio británico de 1741, dirigido por el almirante Edward Vernon, durante la defensa de Cartagena encabezada por Blas de Lezo.\n\nForma parte del conjunto «Puerto, fortalezas y conjunto monumental de Cartagena», declarado Patrimonio de la Humanidad por la UNESCO en 1984.",
+                    VisitorInfo = "Usa calzado cómodo: el recorrido incluye rampas, escaleras y túneles. Lleva agua, protector solar y sombrero, porque en las horas de más sol el calor es intenso. Consulta horarios y tarifas vigentes antes de tu visita.",
+                    Admission = "Con costo. Consulta las tarifas vigentes en la taquilla.",
+                    SuggestedDuration = "1,5 a 2 horas",
+                    BestTimeToVisit = "Temprano en la mañana o al final de la tarde",
+                    Accessibility = "El recorrido tiene rampas empinadas, escaleras y túneles estrechos; el acceso para personas con movilidad reducida es limitado.",
+                    Features = new List<string> { "Túneles y galerías", "Vista panorámica de la ciudad", "Recorrido a pie", "Guías turísticos", "Patrimonio de la Humanidad" },
+                    SeoTitle = "Castillo de San Felipe de Barajas, Cartagena: historia y visita",
+                    SeoDescription = "Historia, recomendaciones para la visita, cómo llegar y reseñas del Castillo de San Felipe de Barajas, la gran fortaleza colonial de Cartagena."
+                }
+            },
+            new
+            {
+                Name = "Torre del Reloj",
+                Category = "monumentos-y-sitios-historicos",
+                Short = "Puerta principal del Centro Histórico amurallado de Cartagena y uno de sus símbolos más reconocidos.",
+                Description = "La Torre del Reloj marca el acceso principal a la ciudad amurallada desde Getsemaní y el Camellón de los Mártires. Es punto de encuentro y de partida para recorrer a pie el Centro Histórico.",
+                Address = "Plaza de los Coches, Centro Histórico",
+                Lat = 10.42278,
+                Lng = -75.54917,
+                Profile = new PlaceProfile
+                {
+                    Type = PlaceType.Landmark,
+                    VisitorInfo = "Es un espacio público y de mucho tránsito. Muy recomendable al atardecer y en la noche, cuando la torre y las plazas cercanas están iluminadas.",
+                    Admission = "Acceso libre al espacio público.",
+                    SuggestedDuration = "15 a 30 minutos",
+                    BestTimeToVisit = "Al atardecer",
+                    Features = new List<string> { "Acceso libre", "Fotografía", "Punto de encuentro", "Inicio de recorridos a pie" },
+                    SeoDescription = "Torre del Reloj de Cartagena: la puerta principal de la ciudad amurallada. Cómo llegar, recomendaciones y lugares cercanos."
+                }
+            }
+        };
+
+        var now = DateTime.UtcNow;
+        foreach (var sample in samples)
+        {
+            var slug = TextUtils.Slugify($"{sample.Name} {municipality.Name}", 90);
+            if (!categories.TryGetValue(sample.Category, out var category) || await db.Businesses.IgnoreQueryFilters().AnyAsync(b => b.Slug == slug, cancellationToken))
+            {
+                continue;
+            }
+
+            var business = new Business
+            {
+                Kind = ListingKind.Place,
+                Name = sample.Name,
+                NormalizedName = TextUtils.NormalizeForComparison(sample.Name),
+                Slug = slug,
+                ShortDescription = sample.Short,
+                Description = sample.Description,
+                PrimaryCategoryId = category.Id,
+                MunicipalityCode = municipality.Code,
+                Address = sample.Address,
+                Location = GeoPoint.Create(sample.Lat, sample.Lng),
+                Place = sample.Profile,
+                SearchKeywords = string.Join(' ', sample.Profile.Features.Prepend(category.Name).Append("lugar de interés turismo")),
+                CreatedAt = now,
+                UpdatedAt = now
+            };
+            business.Publish(now);
+            db.Businesses.Add(business);
+            logger.LogInformation("Lugar de interés de ejemplo creado: {Name}", sample.Name);
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     private sealed class DivipolaRow
@@ -111,7 +207,8 @@ public sealed class DatabaseSeeder(AppDbContext db, ILogger<DatabaseSeeder> logg
         ("Mascotas", "paw", ["Veterinarias", "Tiendas para mascotas", "Peluquería canina"]),
         ("Deportes y bienestar", "bolt", ["Gimnasios", "Tiendas deportivas", "Yoga y pilates"]),
         ("Eventos y entretenimiento", "music", ["Salones de eventos", "Fotografía y video", "Música en vivo"]),
-        ("Servicios generales", "wrench", ["Lavanderías", "Cerrajerías", "Mudanzas y transporte", "Limpieza y aseo"])
+        ("Servicios generales", "wrench", ["Lavanderías", "Cerrajerías", "Mudanzas y transporte", "Limpieza y aseo"]),
+        ("Lugares de interés", "landmark", ["Monumentos y sitios históricos", "Museos", "Parques y plazas", "Playas", "Naturaleza y miradores", "Iglesias y templos", "Espacios culturales"])
     ];
 
     private async Task SeedCategoriesAsync(CancellationToken cancellationToken)

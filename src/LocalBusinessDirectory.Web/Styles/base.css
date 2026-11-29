@@ -1,0 +1,18 @@
+@layer base {
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 8rem; }
+  body { @apply bg-white text-carbon antialiased; }
+  h1, h2, h3, h4, .font-display { font-family: var(--font-display); letter-spacing: -0.01em; }
+  h1 { letter-spacing: -0.02em; }
+  :focus-visible {
+    outline: 2px solid var(--color-carbon);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px var(--color-amarillo-300);
+  }
+  ::selection { background: var(--color-amarillo-200); color: var(--color-carbon); }
+  mark { background: var(--color-amarillo-200); color: inherit; border-radius: 2px; }
+  [x-cloak], [hidden] { display: none !important; }
+  dialog::backdrop { background: rgb(23 25 29 / 0.55); }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  }
+}

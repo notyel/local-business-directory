@@ -1,26 +1,121 @@
 @model bool
-<div class="container-page flex justify-center py-16">
-    <div class="card w-full max-w-md p-8 text-center">
-        @if (Model)
-        {
-            <h1 class="text-2xl font-black text-emerald-700">¡Correo verificado!</h1>
-            <p class="mt-2 text-slate-600">Ya puedes registrar negocios y escribir reseñas.</p>
-            <a href="/mis-negocios/registrar" class="btn-primary mt-6">Registrar un negocio</a>
-        }
-        else
-        {
-            <h1 class="text-2xl font-black text-red-700">Enlace inválido o vencido</h1>
-            <p class="mt-2 text-slate-600">@LocalBusinessDirectory.Application.Identity.AccountRecoveryService.InvalidLinkMessage</p>
-            @if (User.Identity?.IsAuthenticated == true)
+@{
+    // Resultado de la verificación de correo (diseño: lienzo «Nayuba · Verificación de correo»).
+    // true: correo verificado (llega por redirección desde el enlace). false: enlace inválido, vencido o ya usado.
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var firstName = signedIn ? User.DisplayName().Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() : null;
+    var email = signedIn ? User.Email() : null;
+    var unlocked = new[]
+    {
+        (Icon: "star", Tone: "bg-amarillo-50 text-amarillo-800", Title: "Escribir reseñas", Text: "Califica los lugares que visitas y sube fotos de tu experiencia.", Link: "Buscar un lugar", Url: "/buscar"),
+        (Icon: "heart", Tone: "bg-rojo-50 text-rojo-700", Title: "Guardar favoritos", Text: "Arma tu lista de sitios para volver o recomendar.", Link: "Ver mis favoritos", Url: "/favoritos"),
+        (Icon: "store", Tone: "bg-exito-50 text-exito-700", Title: "Registrar tu negocio", Text: "Publica horarios, ubicación y contacto para que te encuentren.", Link: "Registrar gratis", Url: "/mis-negocios/registrar"),
+        (Icon: "shield", Tone: "bg-gris-100 text-carbon", Title: "Reclamar un negocio", Text: "¿Tu negocio ya aparece? Búscalo y pulsa «¿Es tu negocio? Reclámalo» en su ficha.", Link: "Buscar mi negocio", Url: "/buscar")
+    };
+}
+@if (Model)
+{
+    <section class="verify-hero verify-hero-success">
+        <div class="container-page flex max-w-3xl flex-col items-center py-12 text-center sm:py-16">
+            <span class="verify-badge verify-badge-success" aria-hidden="true"><partial name="UI/_Icon" model='"check"' /></span>
+            <p class="eyebrow mt-6 text-exito-700">Cuenta verificada</p>
+            <h1 class="mt-2 font-display text-3xl leading-tight font-extrabold tracking-tight text-balance sm:text-5xl">
+                @(firstName is null ? "¡Listo! Tu correo está confirmado" : $"¡Listo, {firstName}! Tu correo está confirmado")
+            </h1>
+            <p class="mt-4 max-w-xl text-base leading-relaxed text-gris-600 sm:text-lg">
+                @if (email is not null)
+                {
+                    <span>Confirmamos <strong class="break-all text-carbon">@email</strong>. Tu cuenta ya tiene acceso completo a Nayuba.</span>
+                }
+                else
+                {
+                    <span>Tu cuenta ya tiene acceso completo a Nayuba. Ingresa para empezar.</span>
+                }
+            </p>
+            <div class="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+                @if (signedIn)
+                {
+                    <a href="/buscar" class="btn-primary btn-lg"><partial name="UI/_Icon" model='"map-pin"' />Explorar cerca de mí</a>
+                    <a href="/perfil" class="btn-secondary btn-lg">Ir a mi perfil</a>
+                }
+                else
+                {
+                    <a href="/cuenta/ingresar" class="btn-primary btn-lg">Ingresar</a>
+                    <a href="/buscar" class="btn-secondary btn-lg">Explorar Nayuba</a>
+                }
+            </div>
+        </div>
+    </section>
+
+    <section class="container-page max-w-6xl py-10 sm:py-14" aria-labelledby="unlocked-title">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="unlocked-title" class="font-display text-xl font-extrabold sm:text-2xl">Ya puedes hacer todo esto</h2>
+            <p class="text-sm text-gris-600">Funciones desbloqueadas con tu cuenta verificada</p>
+        </div>
+        <ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            @foreach (var item in unlocked)
             {
-                <form method="post" action="/cuenta/reenviar-verificacion" class="mt-6">
-                    <button type="submit" class="btn-primary">Enviar un nuevo enlace</button>
-                </form>
+                <li>
+                    <a href="@item.Url" class="verify-card group">
+                        <span class="flex h-11 w-11 items-center justify-center rounded-xl @item.Tone"><partial name="UI/_Icon" model="item.Icon" /></span>
+                        <span class="mt-4 block font-bold">@item.Title</span>
+                        <span class="mt-1.5 block text-sm leading-relaxed text-gris-600">@item.Text</span>
+                        <span class="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold">@item.Link <span class="transition group-hover:translate-x-0.5" aria-hidden="true">→</span></span>
+                    </a>
+                </li>
             }
-            else
-            {
-                <a href="/cuenta/ingresar" class="btn-primary mt-6">Ingresar para solicitar otro enlace</a>
-            }
-        }
-    </div>
-</div>
+        </ul>
+
+        <div class="plans-invite mt-10 flex flex-col gap-6 text-white lg:flex-row lg:items-center lg:justify-between">
+            <div class="max-w-xl">
+                <p class="text-xs font-bold tracking-wider text-amarillo-400 uppercase">Para negocios</p>
+                <h2 class="mt-2 font-display text-2xl font-extrabold">Haz que más personas encuentren tu negocio</h2>
+                <p class="mt-2 text-gris-300">Registrarlo es gratis. Con un plan apareces destacado en tu ciudad y en las búsquedas.</p>
+            </div>
+            <div class="flex flex-col gap-3 sm:flex-row">
+                <a href="/mis-negocios/registrar" class="btn-primary btn-lg">Registrar mi negocio</a>
+                <a href="/mis-negocios" class="btn-lg btn border border-gris-700 text-white hover:bg-white/10">Ver planes</a>
+            </div>
+        </div>
+        <p class="mt-8 text-center text-sm text-gris-600">¿No creaste esta cuenta? Escríbenos a <a href="mailto:contacto@nayuba.co" class="link">contacto@nayuba.co</a></p>
+    </section>
+}
+else
+{
+    <section class="verify-hero verify-hero-warning">
+        <div class="container-page flex max-w-2xl flex-col items-center py-12 text-center sm:py-16">
+            <span class="verify-badge verify-badge-warning" aria-hidden="true"><partial name="UI/_Icon" model='"clock"' /></span>
+            <p class="eyebrow mt-6 text-amarillo-800">Enlace no válido</p>
+            <h1 class="mt-2 font-display text-3xl leading-tight font-extrabold tracking-tight text-balance sm:text-4xl">Este enlace ya venció o ya se usó</h1>
+            <p class="mt-4 text-base leading-relaxed text-gris-600 sm:text-lg">Por seguridad, cada enlace de verificación sirve una sola vez y durante 24 horas. Pide uno nuevo y te llegará en segundos.</p>
+
+            <div class="mt-8 flex w-full max-w-md flex-col gap-3">
+                @if (signedIn && !User.IsEmailVerified())
+                {
+                    <form method="post" action="/cuenta/reenviar-verificacion">
+                        <button type="submit" class="btn-dark btn-lg w-full"><partial name="UI/_Icon" model='"mail"' />Enviar un nuevo enlace</button>
+                    </form>
+                }
+                else if (signedIn)
+                {
+                    <p class="alert-success"><span>Tu correo ya está verificado. No necesitas hacer nada más.</span></p>
+                }
+                else
+                {
+                    <a href="/cuenta/ingresar?returnUrl=%2Fperfil" class="btn-dark btn-lg w-full">Ingresar para pedir otro enlace</a>
+                }
+                <a href="/" class="btn-secondary btn-lg w-full">Volver al inicio</a>
+            </div>
+
+            <div class="mt-10 w-full max-w-lg rounded-2xl border border-gris-200 bg-white p-5 text-left sm:p-6">
+                <p class="font-bold">¿No te llega el correo?</p>
+                <ul class="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-gris-600">
+                    <li>Revisa las carpetas de spam y promociones.</li>
+                    <li>Busca un correo de <strong class="text-carbon">Nayuba</strong> con el asunto «Confirma tu correo».</li>
+                    <li>Usa siempre el enlace del correo más reciente.</li>
+                </ul>
+                <p class="mt-3 text-sm text-gris-600">¿Sigues con problemas? Escríbenos a <a href="mailto:contacto@nayuba.co" class="link">contacto@nayuba.co</a></p>
+            </div>
+        </div>
+    </section>
+}

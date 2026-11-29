@@ -4,14 +4,14 @@
 }
 @if (providers.Count > 0)
 {
-    <div class="my-6 flex items-center gap-3 text-xs text-slate-400"><span class="h-px flex-1 bg-slate-200"></span>o continúa con<span class="h-px flex-1 bg-slate-200"></span></div>
-    <div class="grid gap-2">
+    <div class="mt-6 grid gap-2">
         @foreach (var provider in providers)
         {
             <form method="post" action="/cuenta/externo/@provider">
                 <input type="hidden" name="returnUrl" value="@returnUrl" />
-                <button type="submit" class="btn-secondary w-full">Continuar con @provider</button>
+                <button type="submit" class="btn-secondary btn-block">Continuar con @provider</button>
             </form>
         }
     </div>
+    <div class="mt-6 flex items-center gap-3 text-xs font-medium text-gris-500"><span class="h-px flex-1 bg-gris-200"></span>o con tu correo<span class="h-px flex-1 bg-gris-200"></span></div>
 }

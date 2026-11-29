@@ -1,0 +1,41 @@
+/* Botón flotante de favoritos y su lengüeta de accesos rápidos (Views/Shared/UI/_FavoritesFab.cshtml, features/favorites-fab.js).
+   En móvil queda por encima de la barra inferior (h-16); en escritorio, en la esquina inferior derecha. */
+@layer components {
+  .fav-fab {
+    @apply fixed right-4 z-40 flex flex-col items-end gap-3 lg:right-6 lg:bottom-6;
+    bottom: calc(4rem + env(safe-area-inset-bottom) + 1rem);
+  }
+  @media (min-width: 64rem) { .fav-fab { bottom: 1.5rem; } }
+
+  .fav-fab-button {
+    @apply relative grid h-14 w-14 cursor-pointer place-items-center rounded-full bg-rojo-500 text-white shadow-lg ring-4 ring-white/70 transition hover:bg-rojo-600 focus-visible:outline-none focus-visible:ring-amarillo-300 active:scale-95;
+    box-shadow: 0 10px 24px -8px rgb(233 45 53 / 0.6);
+  }
+  .fav-fab-heart { @apply h-6 w-6; fill: currentColor; transition: transform 0.2s ease, opacity 0.2s ease; }
+  .fav-fab-x { @apply absolute inset-0 grid place-items-center opacity-0; transform: rotate(-90deg); transition: transform 0.2s ease, opacity 0.2s ease; }
+  .fav-fab-button:hover .fav-fab-heart { transform: scale(1.1); }
+  .fav-fab-button[aria-expanded="true"] .fav-fab-heart { opacity: 0; transform: scale(0.5); }
+  .fav-fab-button[aria-expanded="true"] .fav-fab-x { opacity: 1; transform: none; }
+
+  .fav-fab-panel {
+    @apply w-[min(20rem,calc(100vw-2rem))] origin-bottom-right overflow-hidden rounded-2xl border border-gris-200 bg-white shadow-xl;
+    opacity: 0; transform: translateY(10px) scale(0.96);
+    transition: opacity 0.18s ease-out, transform 0.2s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .fav-fab-panel.is-open { opacity: 1; transform: none; }
+  .fav-fab-header { @apply flex items-center gap-2 bg-rojo-500 px-4 py-3 font-display text-[15px] font-bold text-white; }
+  .fav-fab-close { @apply -mr-1.5 grid h-8 w-8 cursor-pointer place-items-center rounded-full text-white/90 transition hover:bg-white/15 hover:text-white; }
+  .fav-fab-body { @apply space-y-2 p-3; }
+  .fav-fab-message { @apply mb-3 rounded-xl rounded-tl-sm bg-gris-100 px-3 py-2.5 text-sm text-gris-800; }
+  .fav-fab-option {
+    @apply flex items-center gap-3 rounded-xl border border-rojo-200 px-3 py-2.5 text-sm font-semibold text-rojo-700 transition hover:border-rojo-500 hover:bg-rojo-50;
+  }
+  .fav-fab-option > svg:last-child { @apply h-4 w-4 shrink-0 transition-transform; }
+  .fav-fab-option:hover > svg:last-child { transform: translateX(3px); }
+  .fav-fab-option-icon { @apply grid h-8 w-8 shrink-0 place-items-center rounded-full; }
+  .fav-fab-option-icon > svg { @apply h-4 w-4; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fav-fab-panel, .fav-fab-heart, .fav-fab-x { transition: none; }
+  }
+}

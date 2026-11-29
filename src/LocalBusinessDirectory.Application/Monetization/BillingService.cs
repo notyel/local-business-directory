@@ -230,7 +230,16 @@ public sealed class BillingService(
         }
 
         audit.Record(actor, "billing.confirm-payment", "BillingOrder", order.Id, new { order.Number, order.AmountCop, input.PaymentMethod, input.PaymentReference });
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        catch (ConcurrencyConflictException)
+        {
+            // Dos administradores confirmaron (o uno canceló) la misma orden a la vez: solo cuenta la primera operación.
+            return Result.Invalid("Otra persona procesó esta orden al mismo tiempo. Recarga la página para ver su estado.");
+        }
+
         InvalidateFeaturedCache();
         return Result.Success();
     }

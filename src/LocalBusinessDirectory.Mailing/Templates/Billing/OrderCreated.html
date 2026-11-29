@@ -1,0 +1,13 @@
+<tr>
+    <td style="padding:32px;">
+        <h1 style="margin:0 0 16px; font-family:'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif; font-size:22px; line-height:1.3; font-weight:800; color:#17191D;">Tu orden {{OrderNumber}} está lista para pago</h1>
+        <p style="margin:0 0 14px; font-size:16px; line-height:1.6; color:#3D4148;">Hola {{Name}},</p>
+        <p style="margin:0 0 14px; font-size:16px; line-height:1.6; color:#3D4148;">Creamos la orden para <strong>{{Description}}</strong>.</p>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #E1E3E6; border-radius:12px;">
+            <tr><td style="padding:12px 18px; font-size:14px; color:#555A61; border-bottom:1px solid #E1E3E6;">Número de orden</td><td align="right" style="padding:12px 18px; font-size:14px; font-weight:700; color:#17191D; border-bottom:1px solid #E1E3E6;">{{OrderNumber}}</td></tr>
+            <tr><td style="padding:12px 18px; font-size:14px; color:#555A61;">Valor a pagar</td><td align="right" style="padding:12px 18px; font-size:18px; font-weight:800; color:#17191D;">{{Amount}}</td></tr>
+        </table>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:16px; background:{{ToneSoft}}; border-left:4px solid {{ToneColor}}; border-radius:12px;"><tr><td style="padding:14px 18px; font-size:14px; line-height:1.6; color:#3D4148;"><strong>Cómo pagar:</strong> {{PaymentInstructions}}<br>Incluye el número <strong>{{OrderNumber}}</strong> como referencia. Activamos el servicio cuando confirmemos el pago.</td></tr></table>
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 0;"><tr><td style="border-radius:12px; background:#FFC400;"><a href="{{ActionUrl}}" style="display:inline-block; padding:14px 24px; font-size:16px; font-weight:700; color:#17191D; text-decoration:none; border-radius:12px;">Ver mis pagos</a></td></tr></table>
+    </td>
+</tr>

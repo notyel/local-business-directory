@@ -1,8 +1,11 @@
 @model IReadOnlyList<LocalBusinessDirectory.Application.Monetization.OrderRow>
 @using LocalBusinessDirectory.Domain.Monetization
-<div class="container-page max-w-5xl py-10">
-    <h1 class="mb-4 text-3xl font-black">Mi cuenta</h1>
-    <partial name="_ProfileNav" />
+@{
+    Layout = "_AccountLayout";
+    ViewData["AccountHeading"] = "Pagos y facturación";
+    ViewData["AccountIntro"] = "Órdenes de planes y destacados de tus negocios.";
+}
+<div class="max-w-5xl">
     <div class="card overflow-x-auto">
         <table class="table">
             <thead><tr><th>Orden</th><th>Concepto</th><th>Valor</th><th>Estado</th><th>Fecha</th><th></th></tr></thead>
@@ -37,3 +40,4 @@
         <p class="mt-2 text-slate-700">@ViewData["PaymentInstructions"]</p>
     </section>
 </div>
+<partial name="Billing/_PlansInvite" />

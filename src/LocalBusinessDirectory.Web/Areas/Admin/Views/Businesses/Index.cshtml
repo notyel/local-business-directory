@@ -4,7 +4,10 @@
     var returnUrl = Context.Request.Path + Context.Request.QueryString;
 }
 <div class="container-page py-8">
-    <h1 class="mb-4 text-3xl font-black">Negocios</h1>
+    <div class="page-header">
+        <h1 class="page-title">@ViewData["Title"]</h1>
+        <a href="/mis-negocios/registrar?tipo=lugar" class="btn-dark btn-sm"><partial name="UI/_Icon" model='"landmark"' />Nuevo lugar de interés</a>
+    </div>
     <partial name="_AdminNav" />
     <form method="get" class="mb-4 flex flex-wrap gap-2">
         <input name="q" value="@Context.Request.Query["q"]" placeholder="Nombre, slug o correo del dueño" class="input max-w-xs" />
@@ -14,6 +17,11 @@
             {
                 <option value="@s" selected="@(Context.Request.Query["estado"] == s.ToString())">@Format.Status(s)</option>
             }
+        </select>
+        <select name="tipo" class="input w-auto" aria-label="Tipo de ficha">
+            <option value="">Negocios y lugares</option>
+            <option value="negocio" selected="@(Context.Request.Query["tipo"] == "negocio")">Solo negocios</option>
+            <option value="lugar" selected="@(Context.Request.Query["tipo"] == "lugar")">Solo lugares de interés</option>
         </select>
         <select name="verificado" class="input w-auto">
             <option value="">Verificación</option>
@@ -29,7 +37,7 @@
                 @foreach (var b in Model.Items)
                 {
                     <tr>
-                        <td><a href="/negocios/@b.Slug" class="font-medium link">@b.Name</a><p class="text-xs text-slate-500">@b.MunicipalityName · @Format.Date(b.CreatedAt)</p>
+                        <td>@if (b.Kind == ListingKind.Place) { <span class="badge-place mb-1">Lugar</span> }<a href="@b.Url" class="block font-medium link">@b.Name</a><p class="text-xs text-slate-500">@b.MunicipalityName · @Format.Date(b.CreatedAt)</p>
                             @if (b.IsVerified) { <span class="badge-brand">Verificado</span> }</td>
                         <td><span class="@Format.StatusBadge(b.Status)">@Format.Status(b.Status)</span>
                             @if (b.StatusReason is not null) { <p class="mt-1 max-w-xs text-xs text-slate-500">@b.StatusReason</p> }</td>
@@ -61,5 +69,5 @@
             </tbody>
         </table>
     </div>
-    <partial name="_Pager" model='new PagerModel(Model.Page, Model.TotalPages, p => QueryHelpers.Replace(Context.Request, "pagina", p.ToString()))' />
+    <partial name="Navigation/_Pager" model='new PagerModel(Model.Page, Model.TotalPages, p => QueryHelpers.Replace(Context.Request, "pagina", p.ToString()))' />
 </div>

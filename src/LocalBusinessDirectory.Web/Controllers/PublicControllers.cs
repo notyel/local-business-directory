@@ -5,6 +5,7 @@ using LocalBusinessDirectory.Application.Engagement;
 using LocalBusinessDirectory.Application.Geography;
 using LocalBusinessDirectory.Application.Moderation;
 using LocalBusinessDirectory.Application.Monetization;
+using LocalBusinessDirectory.Domain.Businesses;
 using LocalBusinessDirectory.Domain.Monetization;
 using LocalBusinessDirectory.Domain.Operations;
 using LocalBusinessDirectory.Web.Infrastructure;
@@ -19,10 +20,26 @@ namespace LocalBusinessDirectory.Web.Controllers;
 public sealed class HomeController(IDirectoryService directory, IAdvertisingService ads, IPlanAdminService plans) : AppController
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    public async Task<IActionResult> Index([FromServices] UserLocation location, CancellationToken cancellationToken)
     {
         ViewData["Ad"] = await ads.ServeAsync(new AdContext(AdSlot.HomeBanner, null, null), cancellationToken);
+        if (await location.GetCityAsync(cancellationToken) is { } city)
+        {
+            ViewData["LocalPicks"] = await directory.GetLocalPicksAsync(city.Code, cancellationToken);
+        }
+
         return View(await directory.GetHomeAsync(cancellationToken));
+    }
+
+    /// <summary>
+    /// Recomendaciones de una ciudad para la portada. Lo pide el navegador cuando detecta la ubicación del visitante
+    /// en su primera visita, para mostrar lugares locales sin recargar la página.
+    /// </summary>
+    [HttpGet("inicio/cerca")]
+    public async Task<IActionResult> LocalPicks([FromQuery(Name = "municipio")] string? municipalityCode, CancellationToken cancellationToken)
+    {
+        var picks = await directory.GetLocalPicksAsync(municipalityCode, cancellationToken);
+        return picks is null || picks.IsEmpty ? NoContent() : PartialView("_LocalPicks", picks);
     }
 
     [HttpGet("planes")]
@@ -73,6 +90,36 @@ public sealed class GeoController(IGeographyService geography) : Controller
         ViewData["Selected"] = selected;
         return PartialView("_MunicipalityOptions", list);
     }
+
+    /// <summary>Autocompletado de ciudades para el selector de ubicación y la búsqueda principal.</summary>
+    [HttpGet("ciudades")]
+    [ResponseCache(Duration = 3600, Location = ResponseCacheLocation.Any)]
+    public async Task<IActionResult> Cities([FromQuery] string? q, CancellationToken cancellationToken)
+    {
+        var list = await geography.SearchMunicipalitiesAsync(q, 8, cancellationToken);
+        return Json(list.Select(m => new { code = m.Code, name = m.Name, department = m.DepartmentName, fullName = m.FullName }));
+    }
+
+    /// <summary>Municipio más cercano a unas coordenadas (detección automática de la ciudad del visitante).</summary>
+    [HttpGet("cercano")]
+    public async Task<IActionResult> Nearest([FromQuery] double lat, [FromQuery] double lng, CancellationToken cancellationToken)
+    {
+        var m = await geography.FindNearestMunicipalityAsync(lat, lng, cancellationToken);
+        return m is null ? NotFound() : Json(new { code = m.Code, name = m.Name, department = m.DepartmentName, fullName = m.FullName });
+    }
+}
+
+/// <summary>Ubicación preferida del visitante (país y ciudad), persistente en una cookie.</summary>
+[Route("ubicacion")]
+public sealed class LocationController(IGeographyService geography) : Controller
+{
+    [HttpPost("")]
+    public async Task<IActionResult> Set([FromForm(Name = "municipio")] string? municipalityCode, [FromForm] string? returnUrl, CancellationToken cancellationToken)
+    {
+        var municipality = await geography.GetMunicipalityAsync(municipalityCode, cancellationToken);
+        UserLocation.Save(Response, municipality?.Code);
+        return LocalRedirect(Url.IsLocalUrl(returnUrl) ? returnUrl : "/");
+    }
 }
 
 [Route("")]
@@ -94,6 +141,39 @@ public sealed class SearchController(
         return View(model);
     }
 
+    /// <summary>
+    /// Búsqueda avanzada: formulario completo con vista propia. Se precarga con los parámetros recibidos (por ejemplo,
+    /// al llegar desde los resultados) y envía a /buscar, que muestra los resultados.
+    /// </summary>
+    [HttpGet("buscar/avanzada")]
+    public async Task<IActionResult> Advanced([FromQuery] SearchQueryModel query, CancellationToken cancellationToken)
+    {
+        var criteria = query.ToCriteria();
+        var departmentCode = !string.IsNullOrWhiteSpace(query.Departamento)
+            ? query.Departamento
+            : query.Municipio is { Length: 5 } m ? m[..2] : null;
+        var departments = await geography.GetDepartmentsAsync(cancellationToken);
+        if (departmentCode is not null && departments.All(d => d.Code != departmentCode))
+        {
+            departmentCode = null;
+        }
+
+        ViewData["Title"] = "Búsqueda avanzada";
+        ViewData["Description"] = "Busca negocios y lugares de interés de Colombia por categoría, ciudad, distancia, calificación y horario.";
+        ViewData["Robots"] = "noindex,follow";
+        ViewData["Canonical"] = "/buscar/avanzada";
+        return View(new AdvancedSearchViewModel
+        {
+            Criteria = criteria,
+            Categories = await categories.GetActiveTreeAsync(cancellationToken),
+            Departments = departments,
+            Municipalities = departmentCode is null ? [] : await geography.GetMunicipalitiesAsync(departmentCode, cancellationToken),
+            DepartmentCode = departmentCode,
+            ActiveFilters = new[] { !string.IsNullOrWhiteSpace(query.Q), query.Kind is not null, !string.IsNullOrWhiteSpace(query.Categoria),
+                departmentCode is not null, query.Abierto, query.Verificado, query.Calificacion is not null, query.Lat is not null }.Count(x => x)
+        });
+    }
+
     /// <summary>Resultados parciales para la vista de mapa (actualización sin recargar).</summary>
     [HttpGet("buscar/resultados")]
     public async Task<IActionResult> Results([FromQuery] SearchQueryModel query, CancellationToken cancellationToken)
@@ -101,6 +181,26 @@ public sealed class SearchController(
         var model = await BuildAsync(query, cancellationToken);
         await TrackImpressionsAsync(model.Result, cancellationToken);
         return PartialView("_Results", model);
+    }
+
+    /// <summary>Directorio de lugares de interés: monumentos, plazas, playas, museos…</summary>
+    [HttpGet("lugares")]
+    public async Task<IActionResult> Places([FromQuery] SearchQueryModel query, CancellationToken cancellationToken)
+    {
+        query.Tipo = "lugar";
+        var model = await BuildAsync(query, cancellationToken, heading: "Lugares de interés",
+            intro: "Monumentos, sitios históricos, plazas, parques, playas, museos y puntos emblemáticos de Colombia.",
+            breadcrumbs: [new("Inicio", "/"), new("Lugares de interés", null)], formAction: "/lugares");
+        ViewData["Title"] = "Lugares de interés y atractivos turísticos en Colombia";
+        ViewData["Description"] = "Descubre monumentos, sitios históricos, plazas, parques, playas y museos de Colombia: historia, horarios, cómo llegar y reseñas.";
+        ViewData["Canonical"] = "/lugares";
+        if (model.Result.Results.TotalCount == 0 || query.Pagina > 1 || !string.IsNullOrWhiteSpace(query.Q) || query.Abierto || query.Calificacion is not null || query.Lat is not null)
+        {
+            ViewData["Robots"] = "noindex,follow";
+        }
+
+        await TrackImpressionsAsync(model.Result, cancellationToken);
+        return View("Index", model);
     }
 
     [HttpGet("categorias")]
@@ -124,7 +224,7 @@ public sealed class SearchController(
 
         query.Categoria = slug;
         var model = await BuildAsync(query, cancellationToken, heading: category.Name,
-            intro: category.Description ?? $"Negocios de {category.Name.ToLowerInvariant()} en Colombia.",
+            intro: category.Description ?? $"{category.Name} en Colombia: ubicación, horarios, cómo llegar y reseñas.",
             breadcrumbs: [new("Inicio", "/"), new("Categorías", "/categorias"), new(category.Name, null)],
             formAction: $"/categorias/{slug}");
         ViewData["Title"] = $"{category.Name} en Colombia";
@@ -216,7 +316,7 @@ public sealed class SearchController(
     }
 
     private static bool HasExtraFilters(SearchQueryModel q) =>
-        !string.IsNullOrWhiteSpace(q.Q) || q.Abierto || q.Verificado || q.Calificacion is not null || q.Lat is not null || q.Orden != SearchSort.Relevance;
+        !string.IsNullOrWhiteSpace(q.Q) || q.Abierto || q.Verificado || q.Calificacion is not null || q.Lat is not null || q.Orden != SearchSort.Relevance || q.Kind is not null;
 
     private async Task<SearchPageViewModel> BuildAsync(SearchQueryModel query, CancellationToken cancellationToken, string? heading = null,
         string? intro = null, IReadOnlyList<BreadcrumbItem>? breadcrumbs = null, string formAction = "/buscar")
@@ -231,7 +331,7 @@ public sealed class SearchController(
             Departments = await geography.GetDepartmentsAsync(cancellationToken),
             Municipalities = result.Department is null ? [] : await geography.GetMunicipalitiesAsync(result.Department.Code, cancellationToken),
             Ad = ad,
-            Heading = heading ?? (result.Criteria.Query is { } q ? $"Resultados para “{q}”" : "Buscar negocios"),
+            Heading = heading ?? (result.Criteria.Query is { } q ? $"Resultados para “{q}”" : result.Municipality is { } city ? $"Explora {city.Name}" : "Explorar"),
             Intro = intro,
             Breadcrumbs = breadcrumbs ?? [],
             FormAction = formAction,
@@ -268,6 +368,16 @@ public sealed class SearchQueryModel
     public int Pagina { get; set; } = 1;
     public string? Vista { get; set; }
 
+    /// <summary>"negocio" o "lugar"; vacío = ambos.</summary>
+    public string? Tipo { get; set; }
+
+    public ListingKind? Kind => Tipo switch
+    {
+        "negocio" => ListingKind.Business,
+        "lugar" => ListingKind.Place,
+        _ => null
+    };
+
     public SearchCriteria ToCriteria() => new()
     {
         Query = Q,
@@ -281,6 +391,7 @@ public sealed class SearchQueryModel
         Lat = Lat,
         Lng = Lng,
         RadiusKm = Radio,
+        Kind = Kind,
         Page = Pagina,
         PageSize = 20
     };
@@ -301,9 +412,9 @@ public sealed class BusinessesController(
     {
         var userId = User.GetUserId();
         var lookup = await directory.GetDetailAsync(slug, userId, User.IsAdmin(), cancellationToken);
-        if (lookup.RedirectSlug is not null)
+        if (lookup.RedirectPath is not null)
         {
-            return RedirectPermanent($"/negocios/{lookup.RedirectSlug}");
+            return RedirectPermanent(lookup.RedirectPath + Request.QueryString);
         }
 
         if (lookup.Detail is null)
@@ -313,7 +424,16 @@ public sealed class BusinessesController(
 
         var detail = lookup.Detail;
         var data = detail.Data;
+        if (data.IsPlace)
+        {
+            // Un lugar de interés tiene su propio perfil y URL canónica.
+            return RedirectPermanent(data.Url + Request.QueryString);
+        }
+
         var categoryIds = await categories.GetSelfAndDescendantIdsAsync(data.PrimaryCategory.Id, cancellationToken);
+        var nearby = detail.IsPubliclyVisible
+            ? await directory.GetNearbyGroupsAsync(data.Latitude, data.Longitude, data.Id, businesses: 8, places: 4, cancellationToken)
+            : new NearbyGroupsDto([], []);
         var model = new BusinessPageViewModel
         {
             Detail = detail,
@@ -323,7 +443,9 @@ public sealed class BusinessesController(
             HasPendingClaim = userId is { } cid && await claims.HasPendingAsync(cid, data.Id, cancellationToken),
             IsAuthenticated = userId is not null,
             EmailVerified = User.IsEmailVerified(),
-            Ad = await ads.ServeAsync(new AdContext(AdSlot.BusinessDetail, data.DepartmentCode, categoryIds), cancellationToken)
+            Ad = await ads.ServeAsync(new AdContext(AdSlot.BusinessDetail, data.DepartmentCode, categoryIds), cancellationToken),
+            NearbyPlaces = nearby.Places,
+            NearbyBusinesses = nearby.Businesses
         };
 
         if (detail.IsPubliclyVisible && !VisitorId.IsBot(HttpContext))
@@ -332,8 +454,8 @@ public sealed class BusinessesController(
         }
 
         ViewData["Title"] = $"{data.Name} en {data.MunicipalityName}";
-        ViewData["Description"] = data.ShortDescription;
-        ViewData["Canonical"] = $"/negocios/{data.Slug}";
+        ViewData["Description"] = SeoText.BusinessDescription(data.ShortDescription, data.PrimaryCategory.Name, data.Neighborhood, data.MunicipalityName, data.DepartmentName);
+        ViewData["Canonical"] = data.Url;
         ViewData["OgImage"] = detail.CoverUrl ?? detail.LogoUrl;
         ViewData["OgType"] = "business.business";
         if (!detail.IsPubliclyVisible || page > 1 || sort != ReviewSort.Newest)

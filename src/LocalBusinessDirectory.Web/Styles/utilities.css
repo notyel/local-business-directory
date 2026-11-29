@@ -1,0 +1,20 @@
+/* Primitivas reutilizadas por los componentes (Tailwind @utility). */
+@utility btn {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-transparent px-4 text-[15px] font-semibold whitespace-nowrap transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility badge {
+  @apply inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap;
+}
+
+@utility chip {
+  @apply inline-flex min-h-9 items-center gap-1.5 rounded-full border border-gris-300 bg-white px-3.5 text-sm font-medium text-carbon whitespace-nowrap transition-colors hover:border-carbon;
+}
+
+@utility tab {
+  @apply inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-gris-600 hover:bg-gris-100 hover:text-carbon;
+}
+
+@utility alert {
+  @apply flex items-start gap-3 rounded-xl border px-4 py-3 text-sm;
+}

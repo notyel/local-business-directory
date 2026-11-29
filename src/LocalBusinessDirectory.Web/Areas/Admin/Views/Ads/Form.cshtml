@@ -8,10 +8,10 @@
     var campaign = ViewData["Campaign"] as LocalBusinessDirectory.Application.Monetization.AdCampaignRow;
 }
 <div class="container-page max-w-3xl py-8">
-    <h1 class="mb-4 text-3xl font-black">@ViewData["Title"]</h1>
+    <h1 class="mb-4 text-3xl font-display font-extrabold">@ViewData["Title"]</h1>
     <partial name="_AdminNav" />
     <form method="post" action="@(id is null ? "/admin/anuncios/nuevo" : $"/admin/anuncios/{id}")" class="card grid gap-4 p-6 sm:grid-cols-2" novalidate>
-        <div class="sm:col-span-2"><partial name="_ValidationSummary" /></div>
+        <div class="sm:col-span-2"><partial name="Feedback/_ValidationSummary" /></div>
         <div><label asp-for="AdvertiserName" class="label"></label><input asp-for="AdvertiserName" class="input" /><span asp-validation-for="AdvertiserName" class="input-error"></span></div>
         <div><label asp-for="AdvertiserBusinessSlug" class="label"></label><input asp-for="AdvertiserBusinessSlug" class="input" /><span asp-validation-for="AdvertiserBusinessSlug" class="input-error"></span></div>
         <div class="sm:col-span-2"><label asp-for="Title" class="label"></label><input asp-for="Title" class="input" /><span asp-validation-for="Title" class="input-error"></span></div>

@@ -1,0 +1,168 @@
+@model AdvancedSearchViewModel
+@using LocalBusinessDirectory.Domain.Businesses
+@{
+    // Búsqueda avanzada: vista propia con el formulario completo. Envía por GET a /buscar (página de resultados).
+    // Se precarga con los parámetros recibidos, de modo que "Búsqueda avanzada" desde los resultados conserva la búsqueda.
+    var c = Model.Criteria;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var kindValue = c.Kind switch { ListingKind.Place => "lugar", ListingKind.Business => "negocio", _ => "" };
+    var hasLocation = c.Lat is not null && c.Lng is not null;
+    var sortOptions = new (SearchSort Value, string Label)[] { (SearchSort.Relevance, "Relevancia"), (SearchSort.Rating, "Mejor calificados"), (SearchSort.Reviews, "Más reseñados"), (SearchSort.Newest, "Más recientes"), (SearchSort.Name, "Nombre (A–Z)"), (SearchSort.Distance, "Más cercanos") };
+    var kinds = new (string Value, string Label, string Icon, string Hint)[]
+    {
+        ("", "Todo", "search", "Negocios y lugares de interés"),
+        ("negocio", "Negocios", "store", "Comercios, servicios y profesionales"),
+        ("lugar", "Lugares de interés", "landmark", "Monumentos, plazas, playas, museos")
+    };
+    var crumbs = new List<BreadcrumbItem> { new("Inicio", "/"), new("Buscar", "/buscar"), new("Búsqueda avanzada", null) };
+}
+<div class="border-b border-gris-200 bg-gris-50">
+    <div class="container-page py-6 lg:py-8">
+        <partial name="Navigation/_Breadcrumbs" model="crumbs" />
+        <h1 class="font-display text-[26px] leading-tight font-extrabold sm:text-3xl lg:text-4xl">Búsqueda avanzada</h1>
+        <p class="mt-2 max-w-2xl text-gris-600">Combina palabras clave, categoría, ubicación, distancia, calificación y horario para encontrar exactamente lo que buscas.</p>
+    </div>
+</div>
+
+<div class="container-page max-w-4xl py-8 lg:py-10">
+    <form action="/buscar" method="get" role="search" aria-label="Búsqueda avanzada" class="form-card" data-geo-form data-geo-no-submit data-clean-url id="advanced-search">
+        @* ───── Qué buscas ───── *@
+        <section class="form-section" aria-labelledby="adv-what">
+            <div>
+                <h2 id="adv-what" class="font-display text-lg font-bold">¿Qué buscas?</h2>
+                <p class="hint">Nombre, producto, servicio o palabra clave. Las tildes no importan.</p>
+            </div>
+            <div class="form-stack">
+                <div class="field">
+                    <label for="adv-q" class="label">Palabras clave <span class="label-optional">(opcional)</span></label>
+                    <div class="relative">
+                        <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-gris-400"><partial name="UI/_Icon" model='"search"' /></span>
+                        <input id="adv-q" name="q" type="search" maxlength="100" value="@c.Query" class="input pl-10" placeholder="Ej.: arepas, odontólogo, museo del oro" />
+                    </div>
+                </div>
+                <fieldset>
+                    <legend class="label">Mostrar</legend>
+                    <div class="grid gap-2 sm:grid-cols-3">
+                        @foreach (var (value, label, icon, hint) in kinds)
+                        {
+                            <label class="option-card items-start">
+                                <input type="radio" name="tipo" value="@value" class="sr-only" checked="@(kindValue == value)" />
+                                <span class="mt-0.5"><partial name="UI/_Icon" model="icon" /></span>
+                                <span class="min-w-0"><span class="block">@label</span><span class="block text-xs font-normal opacity-75">@hint</span></span>
+                            </label>
+                        }
+                    </div>
+                </fieldset>
+                <div class="field">
+                    <label for="adv-category" class="label">Categoría <span class="label-optional">(opcional)</span></label>
+                    <select id="adv-category" name="categoria" class="input">
+                        <option value="">Todas las categorías</option>
+                        @foreach (var parent in Model.Categories)
+                        {
+                            <optgroup label="@parent.Name">
+                                <option value="@parent.Slug" selected="@(c.Category == parent.Slug)">Todo en @parent.Name</option>
+                                @foreach (var child in parent.Children)
+                                {
+                                    <option value="@child.Slug" selected="@(c.Category == child.Slug)">@child.Name</option>
+                                }
+                            </optgroup>
+                        }
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        @* ───── Dónde ───── *@
+        <section class="form-section" aria-labelledby="adv-where">
+            <div>
+                <h2 id="adv-where" class="font-display text-lg font-bold">¿Dónde?</h2>
+                <p class="hint">Elige un departamento y municipio, o busca cerca de tu ubicación actual.</p>
+            </div>
+            <div class="form-stack">
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="adv-department" class="label">Departamento</label>
+                        <select id="adv-department" name="departamento" class="input" data-department-select data-target="#adv-municipality">
+                            <option value="">Todo el país</option>
+                            @foreach (var d in Model.Departments)
+                            {
+                                <option value="@d.Code" selected="@(Model.DepartmentCode == d.Code)">@d.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="adv-municipality" class="label">Municipio</label>
+                        <select id="adv-municipality" name="municipio" class="input" disabled="@(Model.Municipalities.Count == 0)" data-city-code>
+                            <option value="">Todos los municipios</option>
+                            @foreach (var m in Model.Municipalities)
+                            {
+                                <option value="@m.Code" selected="@(c.Municipality == m.Code)">@m.Name</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="rounded-xl border border-gris-200 bg-gris-50 p-4">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <button type="button" class="btn-secondary btn-sm" data-geolocate><partial name="UI/_Icon" model='"crosshair"' />@(hasLocation ? "Actualizar mi ubicación" : "Buscar cerca de mí")</button>
+                        <button type="button" class="btn-ghost btn-sm" data-geo-clear hidden="@(!hasLocation)">Quitar ubicación</button>
+                    </div>
+                    <div class="field mt-3 max-w-xs">
+                        <label for="adv-radius" class="label">Radio de búsqueda</label>
+                        <select id="adv-radius" name="radio" class="input" disabled="@(!hasLocation)" data-geo-radius>
+                            @foreach (var r in DirectoryService.AllowedRadiiKm)
+                            {
+                                <option value="@r" selected="@((c.RadiusKm ?? DirectoryService.DefaultRadiusKm) == r)">A menos de @r km</option>
+                            }
+                        </select>
+                    </div>
+                    <p class="hint" data-geo-status @(hasLocation ? "" : "hidden")>@(hasLocation ? "Buscaremos cerca de la ubicación que compartiste." : "")</p>
+                    <input type="hidden" name="lat" value="@c.Lat?.ToString(inv)" data-geo-lat disabled="@(!hasLocation)" />
+                    <input type="hidden" name="lng" value="@c.Lng?.ToString(inv)" data-geo-lng disabled="@(!hasLocation)" />
+                </div>
+            </div>
+        </section>
+
+        @* ───── Calidad y disponibilidad ───── *@
+        <section class="form-section" aria-labelledby="adv-quality">
+            <div>
+                <h2 id="adv-quality" class="font-display text-lg font-bold">Calificación y horario</h2>
+                <p class="hint">Filtra por la opinión de otras personas y por lo que está abierto ahora.</p>
+            </div>
+            <div class="form-stack">
+                <fieldset>
+                    <legend class="label">Calificación mínima</legend>
+                    <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                        <label class="option-card"><input type="radio" name="calificacion" value="" class="sr-only" checked="@(c.MinRating is null)" />Cualquiera</label>
+                        @for (var r = 4; r >= 2; r--)
+                        {
+                            <label class="option-card">
+                                <input type="radio" name="calificacion" value="@r" class="sr-only" checked="@(c.MinRating == r)" />
+                                <span class="text-amarillo-500" aria-hidden="true">★</span>@r o más<span class="sr-only"> estrellas</span>
+                            </label>
+                        }
+                    </div>
+                </fieldset>
+                <fieldset class="grid gap-1">
+                    <legend class="label">Disponibilidad</legend>
+                    <label class="check"><input type="checkbox" name="abierto" value="true" checked="@c.OpenNow" />Abierto ahora (hora de Colombia)</label>
+                    <label class="check"><input type="checkbox" name="verificado" value="true" checked="@c.VerifiedOnly" />Solo negocios verificados</label>
+                </fieldset>
+                <div class="field max-w-xs">
+                    <label for="adv-sort" class="label">Ordenar resultados por</label>
+                    <select id="adv-sort" name="orden" class="input">
+                        @foreach (var (value, label) in sortOptions)
+                        {
+                            <option value="@value" selected="@(c.Sort == value)" disabled="@(value == SearchSort.Distance && !hasLocation)">@label</option>
+                        }
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <div class="form-actions">
+            <a href="/buscar/avanzada" class="btn-ghost">Limpiar formulario</a>
+            <a href="/buscar" class="btn-secondary">Volver a la búsqueda simple</a>
+            <button type="submit" class="btn-primary"><partial name="UI/_Icon" model='"search"' />Ver resultados</button>
+        </div>
+    </form>
+</div>

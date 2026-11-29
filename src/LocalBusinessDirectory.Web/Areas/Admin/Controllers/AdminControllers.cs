@@ -106,10 +106,11 @@ public sealed class UsersController(IAdminUserService users) : AdminController
 public sealed class BusinessesController(IModerationService moderation) : AdminController
 {
     [HttpGet("")]
-    public async Task<IActionResult> Index(BusinessStatus? estado, string? q, bool? verificado, int pagina, CancellationToken cancellationToken)
+    public async Task<IActionResult> Index(BusinessStatus? estado, string? q, bool? verificado, string? tipo, int pagina, CancellationToken cancellationToken)
     {
-        ViewData["Title"] = "Negocios";
-        return View(await moderation.SearchBusinessesAsync(estado, q, verificado, pagina, cancellationToken));
+        ViewData["Title"] = tipo == "lugar" ? "Lugares de interés" : "Negocios y lugares";
+        var kind = tipo switch { "lugar" => ListingKind.Place, "negocio" => ListingKind.Business, _ => (ListingKind?)null };
+        return View(await moderation.SearchBusinessesAsync(estado, q, verificado, pagina, cancellationToken, kind));
     }
 
     [HttpPost("{id:guid}/suspender")]
