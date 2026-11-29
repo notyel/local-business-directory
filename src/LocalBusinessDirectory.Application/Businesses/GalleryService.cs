@@ -4,13 +4,21 @@ using LocalBusinessDirectory.Domain.Businesses;
 
 namespace LocalBusinessDirectory.Application.Businesses;
 
-public sealed record ImageDto(Guid Id, ImageKind Kind, string Url, string? Caption, int SortOrder, long SizeBytes);
+public sealed record ImageDto(Guid Id, ImageKind Kind, string Url, string? Caption, int SortOrder, long SizeBytes)
+{
+    /// <summary>Autoría y licencia (fotos de terceros importadas de un banco libre).</summary>
+    public string? Credit { get; init; }
+    public string? SourceUrl { get; init; }
+}
 
 public sealed record GalleryDto(Guid BusinessId, string BusinessName, string Slug, ImageDto? Logo, ImageDto? Cover, IReadOnlyList<ImageDto> Gallery, int MaxGalleryPhotos, string PlanName)
 {
     /// <summary>Plantilla que se ve en la ficha (la elegida, o la básica si el plan ya no la incluye).</summary>
     public GalleryLayout Layout { get; init; } = GalleryLayout.Grid;
     public IReadOnlyList<GalleryLayout> AvailableLayouts { get; init; } = [GalleryLayout.Grid];
+
+    /// <summary>Lugar de interés: galería editorial sin plan y con búsqueda de fotos libres.</summary>
+    public bool IsPlace { get; init; }
 }
 
 public sealed record ImageUpload(Stream Content, long Length, string? Caption);
@@ -50,12 +58,19 @@ public interface IGalleryService
     Task<Result> SetLayoutAsync(Actor actor, Guid businessId, GalleryLayout layout, CancellationToken cancellationToken = default);
     Task<Result> UploadServiceImageAsync(Actor actor, Guid businessId, Guid serviceId, ImageUpload upload, CancellationToken cancellationToken = default);
     Task<Result> DeleteServiceImageAsync(Actor actor, Guid businessId, Guid serviceId, Guid imageId, CancellationToken cancellationToken = default);
+
+    /// <summary>Busca fotos con licencia libre para un lugar de interés (por nombre y por cercanía).</summary>
+    Task<Result<FreePhotoSearchResult>> SearchFreePhotosAsync(Actor actor, Guid businessId, string? query, CancellationToken cancellationToken = default);
+
+    /// <summary>Descarga a la galería del lugar las fotos libres elegidas, con su autoría, licencia y enlace de origen.</summary>
+    Task<Result<FreePhotoImportResult>> ImportFreePhotosAsync(Actor actor, Guid businessId, IReadOnlyCollection<string> photoIds, CancellationToken cancellationToken = default);
 }
 
 public sealed class GalleryService(
     IBusinessRepository businesses,
     IFileStorage storage,
     IPlanLimitService planLimits,
+    IFreePhotoSource freePhotos,
     IUnitOfWork unitOfWork,
     IClock clock) : IGalleryService
 {
@@ -67,8 +82,12 @@ public sealed class GalleryService(
             return Result<GalleryDto>.NotFound();
         }
 
-        var limits = await planLimits.GetForBusinessAsync(businessId, cancellationToken);
-        ImageDto Map(BusinessImage i) => new(i.Id, i.Kind, storage.GetPublicUrl(i.StorageKey), i.Caption, i.SortOrder, i.SizeBytes);
+        var limits = (await planLimits.GetForBusinessAsync(businessId, cancellationToken)).ForListing(business.Kind);
+        ImageDto Map(BusinessImage i) => new(i.Id, i.Kind, storage.GetPublicUrl(i.StorageKey), i.Caption, i.SortOrder, i.SizeBytes)
+        {
+            Credit = i.Credit,
+            SourceUrl = i.SourceUrl
+        };
         var logo = business.Images.FirstOrDefault(i => i.Kind == ImageKind.Logo);
         var cover = business.Images.FirstOrDefault(i => i.Kind == ImageKind.Cover);
         return Result.Success(new GalleryDto(business.Id, business.Name, business.Slug,
@@ -78,7 +97,8 @@ public sealed class GalleryService(
             limits.MaxGalleryPhotos, limits.PlanName)
         {
             Layout = GalleryLayouts.Effective(business.GalleryLayout, limits.GalleryLayouts),
-            AvailableLayouts = GalleryLayouts.Available(limits.GalleryLayouts)
+            AvailableLayouts = GalleryLayouts.Available(limits.GalleryLayouts),
+            IsPlace = business.Kind == ListingKind.Place
         });
     }
 
@@ -90,7 +110,7 @@ public sealed class GalleryService(
             return Result.NotFound();
         }
 
-        var limits = await planLimits.GetForBusinessAsync(businessId, cancellationToken);
+        var limits = (await planLimits.GetForBusinessAsync(businessId, cancellationToken)).ForListing(business.Kind);
         if (!GalleryLayouts.Available(limits.GalleryLayouts).Contains(layout))
         {
             return Result.Invalid($"La plantilla {GalleryLayouts.Name(layout)} no está incluida en tu plan {limits.PlanName}. Mejora tu plan para usarla.");
@@ -183,6 +203,176 @@ public sealed class GalleryService(
         return Result.Success();
     }
 
+    public async Task<Result<FreePhotoSearchResult>> SearchFreePhotosAsync(Actor actor, Guid businessId, string? query, CancellationToken cancellationToken = default)
+    {
+        var business = await businesses.FindWithImagesAsync(businessId, cancellationToken);
+        if (business is null || !BusinessService.CanManage(actor, business) || business.Kind != ListingKind.Place)
+        {
+            return Result<FreePhotoSearchResult>.NotFound();
+        }
+
+        // Por defecto: nombre + municipio, para no confundir lugares homónimos de otras ciudades ("Torre del Reloj").
+        var text = string.IsNullOrWhiteSpace(query) ? $"{business.Name} {business.Municipality?.Name}".Trim() : query.Trim();
+        if (text.Length > 120)
+        {
+            text = text[..120];
+        }
+
+        // Sin texto propio también se buscan fotos tomadas junto al lugar (coordenadas de la ficha).
+        var nearby = string.IsNullOrWhiteSpace(query);
+        IReadOnlyList<FreePhotoCandidate> found;
+        try
+        {
+            found = await freePhotos.SearchAsync(text, nearby ? business.Location.Y : null, nearby ? business.Location.X : null, 40, cancellationToken);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        {
+            return Result.Success(new FreePhotoSearchResult(text, [], "No fue posible consultar el banco de fotos libres. Intenta de nuevo en unos minutos."));
+        }
+
+        var imported = business.Images.Where(i => i.SourceUrl is not null).Select(i => i.SourceUrl!).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var candidates = found.Where(c => c.IsLicenseAllowed && !imported.Contains(c.SourcePageUrl)).ToList();
+        return Result.Success(new FreePhotoSearchResult(text, candidates));
+    }
+
+    public async Task<Result<FreePhotoImportResult>> ImportFreePhotosAsync(Actor actor, Guid businessId, IReadOnlyCollection<string> photoIds, CancellationToken cancellationToken = default)
+    {
+        var business = await businesses.FindWithImagesAsync(businessId, cancellationToken);
+        if (business is null || !BusinessService.CanManage(actor, business) || business.Kind != ListingKind.Place)
+        {
+            return Result<FreePhotoImportResult>.NotFound();
+        }
+
+        var ids = photoIds.Where(id => !string.IsNullOrWhiteSpace(id)).Select(id => id.Trim()).Distinct(StringComparer.Ordinal).ToList();
+        if (ids.Count == 0)
+        {
+            return Result<FreePhotoImportResult>.Invalid("Elige al menos una foto para agregar.");
+        }
+
+        if (ids.Count > FreePhotoText.MaxImportPerRequest)
+        {
+            return Result<FreePhotoImportResult>.Invalid($"Puedes agregar hasta {FreePhotoText.MaxImportPerRequest} fotos a la vez.");
+        }
+
+        var limits = (await planLimits.GetForBusinessAsync(businessId, cancellationToken)).ForListing(business.Kind);
+        var count = business.Images.Count(i => i.Kind == ImageKind.Gallery);
+        if (count + ids.Count > limits.MaxGalleryPhotos)
+        {
+            return Result<FreePhotoImportResult>.Invalid($"La galería admite hasta {limits.MaxGalleryPhotos} fotos; quedan {Math.Max(0, limits.MaxGalleryPhotos - count)} espacios.");
+        }
+
+        // Autor, licencia y URL se consultan de nuevo en el banco: nunca se toman del formulario.
+        IReadOnlyDictionary<string, FreePhotoCandidate> current;
+        try
+        {
+            current = (await freePhotos.GetManyAsync(ids, cancellationToken)).ToDictionary(c => c.Id, StringComparer.Ordinal);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        {
+            return Result<FreePhotoImportResult>.Invalid("No fue posible consultar el banco de fotos libres. Intenta de nuevo en unos minutos.");
+        }
+
+        var imported = business.Images.Where(i => i.SourceUrl is not null).Select(i => i.SourceUrl!).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var skipped = new List<string>();
+        var saved = new List<string>();
+        foreach (var id in ids)
+        {
+            var candidate = current.GetValueOrDefault(id);
+            var label = FreePhotoText.CaptionFromTitle(id);
+            if (candidate is null || !candidate.IsLicenseAllowed)
+            {
+                skipped.Add($"{label}: no está disponible o su licencia no permite publicarla.");
+                continue;
+            }
+
+            if (imported.Contains(candidate.SourcePageUrl))
+            {
+                skipped.Add($"{label}: ya está en la galería.");
+                continue;
+            }
+
+            await using var buffer = new MemoryStream();
+            try
+            {
+                await using var download = await freePhotos.DownloadAsync(candidate, cancellationToken);
+                if (download is null)
+                {
+                    skipped.Add($"{label}: no se pudo descargar.");
+                    continue;
+                }
+
+                await CopyLimitedAsync(download, buffer, ImageSignature.MaxBytes, cancellationToken);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidDataException)
+            {
+                skipped.Add($"{label}: no se pudo descargar o supera 5 MB.");
+                continue;
+            }
+
+            var type = ImageSignature.Detect(buffer.GetBuffer().AsSpan(0, (int)Math.Min(buffer.Length, 16)));
+            if (type is null)
+            {
+                skipped.Add($"{label}: formato no permitido.");
+                continue;
+            }
+
+            buffer.Position = 0;
+            var key = await storage.SaveAsync(buffer, $"businesses/{business.Id:N}", type.Value.Extension, cancellationToken);
+            saved.Add(key);
+            business.Images.Add(new BusinessImage
+            {
+                BusinessId = business.Id,
+                Kind = ImageKind.Gallery,
+                StorageKey = key,
+                ContentType = type.Value.ContentType,
+                SizeBytes = buffer.Length,
+                Caption = candidate.Caption.Length == 0 ? null : candidate.Caption,
+                Credit = candidate.Credit,
+                SourceUrl = candidate.SourcePageUrl.Length > BusinessImage.MaxSourceUrlLength ? null : candidate.SourcePageUrl,
+                SortOrder = count++,
+                CreatedAt = clock.UtcNow
+            });
+            imported.Add(candidate.SourcePageUrl);
+        }
+
+        if (saved.Count > 0)
+        {
+            business.UpdatedAt = clock.UtcNow;
+            try
+            {
+                await unitOfWork.SaveChangesAsync(cancellationToken);
+            }
+            catch
+            {
+                foreach (var key in saved)
+                {
+                    await storage.DeleteAsync(key, CancellationToken.None);
+                }
+
+                throw;
+            }
+        }
+
+        return Result.Success(new FreePhotoImportResult(saved.Count, skipped));
+    }
+
+    private static async Task CopyLimitedAsync(Stream source, Stream destination, long maxBytes, CancellationToken cancellationToken)
+    {
+        var chunk = new byte[81920];
+        long total = 0;
+        int read;
+        while ((read = await source.ReadAsync(chunk, cancellationToken)) > 0)
+        {
+            total += read;
+            if (total > maxBytes)
+            {
+                throw new InvalidDataException("La imagen supera el tamaño permitido.");
+            }
+
+            await destination.WriteAsync(chunk.AsMemory(0, read), cancellationToken);
+        }
+    }
+
     /// <summary>Lee la subida completa y valida tamaño y firma real antes de escribir en el almacenamiento.</summary>
     private static async Task<(MemoryStream? Buffer, (string ContentType, string Extension)? Type, string? Error)> ReadImageAsync(ImageUpload upload, CancellationToken cancellationToken)
     {
@@ -241,7 +431,7 @@ public sealed class GalleryService(
 
         if (kind == ImageKind.Gallery)
         {
-            var limits = await planLimits.GetForBusinessAsync(businessId, cancellationToken);
+            var limits = (await planLimits.GetForBusinessAsync(businessId, cancellationToken)).ForListing(business.Kind);
             if (business.Images.Count(i => i.Kind == ImageKind.Gallery) >= limits.MaxGalleryPhotos)
             {
                 return Result.Invalid($"Tu plan {limits.PlanName} permite hasta {limits.MaxGalleryPhotos} fotos. Mejora tu plan para agregar más.", "File");

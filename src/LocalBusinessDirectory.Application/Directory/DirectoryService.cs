@@ -241,7 +241,7 @@ public sealed class DirectoryService(
 
         var localNow = clock.ColombiaNow();
         var today = DateOnly.FromDateTime(localNow);
-        var limits = await planLimits.GetForBusinessAsync(data.Id, cancellationToken);
+        var limits = (await planLimits.GetForBusinessAsync(data.Id, cancellationToken)).ForListing(data.Kind);
         var maxProductImages = data.IsPlace ? 0 : limits.MaxProductImages;
         data = data with
         {
@@ -254,7 +254,7 @@ public sealed class DirectoryService(
             data,
             StoragePaths.Url(storage, data.LogoKey),
             StoragePaths.Url(storage, data.CoverKey),
-            data.Gallery.Select(g => (storage.GetPublicUrl(g.Key), g.Caption)).ToList(),
+            data.Gallery.Select(g => g with { Url = storage.GetPublicUrl(g.Url) }).ToList(),
             OpeningHours.GetState(data.Hours, data.Exceptions, localNow),
             data.Exceptions.Where(e => e.Date >= today && e.Date <= today.AddDays(30)).OrderBy(e => e.Date).ToList(),
             isOwner,

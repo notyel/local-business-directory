@@ -61,7 +61,7 @@ public sealed class PlacesController(
         ViewData["Title"] = place?.SeoTitle ?? $"{data.Name}, {data.MunicipalityName}: historia, horarios y cómo llegar";
         ViewData["Description"] = place?.SeoDescription ?? data.ShortDescription;
         ViewData["Canonical"] = data.Url;
-        ViewData["OgImage"] = detail.CoverUrl ?? detail.Gallery.FirstOrDefault().Url ?? detail.LogoUrl;
+        ViewData["OgImage"] = detail.CoverUrl ?? detail.Gallery.FirstOrDefault()?.Url ?? detail.LogoUrl;
         ViewData["OgType"] = "place";
         if (!detail.IsPubliclyVisible || page > 1 || sort != ReviewSort.Newest)
         {

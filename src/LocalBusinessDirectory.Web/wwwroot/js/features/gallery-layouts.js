@@ -42,12 +42,14 @@ document.querySelectorAll('[data-gallery-spotlight]').forEach((spotlight) => {
   const stage = spotlight.querySelector('[data-gallery-stage]');
   const image = spotlight.querySelector('[data-gallery-stage-image]');
   const caption = spotlight.querySelector('[data-gallery-stage-caption]');
+  const credit = spotlight.querySelector('[data-gallery-stage-credit]');
   const counter = spotlight.querySelector('[data-gallery-counter]');
   const thumbs = [...spotlight.querySelectorAll('[data-gallery-thumb]')];
   const fallback = caption?.textContent ?? '';
   const show = (thumb) => {
     stage.href = thumb.href;
-    stage.dataset.caption = thumb.dataset.caption ?? '';
+    stage.dataset.caption = thumb.dataset.viewerCaption ?? thumb.dataset.caption ?? '';
+    if (credit) credit.textContent = thumb.dataset.credit ? `Foto: ${thumb.dataset.credit}` : '';
     image.src = thumb.href;
     image.alt = thumb.dataset.caption || image.alt;
     if (caption) caption.textContent = thumb.dataset.caption || fallback;

@@ -214,6 +214,16 @@ public static class GalleryLayouts
     };
 }
 
+/// <summary>
+/// Galería de los lugares de interés: son fichas editoriales sin plan, así que tienen un cupo propio
+/// y todas las plantillas disponibles.
+/// </summary>
+public static class PlaceGallery
+{
+    public const int MaxPhotos = 30;
+    public const string PlanName = "Lugar de interés";
+}
+
 public enum ImageKind
 {
     Logo = 1,
@@ -229,6 +239,16 @@ public class BusinessImage : Entity
     public string ContentType { get; set; } = string.Empty;
     public long SizeBytes { get; set; }
     public string? Caption { get; set; }
+
+    /// <summary>Autoría y licencia de una foto de terceros ("Autor · CC BY-SA 4.0 · Wikimedia Commons").</summary>
+    public string? Credit { get; set; }
+
+    /// <summary>Página de origen de una foto de terceros (enlace de atribución que exige la licencia).</summary>
+    public string? SourceUrl { get; set; }
+
     public int SortOrder { get; set; }
     public DateTime CreatedAt { get; set; }
+
+    public const int MaxCreditLength = 300;
+    public const int MaxSourceUrlLength = 500;
 }

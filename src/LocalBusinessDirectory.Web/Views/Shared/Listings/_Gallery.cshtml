@@ -3,12 +3,18 @@
     Galería pública en cuatro plantillas (beneficio por plan): Esencial (Gratis), Editorial (Profesional),
     Cinemática y Portada (Premium). Todas abren el visor de fotos de la ficha (data-photo-viewer="galeria");
     sin JavaScript cada foto es un enlace a la imagen y el carrusel se desliza con el dedo o la rueda.
+    Las fotos de terceros (bancos libres) muestran su autoría y licencia en el visor y en «Créditos de las fotos».
 *@
 @{
     var photos = Model.Photos;
     var total = photos.Count;
     string Alt(int i) => photos[i].Caption ?? $"Foto {i + 1} de {Model.BusinessName}";
     string Counter(int i) => $"{i + 1:00} / {total:00}";
+    // Texto del visor: la leyenda y, si la foto es de terceros, su crédito.
+    string? Viewer(int i) => photos[i].Credit is { } credit
+        ? (photos[i].Caption is { } c ? $"{c} · Foto: {credit}" : $"Foto: {credit}")
+        : photos[i].Caption;
+    var credited = photos.Where(p => p.Credit is not null).ToList();
 }
 @switch (Model.Layout)
 {
@@ -18,7 +24,7 @@
             @for (var i = 0; i < total; i++)
             {
                 var more = i == 3 && total > 4 ? total - 3 : 0;
-                <a href="@photos[i].Url" class="gl-tile @(i >= 4 ? "hidden" : "")" data-photo-viewer="galeria" data-caption="@photos[i].Caption" target="_blank" rel="noopener">
+                <a href="@photos[i].Url" class="gl-tile @(i >= 4 ? "hidden" : "")" data-photo-viewer="galeria" data-caption="@Viewer(i)" target="_blank" rel="noopener">
                     <img src="@photos[i].Url" alt="@Alt(i)" loading="lazy" decoding="async" />
                     @if (more > 0)
                     {
@@ -48,7 +54,7 @@
                 @for (var i = 0; i < total; i++)
                 {
                     <li class="gl-cine-slide" data-gallery-slide>
-                        <a href="@photos[i].Url" data-photo-viewer="galeria" data-caption="@photos[i].Caption" target="_blank" rel="noopener">
+                        <a href="@photos[i].Url" data-photo-viewer="galeria" data-caption="@Viewer(i)" target="_blank" rel="noopener">
                             <img src="@photos[i].Url" alt="@Alt(i)" loading="@(i < 2 ? "eager" : "lazy")" decoding="async" />
                         </a>
                         <div class="gl-cine-cap">
@@ -74,7 +80,7 @@
     case GalleryLayout.Spotlight:
         <div class="gl-cover mt-4" data-gallery-spotlight>
             <div class="gl-cover-main">
-                <a href="@photos[0].Url" class="gl-stage" data-photo-viewer="galeria-principal" data-caption="@photos[0].Caption" data-gallery-stage target="_blank" rel="noopener">
+                <a href="@photos[0].Url" class="gl-stage" data-photo-viewer="galeria-principal" data-caption="@Viewer(0)" data-gallery-stage target="_blank" rel="noopener">
                     <img src="@photos[0].Url" alt="@Alt(0)" decoding="async" data-gallery-stage-image />
                 </a>
                 <div class="gl-cover-side">
@@ -82,6 +88,7 @@
                         <p class="gl-eyebrow tabular-nums" data-gallery-counter>@Counter(0)</p>
                         <p class="mt-3 font-display text-2xl font-bold leading-tight" data-gallery-stage-caption>@(photos[0].Caption ?? Model.BusinessName)</p>
                         <p class="mt-2 text-sm text-gris-400">@Model.BusinessName</p>
+                        <p class="gl-credit mt-3 text-xs text-gris-400" data-gallery-stage-credit>@(photos[0].Credit is { } firstCredit ? $"Foto: {firstCredit}" : null)</p>
                     </div>
                     @if (total > 1)
                     {
@@ -98,7 +105,7 @@
                     @for (var i = 0; i < total; i++)
                     {
                         <li>
-                            <a href="@photos[i].Url" class="gl-thumb" aria-current="@(i == 0 ? "true" : null)" data-gallery-thumb data-caption="@photos[i].Caption" data-counter="@Counter(i)" aria-label="Ver foto @(i + 1)">
+                            <a href="@photos[i].Url" class="gl-thumb" aria-current="@(i == 0 ? "true" : null)" data-gallery-thumb data-caption="@photos[i].Caption" data-viewer-caption="@Viewer(i)" data-credit="@photos[i].Credit" data-counter="@Counter(i)" aria-label="Ver foto @(i + 1)">
                                 <img src="@photos[i].Url" alt="" loading="lazy" decoding="async" />
                             </a>
                         </li>
@@ -112,7 +119,7 @@
         <div class="gl-essential mt-4">
             @for (var i = 0; i < total; i++)
             {
-                <a href="@photos[i].Url" class="gl-tile" data-photo-viewer="galeria" data-caption="@photos[i].Caption" target="_blank" rel="noopener">
+                <a href="@photos[i].Url" class="gl-tile" data-photo-viewer="galeria" data-caption="@Viewer(i)" target="_blank" rel="noopener">
                     <img src="@photos[i].Url" alt="@Alt(i)" loading="lazy" decoding="async" width="400" height="300" />
                     @if (photos[i].Caption is { } caption)
                     {
@@ -122,4 +129,27 @@
             }
         </div>
         break;
+}
+
+@if (credited.Count > 0)
+{
+    <details class="gl-credits mt-3">
+        <summary>Créditos de las fotos</summary>
+        <ul class="mt-2 grid gap-1">
+            @foreach (var photo in credited)
+            {
+                <li>
+                    @if (photo.SourceUrl is not null)
+                    {
+                        <a href="@photo.SourceUrl" target="_blank" rel="noopener nofollow" class="underline-offset-2 hover:underline">@(photo.Caption ?? "Foto")</a>
+                    }
+                    else
+                    {
+                        <span>@(photo.Caption ?? "Foto")</span>
+                    }
+                    <span class="text-gris-500">— @photo.Credit</span>
+                </li>
+            }
+        </ul>
+    </details>
 }

@@ -333,4 +333,4 @@ public sealed record TrendChartModel(string Title, IReadOnlyList<TrendSeries> Se
 public sealed record FavoritesFabModel(string? FirstName, string? CityName, string? CityCode);
 
 /// <summary>Galería pública de una ficha con la plantilla que permite su plan (Listings/_Gallery).</summary>
-public sealed record GalleryViewModel(IReadOnlyList<(string Url, string? Caption)> Photos, GalleryLayout Layout, string BusinessName);
+public sealed record GalleryViewModel(IReadOnlyList<GalleryPhoto> Photos, GalleryLayout Layout, string BusinessName);

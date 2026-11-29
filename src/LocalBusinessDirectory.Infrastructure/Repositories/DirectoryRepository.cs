@@ -106,7 +106,7 @@ public sealed class DirectoryRepository(AppDbContext db) : IDirectoryRepository
             .ToLookup(i => i.OfferingId);
         services = services.Select(s => s with { Images = serviceImages[s.Id].Select(i => new ServiceImageDto(i.Id, i.StorageKey)).ToList() }).ToList();
         var gallery = await db.BusinessImages.AsNoTracking().Where(i => i.BusinessId == core.Id && i.Kind == ImageKind.Gallery)
-            .OrderBy(i => i.SortOrder).ThenBy(i => i.CreatedAt).Select(i => new { i.StorageKey, i.Caption }).ToListAsync(cancellationToken);
+            .OrderBy(i => i.SortOrder).ThenBy(i => i.CreatedAt).Select(i => new { i.StorageKey, i.Caption, i.Credit, i.SourceUrl }).ToListAsync(cancellationToken);
 
         return new BusinessDetailData(
             core.Id, core.OwnerId, core.Name, core.Slug, core.ShortDescription, core.Description, core.Status, core.StatusReason, core.IsVerified,
@@ -118,7 +118,7 @@ public sealed class DirectoryRepository(AppDbContext db) : IDirectoryRepository
             hours.OrderBy(h => Array.IndexOf(OpeningHours.WeekOrder, h.Day)).ThenBy(h => h.OpensAt).Select(h => new HourInterval(h.Day, h.OpensAt, h.ClosesAt)).ToList(),
             exceptions.Select(e => new HourExceptionRule(e.Date, e.IsClosed, e.OpensAt, e.ClosesAt)).ToList(),
             services,
-            gallery.Select(g => (g.StorageKey, g.Caption)).ToList(),
+            gallery.Select(g => new GalleryPhoto(g.StorageKey, g.Caption, g.Credit, g.SourceUrl)).ToList(),
             core.Kind, core.Kind == ListingKind.Place ? core.Place : null)
         {
             GalleryLayout = core.GalleryLayout,

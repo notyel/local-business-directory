@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using LocalBusinessDirectory.Application.Common;
+using LocalBusinessDirectory.Domain.Businesses;
 using LocalBusinessDirectory.Domain.Monetization;
 
 namespace LocalBusinessDirectory.Application.Monetization;
@@ -14,6 +15,14 @@ public sealed record PlanLimits(int PlanId, string PlanCode, string PlanName, in
 
     /// <summary>Plan de pago vigente (con fecha de vencimiento): el plan gratuito no tiene <see cref="EndsAt"/>.</summary>
     public bool IsPaid => EndsAt is not null;
+
+    /// <summary>
+    /// Límites de galería según el tipo de ficha: los lugares de interés no tienen plan, así que reciben
+    /// el cupo editorial (<see cref="PlaceGallery"/>) y todas las plantillas.
+    /// </summary>
+    public PlanLimits ForListing(ListingKind kind) => kind == ListingKind.Place
+        ? this with { PlanName = PlaceGallery.PlanName, MaxGalleryPhotos = PlaceGallery.MaxPhotos, GalleryLayouts = Domain.Businesses.GalleryLayouts.All.Length }
+        : this;
 }
 
 public sealed record PlanDto(int Id, string Code, string Name, string? Description, long MonthlyPriceCop, int MaxGalleryPhotos, int MaxServices, bool IncludesAnalytics, int SearchBoost, bool IsDefault, bool IsActive, int SortOrder)

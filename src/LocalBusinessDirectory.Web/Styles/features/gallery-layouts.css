@@ -8,6 +8,11 @@
   .gl-cap-hover { @apply opacity-0 transition-opacity duration-200; }
   .gl-tile:hover .gl-cap-hover, .gl-tile:focus-visible .gl-cap-hover { @apply opacity-100; }
   .gl-eyebrow { @apply text-xs font-semibold uppercase tracking-[0.14em] text-amarillo-300; }
+  .gl-credit:empty { @apply hidden; }
+
+  /* Créditos de fotos de terceros (atribución que exigen las licencias libres) */
+  .gl-credits { @apply text-xs text-gris-600; }
+  .gl-credits summary { @apply inline-flex min-h-8 cursor-pointer items-center gap-1 font-medium text-gris-600 hover:text-carbon; }
 
   /* Esencial: cuadrícula pareja con bordes finos */
   .gl-essential { @apply grid grid-cols-2 gap-1 overflow-hidden rounded-2xl sm:grid-cols-3; }

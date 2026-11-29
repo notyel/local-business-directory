@@ -229,6 +229,8 @@ internal sealed class BusinessImageConfiguration : IEntityTypeConfiguration<Busi
         b.Property(x => x.StorageKey).HasMaxLength(200).IsRequired();
         b.Property(x => x.ContentType).HasMaxLength(40).IsRequired();
         b.Property(x => x.Caption).HasMaxLength(150);
+        b.Property(x => x.Credit).HasMaxLength(BusinessImage.MaxCreditLength);
+        b.Property(x => x.SourceUrl).HasMaxLength(BusinessImage.MaxSourceUrlLength);
         b.HasIndex(x => new { x.BusinessId, x.Kind });
     }
 }

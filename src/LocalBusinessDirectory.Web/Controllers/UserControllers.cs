@@ -364,7 +364,7 @@ public sealed class MyBusinessesController(
     }
 
     [HttpGet("{id:guid}/galeria")]
-    public async Task<IActionResult> Gallery(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Gallery(Guid id, [FromQuery(Name = "fotos-libres")] bool freePhotos, [FromQuery(Name = "q")] string? query, CancellationToken cancellationToken)
     {
         var model = await gallery.GetAsync(CurrentActor, id, cancellationToken);
         if (!model.Succeeded)
@@ -372,9 +372,49 @@ public sealed class MyBusinessesController(
             return NotFound();
         }
 
-        ViewData["Title"] = "Fotos y logo";
+        // Lugares de interés: búsqueda de fotos con licencia libre (Wikimedia Commons) para alimentar la galería.
+        if (model.Value!.IsPlace && freePhotos)
+        {
+            var search = await gallery.SearchFreePhotosAsync(CurrentActor, id, query, cancellationToken);
+            if (search.Succeeded)
+            {
+                ViewData["FreePhotos"] = search.Value;
+            }
+        }
+
+        ViewData["Title"] = model.Value.IsPlace ? "Fotos del lugar" : "Fotos y logo";
         ViewData["Robots"] = "noindex";
         return View(model.Value);
+    }
+
+    [HttpPost("{id:guid}/galeria/fotos-libres")]
+    [EnableRateLimiting(RateLimitPolicies.Writes)]
+    public async Task<IActionResult> ImportFreePhotos(Guid id, [FromForm(Name = "photo")] List<string>? photos, string? q, CancellationToken cancellationToken)
+    {
+        var result = await gallery.ImportFreePhotosAsync(CurrentActor, id, photos ?? [], cancellationToken);
+        if (HandleStatus(result) is { } status)
+        {
+            return status;
+        }
+
+        if (!result.Succeeded)
+        {
+            FlashError(result.FirstError);
+            return Redirect($"/mis-negocios/{id}/galeria?fotos-libres=true&q={Uri.EscapeDataString(q ?? string.Empty)}#fotos-libres");
+        }
+
+        var value = result.Value!;
+        if (value.Imported > 0)
+        {
+            Flash($"Se {(value.Imported == 1 ? "agregó 1 foto" : $"agregaron {value.Imported} fotos")} con sus créditos a la galería.");
+        }
+
+        if (value.Skipped.Count > 0)
+        {
+            FlashError(string.Join(" ", value.Skipped.Take(4)) + (value.Skipped.Count > 4 ? $" (y {value.Skipped.Count - 4} más)" : string.Empty));
+        }
+
+        return RedirectToAction(nameof(Gallery), new { id });
     }
 
     [HttpPost("{id:guid}/galeria")]

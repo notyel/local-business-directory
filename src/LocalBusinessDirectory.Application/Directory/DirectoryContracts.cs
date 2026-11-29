@@ -155,7 +155,7 @@ public sealed record BusinessDetailData(
     string? FacebookUrl, string? InstagramUrl, string? TikTokUrl, string? XUrl, string? YouTubeUrl,
     string? LogoKey, string? CoverKey, decimal RatingAverage, int ReviewCount, int FavoriteCount, DateTime UpdatedAt,
     IReadOnlyList<HourInterval> Hours, IReadOnlyList<HourExceptionRule> Exceptions,
-    IReadOnlyList<ServiceDto> Services, IReadOnlyList<(string Key, string? Caption)> Gallery,
+    IReadOnlyList<ServiceDto> Services, IReadOnlyList<GalleryPhoto> Gallery,
     ListingKind Kind = ListingKind.Business, PlaceProfile? Place = null)
 {
     public bool IsPlace => Kind == ListingKind.Place;
@@ -168,11 +168,18 @@ public sealed record BusinessDetailData(
     public IReadOnlyList<(Guid Id, string Name)> ServiceCategories { get; init; } = [];
 }
 
+/// <summary>
+/// Foto de la galería pública. En <see cref="BusinessDetailData"/> <see cref="Url"/> lleva la clave de almacenamiento;
+/// el servicio la convierte en URL pública. <see cref="Credit"/> y <see cref="SourceUrl"/> son la atribución de las
+/// fotos de terceros (bancos con licencia libre).
+/// </summary>
+public sealed record GalleryPhoto(string Url, string? Caption, string? Credit = null, string? SourceUrl = null);
+
 public sealed record BusinessDetailDto(
     BusinessDetailData Data,
     string? LogoUrl,
     string? CoverUrl,
-    IReadOnlyList<(string Url, string? Caption)> Gallery,
+    IReadOnlyList<GalleryPhoto> Gallery,
     OpenState OpenState,
     IReadOnlyList<HourExceptionRule> UpcomingExceptions,
     bool IsOwner,

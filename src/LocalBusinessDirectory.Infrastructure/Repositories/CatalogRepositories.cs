@@ -76,7 +76,7 @@ public sealed class BusinessRepository(AppDbContext db) : EfRepository<Business>
         Db.Businesses.Include(b => b.Services).ThenInclude(s => s.Images).Include(b => b.OfferingCategories).Include(b => b.SecondaryCategories).AsSplitQuery().FirstOrDefaultAsync(b => b.Id == id, cancellationToken);
 
     public Task<Business?> FindWithImagesAsync(Guid id, CancellationToken cancellationToken = default) =>
-        Db.Businesses.Include(b => b.Images).FirstOrDefaultAsync(b => b.Id == id, cancellationToken);
+        Db.Businesses.Include(b => b.Images).Include(b => b.Municipality).FirstOrDefaultAsync(b => b.Id == id, cancellationToken);
 
     public Task<Business?> FindBySlugAsync(string slug, CancellationToken cancellationToken = default) =>
         Db.Businesses.FirstOrDefaultAsync(b => b.Slug == slug, cancellationToken);

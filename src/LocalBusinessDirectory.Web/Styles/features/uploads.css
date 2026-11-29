@@ -78,6 +78,17 @@
   .gallery-tool-danger { @apply text-rojo-700 hover:bg-rojo-50; }
   .gallery-caption { @apply flex items-center gap-1 border-t border-gris-100 p-1.5; }
   .gallery-caption-input { @apply min-h-9 w-full min-w-0 rounded-lg border border-transparent bg-transparent px-2 text-sm text-carbon placeholder:text-gris-500 hover:border-gris-200 focus:border-carbon focus:bg-white focus:ring-2 focus:ring-amarillo-300 focus:outline-none; }
+  .gallery-credit { @apply truncate px-3 pb-2.5 text-xs text-gris-500; }
+  .gallery-credit a { @apply underline-offset-2 hover:text-carbon hover:underline; }
+
+  /* Fotos con licencia libre (lugares de interés): resultados seleccionables */
+  .free-photos { @apply grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4; }
+  .free-photo { @apply relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-gris-200 bg-white transition hover:shadow-md; }
+  .free-photo:has(.free-photo-check:checked) { @apply border-carbon ring-2 ring-amarillo-400; }
+  .free-photo img { @apply aspect-[4/3] w-full bg-gris-100 object-cover; }
+  .free-photo-check { @apply absolute top-2.5 left-2.5 h-5 w-5 accent-carbon; }
+  .free-photo-info { @apply grid gap-0.5 p-3 text-xs text-gris-600; }
+  .free-photo-source { @apply mt-1 inline-flex min-h-8 items-center px-1 text-xs font-medium text-gris-600 underline-offset-2 hover:text-carbon hover:underline; }
   .gallery-caption-save { @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gris-500 hover:bg-gris-100 hover:text-carbon; }
   .gallery-caption-save svg { @apply h-4! w-4!; }
 }
