@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using LocalBusinessDirectory.Application.Businesses;
 using LocalBusinessDirectory.Application.Common;
 using LocalBusinessDirectory.Application.Identity;
+using LocalBusinessDirectory.Application.Monetization;
 using LocalBusinessDirectory.Domain.Identity;
 using LocalBusinessDirectory.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
@@ -184,6 +185,19 @@ public class TestApp : WebApplicationFactory<Program>, IAsyncLifetime
         var result = await service.RegisterAsync(new Actor(ownerId, asAdmin), input);
         Assert.True(result.Succeeded, string.Join(" | ", result.Errors.Select(e => $"{e.Field}: {e.Message}")));
         return result.Value!;
+    }
+
+    /// <summary>Activa un plan de pago (solicitud del dueño + pago confirmado por un administrador).</summary>
+    public async Task ActivatePlanAsync(Guid ownerId, Guid businessId, string planCode = "profesional")
+    {
+        var adminId = await EnsureAdminAsync();
+        await using var scope = Scope();
+        var billing = scope.ServiceProvider.GetRequiredService<IBillingService>();
+        var planId = await WithDbAsync(db => db.SubscriptionPlans.Where(p => p.Code == planCode).Select(p => p.Id).SingleAsync());
+        Assert.True((await billing.RequestSubscriptionAsync(new Actor(ownerId, false), businessId, planId, 1)).Succeeded);
+        var orderId = await WithDbAsync(db => db.BillingOrders.Where(o => o.BusinessId == businessId && o.Status == Domain.Monetization.OrderStatus.Pending)
+            .OrderByDescending(o => o.CreatedAt).Select(o => o.Id).FirstAsync());
+        Assert.True((await billing.ConfirmPaymentAsync(new Actor(adminId, true), orderId, new ConfirmPaymentInput { PaymentReference = $"PLAN-{planCode}" })).Succeeded);
     }
 
     public async Task<int> CategoryIdAsync(string slug) =>

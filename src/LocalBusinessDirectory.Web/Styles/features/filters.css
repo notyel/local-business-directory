@@ -3,6 +3,7 @@
  * Escritorio (≥lg): columna a la izquierda que se estira con la página; los cambios se aplican al instante.
  * Móvil: hoja a pantalla completa que se abre con "Filtros"; pie fijo con "Limpiar" y "Ver resultados".
  */
+@reference "../reference.css";
 @layer components {
   .filters-panel {
     @apply invisible fixed inset-0 z-50 flex translate-y-full flex-col bg-white transition-[transform,visibility] duration-200 ease-out;

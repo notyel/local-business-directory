@@ -29,15 +29,23 @@ public interface IBusinessService
     Task<Result> AddServiceAsync(Actor actor, Guid businessId, ServiceInput input, CancellationToken cancellationToken = default);
     Task<Result> UpdateServiceAsync(Actor actor, Guid businessId, Guid serviceId, ServiceInput input, CancellationToken cancellationToken = default);
     Task<Result> DeleteServiceAsync(Actor actor, Guid businessId, Guid serviceId, CancellationToken cancellationToken = default);
+
+    Task<Result> AddOfferingCategoryAsync(Actor actor, Guid businessId, string name, CancellationToken cancellationToken = default);
+    Task<Result> RenameOfferingCategoryAsync(Actor actor, Guid businessId, Guid categoryId, string name, CancellationToken cancellationToken = default);
+    Task<Result> DeleteOfferingCategoryAsync(Actor actor, Guid businessId, Guid categoryId, CancellationToken cancellationToken = default);
+    Task<Result> MoveOfferingCategoryAsync(Actor actor, Guid businessId, Guid categoryId, int direction, CancellationToken cancellationToken = default);
+    Task<Result<int>> AssignOfferingsAsync(Actor actor, Guid businessId, IReadOnlyCollection<Guid> serviceIds, Guid? categoryId, CancellationToken cancellationToken = default);
+    Task<Result<int>> CreateCategoriesFromDescriptionsAsync(Actor actor, Guid businessId, CancellationToken cancellationToken = default);
 }
 
-public sealed class BusinessService(
+public sealed partial class BusinessService(
     IBusinessRepository businesses,
     IUserRepository users,
     ICategoryService categories,
     IGeographyService geography,
     IPlanLimitService planLimits,
     IAuditService audit,
+    IFileStorage storage,
     IUnitOfWork unitOfWork,
     IClock clock) : IBusinessService
 {
@@ -377,10 +385,24 @@ public sealed class BusinessService(
         }
 
         var limits = await planLimits.GetForBusinessAsync(business.Id, cancellationToken);
-        return Result.Success(new ServicesDto(business.Id, business.Name, business.Slug,
-            business.Services.OrderBy(s => s.SortOrder).ThenBy(s => s.Name)
-                .Select(s => new ServiceDto(s.Id, s.Name, s.Description, s.PriceFrom, s.SortOrder)).ToList(),
-            limits.MaxServices, limits.PlanName));
+        var services = business.Services.OrderBy(s => s.SortOrder).ThenBy(s => s.Name)
+            .Select(s => new ServiceDto(s.Id, s.Name, s.Description, s.PriceFrom, s.SortOrder)
+            {
+                CategoryId = s.CategoryId,
+                Images = s.Images.OrderBy(i => i.SortOrder).ThenBy(i => i.CreatedAt).Select(i => new ServiceImageDto(i.Id, storage.GetPublicUrl(i.StorageKey))).ToList()
+            }).ToList();
+        var counts = services.Where(s => s.CategoryId is not null).GroupBy(s => s.CategoryId!.Value).ToDictionary(g => g.Key, g => g.Count());
+        var menuCategories = business.OfferingCategories.OrderBy(c => c.SortOrder).ThenBy(c => c.CreatedAt)
+            .Select(c => new OfferingCategoryDto(c.Id, c.Name, c.SortOrder, counts.GetValueOrDefault(c.Id))).ToList();
+        return Result.Success(new ServicesDto(business.Id, business.Name, business.Slug, services, limits.MaxServices, limits.PlanName)
+        {
+            MaxProductImages = limits.MaxProductImages,
+            MaxCategories = limits.MaxProductCategories,
+            Categories = menuCategories,
+            SuggestedCategories = menuCategories.Count == 0 && limits.MaxProductCategories > 0
+                ? MenuGrouping.SuggestFromDescriptions(services).Take(limits.MaxProductCategories).ToList()
+                : []
+        });
     }
 
     public async Task<Result> AddServiceAsync(Actor actor, Guid businessId, ServiceInput input, CancellationToken cancellationToken = default)
@@ -409,7 +431,8 @@ public sealed class BusinessService(
             Name = input.Name.Trim(),
             Description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description.Trim(),
             PriceFrom = input.PriceFrom,
-            SortOrder = input.SortOrder
+            SortOrder = input.SortOrder,
+            CategoryId = limits.MaxProductCategories > 0 ? OwnCategory(business, input.CategoryId) : null
         });
         await RefreshKeywordsAsync(business, business.Services.Select(s => s.Name).ToList(), cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
@@ -440,6 +463,12 @@ public sealed class BusinessService(
         service.Description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description.Trim();
         service.PriceFrom = input.PriceFrom;
         service.SortOrder = input.SortOrder;
+        // Sin el beneficio de categorías la asignación se conserva tal cual (el formulario no la muestra).
+        if ((await planLimits.GetForBusinessAsync(business.Id, cancellationToken)).MaxProductCategories > 0)
+        {
+            service.CategoryId = OwnCategory(business, input.CategoryId);
+        }
+
         await RefreshKeywordsAsync(business, business.Services.Select(s => s.Name).ToList(), cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Success();
@@ -459,9 +488,15 @@ public sealed class BusinessService(
             return Result.NotFound();
         }
 
+        var imageKeys = service.Images.Select(i => i.StorageKey).ToList();
         business.Services.Remove(service);
         await RefreshKeywordsAsync(business, business.Services.Select(s => s.Name).ToList(), cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        foreach (var key in imageKeys)
+        {
+            await storage.DeleteAsync(key, cancellationToken);
+        }
+
         return Result.Success();
     }
 

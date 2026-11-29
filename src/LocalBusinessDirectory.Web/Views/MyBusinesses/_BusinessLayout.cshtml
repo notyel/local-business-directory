@@ -27,6 +27,10 @@
         ])
     };
 }
+@section Styles {
+    <css-bundle files="~/css/features/account.css" />
+    @await RenderSectionAsync("Styles", required: false)
+}
 @section Head {
     @await RenderSectionAsync("Head", required: false)
 }

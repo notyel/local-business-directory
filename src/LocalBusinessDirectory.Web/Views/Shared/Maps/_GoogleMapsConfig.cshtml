@@ -1,0 +1,7 @@
+@inject IOptions<GoogleMapsOptions> Maps
+@* Clave de Google Maps para js/core/google-maps.js, que carga la API solo cuando la vista tiene un mapa.
+   Va en la @section Head de las vistas con mapa; sin mapas activos no se emite nada. *@
+@if (Maps.Value.Enabled)
+{
+    <meta name="google-maps-key" content="@Maps.Value.ApiKey" />
+}

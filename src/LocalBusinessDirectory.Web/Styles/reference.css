@@ -1,0 +1,8 @@
+/*
+ * Referencia para las hojas por funcionalidad (Styles/features/*.css): da a @apply los tokens de marca, el tema de
+ * Tailwind y las primitivas @utility sin generar CSS ni escanear las vistas (las utilidades salen solo en site.css).
+ * Uso, primera regla de cada hoja: @reference "../reference.css";
+ */
+@import "tailwindcss" source(none);
+@import "./tokens/theme.css";
+@import "./utilities.css";

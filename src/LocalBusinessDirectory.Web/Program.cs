@@ -34,6 +34,7 @@ builder.Services.Configure<LegalOptions>(configuration.GetSection(LegalOptions.S
 builder.Services.Configure<GoogleMapsOptions>(configuration.GetSection(GoogleMapsOptions.SectionName));
 builder.Services.AddSingleton<IAppUrls, AppUrls>();
 builder.Services.AddSingleton<ScriptImportMap>();
+builder.Services.AddSingleton<CssBundles>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<UserLocation>();
 builder.Services.AddScoped<UserFavorites>();
@@ -181,6 +182,12 @@ builder.Services.AddResponseCompression(options =>
     options.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(["image/svg+xml", "application/xml"]);
 });
 
+// Recarga en caliente: Tailwind regenera site.css en cuanto cambian las vistas o Styles/ (solo en desarrollo).
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddHostedService<TailwindWatchService>();
+}
+
 builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database");
 builder.Services.AddHsts(options =>
 {
@@ -224,6 +231,8 @@ if (!app.Environment.IsDevelopment())
     app.UseResponseCompression();
 }
 app.UseMiddleware<SecurityHeadersMiddleware>();
+// Hojas por vista agrupadas por <css-bundle> (un solo archivo por vista en producción, /bundles/{hash}.css).
+app.UseMiddleware<CssBundleMiddleware>();
 
 app.UseStaticFiles(new StaticFileOptions
 {

@@ -40,6 +40,7 @@ public sealed class ReviewPhotosAndPagesTests(TestApp app)
         var ownerEmail = Samples.Email("ph-owner");
         var owner = await app.CreateUserAsync(ownerEmail);
         var business = await app.CreateBusinessAsync(owner);
+        await app.ActivatePlanAsync(owner, business.Id); // las reseñas con fotos son un beneficio de pago
         var visitor = await app.CreateUserAsync(Samples.Email("ph-visitor"));
 
         var tooMany = await ReviewAsync(visitor, business.Id, 5, photos: 5);
@@ -93,6 +94,7 @@ public sealed class ReviewPhotosAndPagesTests(TestApp app)
     {
         var owner = await app.CreateUserAsync(Samples.Email("hl-owner"));
         var business = await app.CreateBusinessAsync(owner);
+        await app.ActivatePlanAsync(owner, business.Id);
         var users = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => app.CreateUserAsync(Samples.Email("hl"), name: "Cliente Feliz")));
 
         Assert.True((await ReviewAsync(users[0], business.Id, 5, LongComment, photos: 2)).Succeeded);
@@ -139,6 +141,7 @@ public sealed class ReviewPhotosAndPagesTests(TestApp app)
     {
         var owner = await app.CreateUserAsync(Samples.Email("form-owner"));
         var business = await app.CreateBusinessAsync(owner);
+        await app.ActivatePlanAsync(owner, business.Id);
         var email = Samples.Email("form-visitor");
         await app.CreateUserAsync(email);
         var browser = app.CreateBrowser();

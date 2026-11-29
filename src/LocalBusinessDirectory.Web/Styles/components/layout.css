@@ -6,6 +6,11 @@
   .page-title { @apply font-display text-[28px] leading-tight font-extrabold sm:text-[34px]; }
   .prose-text { @apply whitespace-pre-line leading-relaxed text-gris-700; }
   .link { @apply font-semibold text-carbon underline decoration-rojo-500 decoration-2 underline-offset-[3px] hover:decoration-carbon; }
+  /* Listas largas plegables (ui.js): botón con aspecto de enlace. */
+  [data-show-more][data-collapsed="true"] [data-more-item="true"] { display: none !important; } /* gana a utilidades como .flex */
+  .show-more { @apply cursor-pointer self-start text-sm font-semibold text-rojo-600 hover:text-carbon hover:underline; }
   .icon-circle { @apply flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gris-100 text-carbon; }
   .photo-placeholder { @apply flex items-center justify-center bg-gris-100 text-gris-400; }
+  /* Número de paso en listas de consejos (Galería, Plan). */
+  .tip-dot { @apply flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-carbon text-xs font-bold text-amarillo-400; }
 }

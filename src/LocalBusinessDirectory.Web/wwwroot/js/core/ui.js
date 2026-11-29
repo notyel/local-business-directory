@@ -55,12 +55,27 @@ document.addEventListener('click', async (event) => {
   try {
     await navigator.clipboard.writeText(url);
     if (label) {
+      const original = label.dataset.shareOriginal ??= label.textContent;
       label.textContent = 'Enlace copiado';
-      setTimeout(() => { label.textContent = 'Compartir'; }, 2500);
+      setTimeout(() => { label.textContent = original; }, 2500);
     }
   } catch {
     window.prompt('Copia este enlace:', url);
   }
+});
+
+// Listas largas: [data-show-more] oculta los [data-more-item="true"] mientras tenga data-collapsed="true";
+// el botón [data-show-more-toggle] alterna entre "Mostrar más" y "Mostrar menos".
+document.addEventListener('click', (event) => {
+  const toggle = event.target.closest('[data-show-more-toggle]');
+  const list = toggle?.closest('[data-show-more]');
+  if (!list) {
+    return;
+  }
+  const collapsed = list.dataset.collapsed !== 'true';
+  list.dataset.collapsed = String(collapsed);
+  toggle.setAttribute('aria-expanded', String(!collapsed));
+  toggle.textContent = collapsed ? 'Mostrar más' : 'Mostrar menos';
 });
 
 // Navegación de secciones: resalta el enlace de la sección visible ([data-section-nav] > a[href^="#"]).
@@ -85,14 +100,3 @@ if (accountCurrent && accountCurrent.parentElement.scrollWidth > accountCurrent.
   nav.scrollLeft += accountCurrent.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - accountCurrent.offsetWidth) / 2;
 }
 
-// Mensaje de resultado (Feedback/_Flash): se abre como ventana modal; se cierra con el botón, Esc o clic fuera.
-const flash = document.querySelector('dialog[data-flash]');
-if (flash) {
-  // Llega con [open] para verse sin JavaScript. Se quita el atributo (no close(): su evento «close» llegaría
-  // después y borraría la ventana recién abierta) y se vuelve a abrir como modal.
-  flash.removeAttribute('open');
-  flash.showModal();
-  flash.querySelector('[data-flash-close]')?.addEventListener('click', () => flash.close());
-  flash.addEventListener('click', (event) => { if (event.target === flash) { flash.close(); } });
-  flash.addEventListener('close', () => flash.remove());
-}

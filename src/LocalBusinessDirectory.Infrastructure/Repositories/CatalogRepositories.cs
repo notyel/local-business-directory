@@ -73,7 +73,7 @@ public sealed class BusinessRepository(AppDbContext db) : EfRepository<Business>
         Db.Businesses.Include(b => b.Hours).Include(b => b.HourExceptions).AsSplitQuery().FirstOrDefaultAsync(b => b.Id == id, cancellationToken);
 
     public Task<Business?> FindWithServicesAsync(Guid id, CancellationToken cancellationToken = default) =>
-        Db.Businesses.Include(b => b.Services).Include(b => b.SecondaryCategories).AsSplitQuery().FirstOrDefaultAsync(b => b.Id == id, cancellationToken);
+        Db.Businesses.Include(b => b.Services).ThenInclude(s => s.Images).Include(b => b.OfferingCategories).Include(b => b.SecondaryCategories).AsSplitQuery().FirstOrDefaultAsync(b => b.Id == id, cancellationToken);
 
     public Task<Business?> FindWithImagesAsync(Guid id, CancellationToken cancellationToken = default) =>
         Db.Businesses.Include(b => b.Images).FirstOrDefaultAsync(b => b.Id == id, cancellationToken);

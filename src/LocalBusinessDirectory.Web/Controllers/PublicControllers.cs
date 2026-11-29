@@ -456,14 +456,53 @@ public sealed class BusinessesController(
         ViewData["Title"] = $"{data.Name} en {data.MunicipalityName}";
         ViewData["Description"] = SeoText.BusinessDescription(data.ShortDescription, data.PrimaryCategory.Name, data.Neighborhood, data.MunicipalityName, data.DepartmentName);
         ViewData["Canonical"] = data.Url;
-        ViewData["OgImage"] = detail.CoverUrl ?? detail.LogoUrl;
+        ViewData["OgImage"] = detail.CoverUrl ?? detail.LogoUrl ?? (detail.SearchEngineVisibility ? detail.Gallery.Select(g => g.Url).FirstOrDefault() : null);
         ViewData["OgType"] = "business.business";
         if (!detail.IsPubliclyVisible || page > 1 || sort != ReviewSort.Newest)
         {
             ViewData["Robots"] = "noindex,follow";
         }
+        else if (detail.SearchEngineVisibility)
+        {
+            // Beneficio de los planes de pago: los buscadores pueden mostrar fotos grandes y fragmentos completos.
+            ViewData["Robots"] = "index,follow,max-image-preview:large,max-snippet:-1";
+        }
 
         return View(model);
+    }
+
+    /// <summary>Menú completo de productos y servicios: la ficha muestra solo los primeros y enlaza aquí.</summary>
+    [HttpGet("{slug}/menu")]
+    public async Task<IActionResult> Menu(string slug, CancellationToken cancellationToken)
+    {
+        var lookup = await directory.GetDetailAsync(slug, User.GetUserId(), User.IsAdmin(), cancellationToken);
+        if (lookup.RedirectPath is not null)
+        {
+            return RedirectPermanent(lookup.RedirectPath + "/menu");
+        }
+
+        if (lookup.Detail is not { } detail)
+        {
+            return NotFound();
+        }
+
+        var data = detail.Data;
+        if (data.IsPlace || data.Services.Count == 0)
+        {
+            return Redirect(data.Url);
+        }
+
+        ViewData["Title"] = $"Menú y productos de {data.Name} en {data.MunicipalityName}";
+        ViewData["Description"] = $"{data.Services.Count} productos y servicios de {data.Name} en {data.MunicipalityName}"
+            + (detail.HasMenuCategories ? $": {string.Join(", ", detail.Menu.Take(4).Select(m => m.Name.ToLowerInvariant()))} y más." : ", con precios y fotos.");
+        ViewData["Canonical"] = data.Url + "/menu";
+        ViewData["OgImage"] = detail.CoverUrl ?? detail.LogoUrl;
+        if (!detail.IsPubliclyVisible)
+        {
+            ViewData["Robots"] = "noindex,follow";
+        }
+
+        return View(detail);
     }
 }
 

@@ -11,7 +11,6 @@
     var place = b.Place ?? new LocalBusinessDirectory.Domain.Businesses.PlaceProfile();
     var typeName = PlaceTypeNames.Name(place.Type);
     var baseUrl = AppConfig.Value.BaseUrl.TrimEnd('/');
-    var nonce = Context.CspNonce();
     var inv = System.Globalization.CultureInfo.InvariantCulture;
     var directionsUrl = $"https://www.google.com/maps/dir/?api=1&destination={b.Latitude.ToString(inv)},{b.Longitude.ToString(inv)}";
     var photos = new List<(string Url, string? Caption)>();
@@ -66,9 +65,11 @@
     };
     var hasVisit = place.VisitorInfo is not null || place.Accessibility is not null || place.BestTimeToVisit is not null;
     var links = new (string? Url, string Label)[] { (b.Website, "Sitio oficial"), (b.FacebookUrl, "Facebook"), (b.InstagramUrl, "Instagram"), (b.TikTokUrl, "TikTok"), (b.XUrl, "X"), (b.YouTubeUrl, "YouTube") };
+    static string LinkIcon(string label) => label switch { "Facebook" => "facebook", "Instagram" => "instagram", "TikTok" => "tiktok", "X" => "x-twitter", "YouTube" => "youtube", _ => "link" };
 }
 @section Head {
     @Html.JsonLdScript(jsonLd)
+    <partial name="Maps/_GoogleMapsConfig" />
 }
 
 <article class="container-page pt-6 pb-4">
@@ -263,11 +264,13 @@
                         }
                         @foreach (var (url, label) in links.Where(l => l.Url is not null))
                         {
-                            <a href="@url" target="_blank" rel="noopener nofollow" class="btn-secondary" data-track="WebsiteClick" data-business="@b.Id"><partial name="UI/_Icon" model='"link"' />@label</a>
+                            <a href="@url" target="_blank" rel="noopener nofollow" class="btn-secondary" data-track="WebsiteClick" data-business="@b.Id"><partial name="UI/_Icon" model="LinkIcon(label)" />@label</a>
                         }
                     </div>
                 </section>
             }
+
+            <partial name="Listings/_ShareCard" model="Model" />
 
             @if (d.IsPubliclyVisible)
             {
@@ -307,11 +310,13 @@
         </div>
     }
 </div>
-
+@section Styles {
+    <css-bundle files="~/css/features/listing-cards.css, ~/css/features/reviews.css, ~/css/features/places.css" />
+}
 @section Scripts {
+    <js-modules files="~/js/features/favorites.js, ~/js/features/card-gallery.js, ~/js/features/tracking.js, ~/js/features/review-photos.js" />
     @if (Maps.Value.Enabled)
     {
-        <script type="module" src="~/js/features/business-map.js" asp-append-version="true" nonce="@nonce"></script>
-        <partial name="Maps/_GoogleMapsLoader" />
+        <js-modules files="~/js/features/business-map.js" />
     }
 }

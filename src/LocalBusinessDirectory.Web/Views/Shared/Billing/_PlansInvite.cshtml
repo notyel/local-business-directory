@@ -34,6 +34,9 @@
                     <ul class="mt-4 space-y-1.5 text-sm text-gris-700">
                         <li class="flex gap-2"><span class="text-exito-600" aria-hidden="true">✓</span>Hasta @plan.MaxGalleryPhotos fotos en la galería</li>
                         <li class="flex gap-2"><span class="text-exito-600" aria-hidden="true">✓</span>Hasta @plan.MaxServices servicios o productos</li>
+                        <li class="flex gap-2"><span class="@(plan.MaxProductImages > 0 ? "text-exito-600" : "text-gris-400")" aria-hidden="true">@(plan.MaxProductImages > 0 ? "✓" : "–")</span>@(plan.MaxProductImages > 0 ? (plan.MaxProductImages == 1 ? "1 foto por producto" : $"Hasta {plan.MaxProductImages} fotos por producto") : "Productos sin fotos")</li>
+                        <li class="flex gap-2"><span class="@(plan.AllowsReviewPhotos ? "text-exito-600" : "text-gris-400")" aria-hidden="true">@(plan.AllowsReviewPhotos ? "✓" : "–")</span>@(plan.AllowsReviewPhotos ? "Reseñas con fotos" : "Reseñas solo con texto")</li>
+                        <li class="flex gap-2"><span class="@(plan.SearchEngineVisibility ? "text-exito-600" : "text-gris-400")" aria-hidden="true">@(plan.SearchEngineVisibility ? "✓" : "–")</span>@(plan.SearchEngineVisibility ? "Visibilidad en buscadores" : "Visibilidad básica en buscadores")</li>
                         <li class="flex gap-2"><span class="@(plan.IncludesAnalytics ? "text-exito-600" : "text-gris-400")" aria-hidden="true">@(plan.IncludesAnalytics ? "✓" : "–")</span>@(plan.IncludesAnalytics ? "Estadísticas detalladas" : "Estadísticas básicas")</li>
                         <li class="flex gap-2"><span class="@(plan.SearchBoost > 0 ? "text-exito-600" : "text-gris-400")" aria-hidden="true">@(plan.SearchBoost > 0 ? "✓" : "–")</span>@(plan.SearchBoost > 0 ? $"Impulso x{plan.SearchBoost} en búsquedas" : "Posicionamiento estándar")</li>
                     </ul>

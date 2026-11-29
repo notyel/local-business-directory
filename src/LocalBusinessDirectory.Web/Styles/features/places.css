@@ -1,4 +1,5 @@
 /* Perfil de lugares de interés */
+@reference "../reference.css";
 @layer components {
   .gallery-mosaic { @apply grid h-64 grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-3xl sm:h-[28rem]; }
   .gallery-mosaic > :first-child { @apply col-span-4 row-span-2 sm:col-span-2; }

@@ -69,6 +69,14 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next, IOptions<Goo
 
     public Task InvokeAsync(HttpContext context)
     {
+        // Las páginas de error (UseStatusCodePagesWithReExecute / UseExceptionHandler) vuelven a pasar por aquí con el
+        // mismo HttpContext. Un nonce nuevo no llegaría a la cabecera (ya la fija el OnStarting de la primera pasada) y
+        // la CSP bloquearía los scripts de la página de error: se conserva el de la primera pasada.
+        if (context.Items.ContainsKey(NonceKey))
+        {
+            return next(context);
+        }
+
         var nonce = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
         context.Items[NonceKey] = nonce;
 
@@ -78,7 +86,11 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next, IOptions<Goo
             headers.XContentTypeOptions = "nosniff";
             headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
             headers.XFrameOptions = "DENY";
-            headers["Permissions-Policy"] = "geolocation=(self), camera=(), microphone=(), payment=()";
+            // Chrome desactiva 'unload' por defecto y Browser Link (solo desarrollo) lo usa: se permite allí para no
+            // llenar la consola de avisos "Permissions policy violation: unload".
+            headers["Permissions-Policy"] = isDevelopment
+                ? "geolocation=(self), camera=(), microphone=(), payment=(), unload=(self)"
+                : "geolocation=(self), camera=(), microphone=(), payment=()";
             headers["Cross-Origin-Opener-Policy"] = "same-origin-allow-popups";
 
             var google = maps.Value.Enabled

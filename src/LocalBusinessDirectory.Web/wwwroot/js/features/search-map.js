@@ -1,10 +1,13 @@
 // Vista de mapa sincronizada con el listado de resultados (Google Maps JavaScript API).
+import { loadGoogleMaps } from '../core/google-maps.js';
 const mapElement = document.getElementById('search-map');
 const resultsElement = document.getElementById('results');
 const searchAreaButton = document.querySelector('[data-search-area]');
 
-if (mapElement && resultsElement && window.lbdMaps) {
-  await window.lbdMaps;
+const maps = mapElement && resultsElement ? loadGoogleMaps() : null;
+
+if (maps) {
+  await maps;
   const { Map: GoogleMap, InfoWindow } = await google.maps.importLibrary('maps');
   const { AdvancedMarkerElement, PinElement } = await google.maps.importLibrary('marker');
 
@@ -23,7 +26,8 @@ if (mapElement && resultsElement && window.lbdMaps) {
   const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function readMarkers() {
-    const json = resultsElement.querySelector('script[data-markers]')?.textContent ?? '[]';
+    // Los marcadores llegan como atributo del listado (Search/_Results), que se reemplaza en cada búsqueda.
+    const json = resultsElement.querySelector('[data-markers]')?.dataset.markers ?? '[]';
     return JSON.parse(json);
   }
 

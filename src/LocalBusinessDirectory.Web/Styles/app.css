@@ -1,7 +1,11 @@
 /*
- * NAYUBA — hoja de estilos de entrada (Tailwind CSS v4).
+ * NAYUBA — hoja de estilos general (Tailwind CSS v4) → wwwroot/css/site.css. La carga _Layout en todas las páginas.
  * Solo importa módulos: no agregar estilos aquí. Convenciones: docs/development/frontend-architecture.md
  * Identidad visual: docs/design/01-identidad-visual.md
+ *
+ * Aquí va únicamente lo que usan el layout y casi todas las vistas. Lo que usa una vista o una familia de vistas va en
+ * Styles/features/{nombre}.css (se compila aparte a wwwroot/css/features/{nombre}.css) y la vista lo pide con
+ * <css-bundle files="..." /> en su @section Styles.
  */
 @import "tailwindcss";
 
@@ -17,23 +21,17 @@
 @import "./base.css";
 @import "./utilities.css";
 
-/* 3. Componentes (un archivo por familia) */
+/* 3. Componentes generales (un archivo por familia) */
 @import "./components/layout.css";
 @import "./components/buttons.css";
 @import "./components/forms.css";
 @import "./components/combobox.css";
-@import "./components/uploads.css";
-@import "./components/business.css";
 @import "./components/cards.css";
 @import "./components/badges.css";
 @import "./components/navigation.css";
 @import "./components/search.css";
-@import "./components/filters.css";
 @import "./components/feedback.css";
+@import "./components/flash-popup.css";
 @import "./components/tables.css";
-@import "./components/places.css";
-@import "./components/account.css";
-@import "./components/reviews.css";
 @import "./components/fab.css";
 @import "./components/motion.css";
-@import "./components/legal.css";

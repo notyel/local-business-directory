@@ -235,7 +235,7 @@ public sealed class MyBusinessesController(
     }
 
     [HttpGet("{id:guid}/servicios")]
-    public async Task<IActionResult> Services(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Services(Guid id, [FromQuery(Name = "categoria")] string? categoria, CancellationToken cancellationToken)
     {
         var services = await businesses.GetServicesAsync(CurrentActor, id, cancellationToken);
         if (!services.Succeeded)
@@ -245,7 +245,56 @@ public sealed class MyBusinessesController(
 
         ViewData["Title"] = "Servicios y productos";
         ViewData["Robots"] = "noindex";
-        return View(new ServicesViewModel { Services = services.Value! });
+        var filter = ServicesViewModel.ParseFilter(categoria, services.Value!.Categories);
+        return View(new ServicesViewModel
+        {
+            Services = services.Value!,
+            Filter = filter,
+            NewService = new ServiceInput { CategoryId = filter is { } f && f != Guid.Empty ? f : null }
+        });
+    }
+
+    [HttpPost("{id:guid}/servicios/categorias")]
+    public async Task<IActionResult> AddOfferingCategory(Guid id, string? name, CancellationToken cancellationToken)
+    {
+        var result = await businesses.AddOfferingCategoryAsync(CurrentActor, id, name ?? string.Empty, cancellationToken);
+        return await AfterServiceChange(id, result, "La categoría se creó.", cancellationToken);
+    }
+
+    [HttpPost("{id:guid}/servicios/categorias/{categoryId:guid}")]
+    public async Task<IActionResult> RenameOfferingCategory(Guid id, Guid categoryId, string? name, CancellationToken cancellationToken)
+    {
+        var result = await businesses.RenameOfferingCategoryAsync(CurrentActor, id, categoryId, name ?? string.Empty, cancellationToken);
+        return await AfterServiceChange(id, result, "La categoría se renombró.", cancellationToken);
+    }
+
+    [HttpPost("{id:guid}/servicios/categorias/{categoryId:guid}/mover")]
+    public async Task<IActionResult> MoveOfferingCategory(Guid id, Guid categoryId, int direction, CancellationToken cancellationToken)
+    {
+        var result = await businesses.MoveOfferingCategoryAsync(CurrentActor, id, categoryId, direction, cancellationToken);
+        return await AfterServiceChange(id, result, null, cancellationToken);
+    }
+
+    [HttpPost("{id:guid}/servicios/categorias/{categoryId:guid}/eliminar")]
+    public async Task<IActionResult> DeleteOfferingCategory(Guid id, Guid categoryId, CancellationToken cancellationToken)
+    {
+        var result = await businesses.DeleteOfferingCategoryAsync(CurrentActor, id, categoryId, cancellationToken);
+        return await AfterServiceChange(id, result, "La categoría se eliminó. Sus productos quedaron sin categoría.", cancellationToken, keepFilter: false);
+    }
+
+    [HttpPost("{id:guid}/servicios/categorias/desde-descripciones")]
+    public async Task<IActionResult> CategoriesFromDescriptions(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await businesses.CreateCategoriesFromDescriptionsAsync(CurrentActor, id, cancellationToken);
+        return await AfterServiceChange(id, result, result.Succeeded ? $"Creamos {Format.Plural(result.Value, "categoría", "categorías")} y ordenamos tus productos." : null, cancellationToken);
+    }
+
+    [HttpPost("{id:guid}/servicios/mover")]
+    public async Task<IActionResult> AssignOfferings(Guid id, [FromForm] List<Guid> serviceIds, [FromForm] string? targetCategory, CancellationToken cancellationToken)
+    {
+        Guid? categoryId = Guid.TryParse(targetCategory, out var parsed) ? parsed : null;
+        var result = await businesses.AssignOfferingsAsync(CurrentActor, id, serviceIds, categoryId, cancellationToken);
+        return await AfterServiceChange(id, result, result.Succeeded ? $"Moviste {Format.Plural(result.Value, "producto", "productos")}." : null, cancellationToken);
     }
 
     [HttpPost("{id:guid}/servicios")]
@@ -267,6 +316,51 @@ public sealed class MyBusinessesController(
     {
         var result = await businesses.DeleteServiceAsync(CurrentActor, id, serviceId, cancellationToken);
         return await AfterServiceChange(id, result, "El servicio se eliminó.", cancellationToken);
+    }
+
+    [HttpPost("{id:guid}/servicios/{serviceId:guid}/fotos")]
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 6 * 1024 * 1024)]
+    [EnableRateLimiting(RateLimitPolicies.Writes)]
+    public async Task<IActionResult> UploadServiceImage(Guid id, Guid serviceId, IFormFile? file, CancellationToken cancellationToken)
+    {
+        if (file is null)
+        {
+            FlashError("Selecciona una imagen.");
+            return RedirectToAction(nameof(Services), new { id });
+        }
+
+        await using var stream = file.OpenReadStream();
+        var result = await gallery.UploadServiceImageAsync(CurrentActor, id, serviceId, new ImageUpload(stream, file.Length, null), cancellationToken);
+        return await AfterServiceChange(id, result, "La foto del producto se subió.", cancellationToken);
+    }
+
+    [HttpPost("{id:guid}/servicios/{serviceId:guid}/fotos/{imageId:guid}/eliminar")]
+    public async Task<IActionResult> DeleteServiceImage(Guid id, Guid serviceId, Guid imageId, CancellationToken cancellationToken)
+    {
+        var result = await gallery.DeleteServiceImageAsync(CurrentActor, id, serviceId, imageId, cancellationToken);
+        return await AfterServiceChange(id, result, "La foto del producto se eliminó.", cancellationToken);
+    }
+
+    [HttpPost("{id:guid}/galeria/plantilla")]
+    public async Task<IActionResult> SetGalleryLayout(Guid id, GalleryLayout layout, CancellationToken cancellationToken)
+    {
+        var result = await gallery.SetLayoutAsync(CurrentActor, id, layout, cancellationToken);
+        if (HandleStatus(result) is { } status)
+        {
+            return status;
+        }
+
+        if (result.Succeeded)
+        {
+            Flash($"Tu galería ahora usa la plantilla {GalleryLayouts.Name(layout)}.");
+        }
+        else
+        {
+            FlashError(result.FirstError);
+        }
+
+        return RedirectToAction(nameof(Gallery), new { id });
     }
 
     [HttpGet("{id:guid}/galeria")]
@@ -464,7 +558,7 @@ public sealed class MyBusinessesController(
         return RedirectToAction(nameof(Plan), new { id });
     }
 
-    private async Task<IActionResult> AfterServiceChange(Guid id, Result result, string success, CancellationToken cancellationToken)
+    private async Task<IActionResult> AfterServiceChange(Guid id, Result result, string? success, CancellationToken cancellationToken, bool keepFilter = true)
     {
         if (HandleStatus(result) is { } status)
         {
@@ -473,7 +567,10 @@ public sealed class MyBusinessesController(
 
         if (result.Succeeded)
         {
-            Flash(success);
+            if (success is not null)
+            {
+                Flash(success);
+            }
         }
         else
         {
@@ -481,7 +578,9 @@ public sealed class MyBusinessesController(
         }
 
         await Task.CompletedTask;
-        return RedirectToAction(nameof(Services), new { id });
+        // Los formularios de la lista envían la categoría que se estaba viendo para volver al mismo filtro.
+        string? categoria = keepFilter && Request.HasFormContentType ? Request.Form["categoria"].FirstOrDefault() : null;
+        return RedirectToAction(nameof(Services), new { id, categoria = string.IsNullOrWhiteSpace(categoria) ? null : categoria });
     }
 
     private async Task<BusinessFormViewModel> BuildFormAsync(BusinessInput input, BusinessEditDto? existing, CancellationToken cancellationToken)

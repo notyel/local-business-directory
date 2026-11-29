@@ -1,7 +1,8 @@
 @model BusinessCardDto
 @{
     // Datos de decisión comunes a la tarjeta y a la fila: calificación en recuadros, líneas con ícono (ubicación,
-    // horario, reseña citada) y servicios destacados. ViewData["Row"] = true usa la variante ancha (fila de resultados).
+    // horario) y servicios destacados. ViewData["Row"] = true usa la variante ancha (fila de resultados), la única que
+    // cita la última reseña (o la descripción corta): en la tarjeta vertical se omite para ganar espacio.
     var row = ViewData["Row"] is true;
     var x = Model.Extras;
     var price = Model.IsPlace
@@ -69,17 +70,17 @@
     </p>
 }
 
-@if (quote is not null)
+@if (row && quote is not null)
 {
     <div class="card-line">
         <span class="card-line-icon"><partial name="UI/_Icon" model='"chat"' /></span>
         <figure class="card-quote">
-            <blockquote class="@(row ? "line-clamp-2" : "line-clamp-3")">“@Format.Excerpt(quote.Comment, row ? 180 : 130)”</blockquote>
+            <blockquote class="line-clamp-2">“@Format.Excerpt(quote.Comment, 180)”</blockquote>
             <figcaption>@Format.ShortName(quote.AuthorName) · @quote.Rating de 5</figcaption>
         </figure>
     </div>
 }
-else if (!string.IsNullOrWhiteSpace(Model.ShortDescription))
+else if (row && !string.IsNullOrWhiteSpace(Model.ShortDescription))
 {
     <p class="line-clamp-2 text-sm leading-relaxed text-gris-600">@Model.ShortDescription</p>
 }

@@ -92,8 +92,13 @@ public sealed class FoundationTests(TestApp app)
         Assert.DoesNotContain("<script>", message.HtmlBody);
         Assert.Contains("&lt;script&gt;", message.HtmlBody);
 
-        await scope.ServiceProvider.GetRequiredService<IEmailDispatcher>().DispatchPendingAsync();
-        await db.Entry(message).ReloadAsync();
+        // El despachador procesa lotes (del más antiguo al más nuevo): otras pruebas pueden haber dejado correos en cola.
+        for (var batch = 0; batch < 20 && message.Status == EmailStatus.Pending; batch++)
+        {
+            await scope.ServiceProvider.GetRequiredService<IEmailDispatcher>().DispatchPendingAsync();
+            await db.Entry(message).ReloadAsync();
+        }
+
         Assert.Equal(EmailStatus.Sent, message.Status);
         Assert.NotNull(message.SentAt);
         Assert.Contains(Directory.GetFiles(app.MailRoot, "*.eml"), f => f.Contains(message.Id.ToString("N")));

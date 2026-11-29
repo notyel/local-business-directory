@@ -1,6 +1,8 @@
 using LocalBusinessDirectory.Application.Catalog;
 using LocalBusinessDirectory.Application.Common;
 using LocalBusinessDirectory.Application.Geography;
+using LocalBusinessDirectory.Application.Monetization;
+using LocalBusinessDirectory.Application.Businesses;
 using LocalBusinessDirectory.Domain.Businesses;
 using LocalBusinessDirectory.Domain.Geography;
 using Microsoft.Extensions.Caching.Memory;
@@ -29,6 +31,7 @@ public sealed class DirectoryService(
     ICategoryService categories,
     IGeographyService geography,
     IFileStorage storage,
+    IPlanLimitService planLimits,
     IMemoryCache cache,
     IClock clock) : IDirectoryService
 {
@@ -238,6 +241,15 @@ public sealed class DirectoryService(
 
         var localNow = clock.ColombiaNow();
         var today = DateOnly.FromDateTime(localNow);
+        var limits = await planLimits.GetForBusinessAsync(data.Id, cancellationToken);
+        var maxProductImages = data.IsPlace ? 0 : limits.MaxProductImages;
+        data = data with
+        {
+            Services = data.Services.Select(s => s with
+            {
+                Images = s.Images.Take(maxProductImages).Select(i => i with { Url = storage.GetPublicUrl(i.Url) }).ToList()
+            }).ToList()
+        };
         return new DetailLookup(new BusinessDetailDto(
             data,
             StoragePaths.Url(storage, data.LogoKey),
@@ -247,7 +259,15 @@ public sealed class DirectoryService(
             data.Exceptions.Where(e => e.Date >= today && e.Date <= today.AddDays(30)).OrderBy(e => e.Date).ToList(),
             isOwner,
             isOwner || viewerIsAdmin,
-            visible), null);
+            visible)
+        {
+            GalleryLayout = GalleryLayouts.Effective(data.GalleryLayout, limits.GalleryLayouts),
+            // Los lugares de interés son editoriales (no tienen plan): sus reseñas siempre admiten fotos.
+            ReviewPhotosEnabled = data.IsPlace || limits.AllowsReviewPhotos,
+            SearchEngineVisibility = data.IsPlace || limits.SearchEngineVisibility,
+            PlanName = limits.PlanName,
+            Menu = MenuGrouping.BuildSections(data.Services, data.IsPlace || limits.MaxProductCategories <= 0 ? [] : data.ServiceCategories)
+        }, null);
     }
 
     public async Task<IReadOnlyList<BusinessCardDto>> GetCardsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default)

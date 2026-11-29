@@ -10,7 +10,7 @@
     var views = T(BusinessEventType.View);
     var contactTypes = new[]
     {
-        (Type: BusinessEventType.WhatsAppClick, Label: "WhatsApp", Icon: "chat", Color: "#12804F"),
+        (Type: BusinessEventType.WhatsAppClick, Label: "WhatsApp", Icon: "whatsapp", Color: "#25D366"),
         (Type: BusinessEventType.PhoneClick, Label: "Teléfono", Icon: "phone", Color: "#17191D"),
         (Type: BusinessEventType.DirectionsClick, Label: "Cómo llegar", Icon: "directions", Color: "#E6B000"),
         (Type: BusinessEventType.WebsiteClick, Label: "Sitio web", Icon: "globe", Color: "#555A61"),
@@ -129,3 +129,6 @@ else
 </div>
 
 <p class="mt-6 text-xs text-gris-600">No se cuentan tus propias visitas ni las de buscadores automáticos. Se cuenta una visita por persona cada 30 minutos.</p>
+@section Styles {
+    <css-bundle files="~/css/features/business-stats.css" />
+}

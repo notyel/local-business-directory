@@ -1,0 +1,50 @@
+/*
+ * Componente FlashPopup (ViewComponents/FlashPopupViewComponent.cs + features/flash-popup.js).
+ * Animación: entrada con resorte suave (tarjeta + fondo + ícono dibujado) y salida con .is-closing.
+ * El <dialog> no recorta ni desplaza (overflow visible): así la tarjeta puede moverse y escalar sin barra de scroll.
+ */
+@layer components {
+  .flash-popup {
+    @apply fixed inset-x-4 top-24 z-[60] mx-auto w-auto max-w-md rounded-3xl border-0 bg-transparent p-0 shadow-none sm:inset-x-0 sm:w-full;
+    overflow: visible;
+  }
+  /* Anula la animación genérica de dialog[open] (motion.css): se anima la tarjeta, no el diálogo. */
+  .flash-popup[open] { animation: none; }
+  .flash-popup:modal { @apply inset-0 top-0 m-auto; max-height: none; }
+  .flash-popup::backdrop { background: rgb(23 25 29 / 0.55); backdrop-filter: blur(3px); }
+
+  .flash-card { @apply relative rounded-3xl border border-gris-200 bg-white px-6 pt-8 pb-6 text-center shadow-2xl sm:px-8; transform-origin: 50% 60%; will-change: transform, opacity; }
+  .flash-icon { @apply mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full ring-8; }
+  .flash-icon-success { @apply bg-exito-600 text-white ring-exito-50; }
+  .flash-icon-error { @apply bg-rojo-600 text-white ring-rojo-50; }
+  .flash-icon-path { stroke-dasharray: 1; stroke-dashoffset: 0; }
+  .flash-close { @apply absolute top-3 right-3 flex h-10 w-10 items-center justify-center rounded-full text-gris-500 transition-colors hover:bg-gris-100 hover:text-carbon; }
+
+  /* Entrada. */
+  .flash-popup[open] .flash-card { animation: flash-card-in 0.48s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .flash-popup[open]::backdrop { animation: flash-backdrop-in 0.3s ease-out both; }
+  .flash-popup[open] .flash-icon { animation: flash-icon-in 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 0.08s both; }
+  .flash-popup[open] .flash-icon-path { animation: flash-draw 0.4s cubic-bezier(0.65, 0, 0.35, 1) 0.26s both; }
+  .flash-popup[open] #flash-title,
+  .flash-popup[open] #flash-message,
+  .flash-popup[open] form { animation: flash-rise 0.42s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .flash-popup[open] #flash-title { animation-delay: 0.1s; }
+  .flash-popup[open] #flash-message { animation-delay: 0.15s; }
+  .flash-popup[open] form { animation-delay: 0.2s; }
+
+  /* Salida (features/flash-popup.js agrega .is-closing y cierra al terminar). */
+  .flash-popup.is-closing .flash-card { animation: flash-card-out 0.2s cubic-bezier(0.4, 0, 1, 1) both; }
+  .flash-popup.is-closing::backdrop { animation: flash-backdrop-out 0.22s ease-in both; }
+}
+
+@keyframes flash-card-in {
+  from { opacity: 0; transform: translateY(18px) scale(0.94); }
+  60% { opacity: 1; }
+  to { opacity: 1; transform: none; }
+}
+@keyframes flash-card-out { to { opacity: 0; transform: translateY(8px) scale(0.97); } }
+@keyframes flash-backdrop-in { from { opacity: 0; } }
+@keyframes flash-backdrop-out { to { opacity: 0; } }
+@keyframes flash-icon-in { from { opacity: 0; transform: scale(0.5); } }
+@keyframes flash-draw { from { stroke-dashoffset: 1; } }
+@keyframes flash-rise { from { opacity: 0; transform: translateY(6px); } }

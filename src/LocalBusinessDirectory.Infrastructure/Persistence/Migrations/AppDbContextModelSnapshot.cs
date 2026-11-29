@@ -74,6 +74,12 @@ namespace LocalBusinessDirectory.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("favorite_count");
 
+                    b.Property<int>("GalleryLayout")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("gallery_layout");
+
                     b.Property<string>("InstagramUrl")
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)")
@@ -425,6 +431,10 @@ namespace LocalBusinessDirectory.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("business_id");
 
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_id");
+
                     b.Property<string>("Description")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
@@ -449,6 +459,9 @@ namespace LocalBusinessDirectory.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("BusinessId")
                         .HasDatabaseName("ix_business_services_business_id");
+
+                    b.HasIndex("CategoryId")
+                        .HasDatabaseName("ix_business_services_category_id");
 
                     b.ToTable("business_services", (string)null);
                 });
@@ -475,6 +488,89 @@ namespace LocalBusinessDirectory.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_business_slug_history_business_id");
 
                     b.ToTable("business_slug_history", (string)null);
+                });
+
+            modelBuilder.Entity("LocalBusinessDirectory.Domain.Businesses.OfferingCategory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("BusinessId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("business_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("name");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.HasKey("Id")
+                        .HasName("pk_business_service_categories");
+
+                    b.HasIndex("BusinessId", "SortOrder")
+                        .HasDatabaseName("ix_business_service_categories_business_id_sort_order");
+
+                    b.ToTable("business_service_categories", (string)null);
+                });
+
+            modelBuilder.Entity("LocalBusinessDirectory.Domain.Businesses.OfferingImage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("BusinessId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("business_id");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("content_type");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("OfferingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("offering_id");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("storage_key");
+
+                    b.HasKey("Id")
+                        .HasName("pk_business_service_images");
+
+                    b.HasIndex("BusinessId")
+                        .HasDatabaseName("ix_business_service_images_business_id");
+
+                    b.HasIndex("OfferingId")
+                        .HasDatabaseName("ix_business_service_images_offering_id");
+
+                    b.ToTable("business_service_images", (string)null);
                 });
 
             modelBuilder.Entity("LocalBusinessDirectory.Domain.Catalog.Category", b =>
@@ -1703,6 +1799,10 @@ namespace LocalBusinessDirectory.Infrastructure.Persistence.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("AllowsReviewPhotos")
+                        .HasColumnType("boolean")
+                        .HasColumnName("allows_review_photos");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -1713,6 +1813,12 @@ namespace LocalBusinessDirectory.Infrastructure.Persistence.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)")
                         .HasColumnName("description");
+
+                    b.Property<int>("GalleryLayouts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("gallery_layouts");
 
                     b.Property<bool>("IncludesAnalytics")
                         .HasColumnType("boolean")
@@ -1729,6 +1835,16 @@ namespace LocalBusinessDirectory.Infrastructure.Persistence.Migrations
                     b.Property<int>("MaxGalleryPhotos")
                         .HasColumnType("integer")
                         .HasColumnName("max_gallery_photos");
+
+                    b.Property<int>("MaxProductCategories")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("max_product_categories");
+
+                    b.Property<int>("MaxProductImages")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_product_images");
 
                     b.Property<int>("MaxServices")
                         .HasColumnType("integer")
@@ -1747,6 +1863,10 @@ namespace LocalBusinessDirectory.Infrastructure.Persistence.Migrations
                     b.Property<int>("SearchBoost")
                         .HasColumnType("integer")
                         .HasColumnName("search_boost");
+
+                    b.Property<bool>("SearchEngineVisibility")
+                        .HasColumnType("boolean")
+                        .HasColumnName("search_engine_visibility");
 
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer")
@@ -2051,6 +2171,12 @@ namespace LocalBusinessDirectory.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_business_services_businesses_business_id");
+
+                    b.HasOne("LocalBusinessDirectory.Domain.Businesses.OfferingCategory", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_business_services_offering_categories_category_id");
                 });
 
             modelBuilder.Entity("LocalBusinessDirectory.Domain.Businesses.BusinessSlugHistory", b =>
@@ -2061,6 +2187,33 @@ namespace LocalBusinessDirectory.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_business_slug_history_businesses_business_id");
+                });
+
+            modelBuilder.Entity("LocalBusinessDirectory.Domain.Businesses.OfferingCategory", b =>
+                {
+                    b.HasOne("LocalBusinessDirectory.Domain.Businesses.Business", null)
+                        .WithMany("OfferingCategories")
+                        .HasForeignKey("BusinessId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_business_service_categories_businesses_business_id");
+                });
+
+            modelBuilder.Entity("LocalBusinessDirectory.Domain.Businesses.OfferingImage", b =>
+                {
+                    b.HasOne("LocalBusinessDirectory.Domain.Businesses.Business", null)
+                        .WithMany()
+                        .HasForeignKey("BusinessId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_business_service_images_businesses_business_id");
+
+                    b.HasOne("LocalBusinessDirectory.Domain.Businesses.BusinessOffering", null)
+                        .WithMany("Images")
+                        .HasForeignKey("OfferingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_business_service_images_business_services_offering_id");
                 });
 
             modelBuilder.Entity("LocalBusinessDirectory.Domain.Catalog.Category", b =>
@@ -2410,9 +2563,16 @@ namespace LocalBusinessDirectory.Infrastructure.Persistence.Migrations
 
                     b.Navigation("Images");
 
+                    b.Navigation("OfferingCategories");
+
                     b.Navigation("SecondaryCategories");
 
                     b.Navigation("Services");
+                });
+
+            modelBuilder.Entity("LocalBusinessDirectory.Domain.Businesses.BusinessOffering", b =>
+                {
+                    b.Navigation("Images");
                 });
 
             modelBuilder.Entity("LocalBusinessDirectory.Domain.Catalog.Category", b =>

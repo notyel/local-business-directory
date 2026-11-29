@@ -11,7 +11,7 @@
             <input type="hidden" name="favorite" value="@(Model.IsFavorite ? "false" : "true")" />
             <input type="hidden" name="returnUrl" value="@b.Url" />
             <button type="submit" class="btn-secondary" aria-pressed="@(Model.IsFavorite ? "true" : "false")" data-favorite-button>
-                <svg viewBox="0 0 24 24" class="h-5 w-5 @(Model.IsFavorite ? "fill-rojo-500 text-rojo-500" : "fill-none")" stroke="currentColor" stroke-width="1.75" aria-hidden="true" data-favorite-icon><path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z" /></svg>
+                <svg viewBox="0 0 24 24" class="h-5 w-5 @(Model.IsFavorite ? "fill-rojo-500 text-rojo-500" : "fill-none")" stroke="currentColor" stroke-width="1.75" aria-hidden="true" data-favorite-icon><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" /></svg>
                 <span data-favorite-label>@(Model.IsFavorite ? "Guardado" : "Guardar")</span>
             </button>
         </form>

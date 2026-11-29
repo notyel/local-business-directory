@@ -1,4 +1,5 @@
 /* Reseñas con fotos: miniaturas, fotos de clientes, zona de carga y visor a pantalla completa. */
+@reference "../reference.css";
 @layer components {
   .review-thumb { @apply block h-22 w-22 overflow-hidden rounded-xl border border-gris-200 bg-gris-100 transition hover:opacity-90 focus-visible:outline-2; }
   .review-thumb img { @apply h-full w-full object-cover; }

@@ -31,7 +31,14 @@ public sealed class PlanLimitService(IBillingRepository billing, IPlanRepository
     }
 
     private static PlanLimits ToLimits(SubscriptionPlan plan, DateTime? endsAt) =>
-        new(plan.Id, plan.Code, plan.Name, plan.MaxGalleryPhotos, plan.MaxServices, plan.IncludesAnalytics, plan.SearchBoost, endsAt);
+        new(plan.Id, plan.Code, plan.Name, plan.MaxGalleryPhotos, plan.MaxServices, plan.IncludesAnalytics, plan.SearchBoost, endsAt)
+        {
+            MaxProductImages = plan.MaxProductImages,
+            AllowsReviewPhotos = plan.AllowsReviewPhotos,
+            GalleryLayouts = plan.GalleryLayouts,
+            SearchEngineVisibility = plan.SearchEngineVisibility,
+            MaxProductCategories = plan.MaxProductCategories
+        };
 }
 
 public interface IBillingService
@@ -337,6 +344,11 @@ public sealed class PlanAdminService(IPlanRepository plans, IAuditService audit,
             MaxServices = plan.MaxServices,
             IncludesAnalytics = plan.IncludesAnalytics,
             SearchBoost = plan.SearchBoost,
+            MaxProductImages = plan.MaxProductImages,
+            AllowsReviewPhotos = plan.AllowsReviewPhotos,
+            GalleryLayouts = plan.GalleryLayouts,
+            SearchEngineVisibility = plan.SearchEngineVisibility,
+            MaxProductCategories = plan.MaxProductCategories,
             IsActive = plan.IsActive,
             SortOrder = plan.SortOrder
         };
@@ -373,6 +385,11 @@ public sealed class PlanAdminService(IPlanRepository plans, IAuditService audit,
         plan.MaxServices = input.MaxServices;
         plan.IncludesAnalytics = input.IncludesAnalytics;
         plan.SearchBoost = input.SearchBoost;
+        plan.MaxProductImages = input.MaxProductImages;
+        plan.AllowsReviewPhotos = input.AllowsReviewPhotos;
+        plan.GalleryLayouts = Math.Clamp(input.GalleryLayouts, 1, GalleryLayouts.All.Length);
+        plan.SearchEngineVisibility = input.SearchEngineVisibility;
+        plan.MaxProductCategories = input.MaxProductCategories;
         plan.IsActive = input.IsActive;
         plan.SortOrder = input.SortOrder;
         audit.Record(actor, id is null ? "plan.create" : "plan.update", "SubscriptionPlan", plan.Code);
@@ -425,7 +442,14 @@ public sealed class PlanAdminService(IPlanRepository plans, IAuditService audit,
     }
 
     internal static PlanDto ToDto(SubscriptionPlan p) =>
-        new(p.Id, p.Code, p.Name, p.Description, p.MonthlyPriceCop, p.MaxGalleryPhotos, p.MaxServices, p.IncludesAnalytics, p.SearchBoost, p.IsDefault, p.IsActive, p.SortOrder);
+        new(p.Id, p.Code, p.Name, p.Description, p.MonthlyPriceCop, p.MaxGalleryPhotos, p.MaxServices, p.IncludesAnalytics, p.SearchBoost, p.IsDefault, p.IsActive, p.SortOrder)
+        {
+            MaxProductImages = p.MaxProductImages,
+            AllowsReviewPhotos = p.AllowsReviewPhotos,
+            GalleryLayouts = p.GalleryLayouts,
+            SearchEngineVisibility = p.SearchEngineVisibility,
+            MaxProductCategories = p.MaxProductCategories
+        };
 
     internal static FeaturedOfferDto ToDto(FeaturedOffer o) => new(o.Id, o.Name, o.Scope, o.DurationDays, o.PriceCop, o.IsActive);
 }

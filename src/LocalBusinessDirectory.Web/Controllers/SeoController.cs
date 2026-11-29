@@ -164,6 +164,11 @@ public sealed class SeoController(ISeoService seo, IOptions<AppOptions> options,
                 w.WriteElementString("lastmod", Ns, modified.ToString("yyyy-MM-dd"));
             }
 
+            if (url.Priority is { } priority)
+            {
+                w.WriteElementString("priority", Ns, priority.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
+            }
+
             w.WriteEndElement();
         }
 

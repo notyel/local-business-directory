@@ -15,6 +15,22 @@ public class SubscriptionPlan
     public int MaxServices { get; set; }
     public bool IncludesAnalytics { get; set; }
     public int SearchBoost { get; set; }
+
+    /// <summary>Fotos por producto o servicio (0 = sin fotos en el catálogo).</summary>
+    public int MaxProductImages { get; set; }
+
+    /// <summary>Los clientes pueden adjuntar fotos a sus reseñas mientras el plan esté activo.</summary>
+    public bool AllowsReviewPhotos { get; set; }
+
+    /// <summary>Cuántas plantillas de galería puede elegir el negocio (ver <c>GalleryLayouts</c>).</summary>
+    public int GalleryLayouts { get; set; } = 1;
+
+    /// <summary>Categorías propias que el negocio puede crear para ordenar su menú (0 = sin categorías).</summary>
+    public int MaxProductCategories { get; set; }
+
+    /// <summary>Visibilidad en buscadores: datos estructurados completos (catálogo, calificación, fotos) y prioridad en el sitemap.</summary>
+    public bool SearchEngineVisibility { get; set; }
+
     public bool IsDefault { get; set; }
     public bool IsActive { get; set; } = true;
     public int SortOrder { get; set; }

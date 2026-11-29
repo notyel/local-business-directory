@@ -2,6 +2,7 @@
  * Carga de imágenes (Shared/Forms/_ImageDropzone + js/features/uploads.js) y galería de Mis negocios.
  * .dropzone(.dropzone-square|-wide|-gallery) > .dropzone-input + .dropzone-area (> .dropzone-preview + .dropzone-prompt) + .dropzone-queue
  */
+@reference "../reference.css";
 @layer components {
   .dropzone { @apply relative; }
   .dropzone-input { @apply sr-only; }
@@ -79,7 +80,6 @@
   .gallery-caption-input { @apply min-h-9 w-full min-w-0 rounded-lg border border-transparent bg-transparent px-2 text-sm text-carbon placeholder:text-gris-500 hover:border-gris-200 focus:border-carbon focus:bg-white focus:ring-2 focus:ring-amarillo-300 focus:outline-none; }
   .gallery-caption-save { @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gris-500 hover:bg-gris-100 hover:text-carbon; }
   .gallery-caption-save svg { @apply h-4! w-4!; }
-  .tip-dot { @apply flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-carbon text-xs font-bold text-amarillo-400; }
 }
 
 @media (prefers-reduced-motion: reduce) {

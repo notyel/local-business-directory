@@ -97,6 +97,8 @@ internal sealed class SubscriptionPlanConfiguration : IEntityTypeConfiguration<S
         b.Property(p => p.Code).HasMaxLength(30).IsRequired();
         b.Property(p => p.Name).HasMaxLength(60).IsRequired();
         b.Property(p => p.Description).HasMaxLength(300);
+        b.Property(p => p.GalleryLayouts).HasDefaultValue(1);
+        b.Property(p => p.MaxProductCategories).HasDefaultValue(0);
         b.HasIndex(p => p.Code).IsUnique();
         b.HasIndex(p => p.IsDefault).IsUnique().HasFilter("is_default");
     }

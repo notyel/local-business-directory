@@ -1,4 +1,5 @@
-/* Gestión del negocio (Views/MyBusinesses): indicadores, gráficas y planes. */
+/* Estadísticas del negocio (MyBusinesses/Stats): selector de periodo, indicadores, barras, embudo y gráfica bloqueada. */
+@reference "../reference.css";
 @layer components {
   /* Selector segmentado (periodos, filtros cortos): <nav class="segmented"><a aria-current="page">… */
   .segmented { @apply inline-flex gap-1 rounded-xl bg-gris-100 p-1 text-sm; }
@@ -23,21 +24,4 @@
   .locked-chart { @apply relative overflow-hidden rounded-2xl border border-gris-200 bg-white p-5; }
   .locked-chart > svg { @apply opacity-60 blur-[2px]; }
   .locked-chart-overlay { @apply absolute inset-0 flex flex-col items-center justify-center bg-white/70 p-6 text-center backdrop-blur-[1px]; }
-
-  /* Planes */
-  .plan-hero {
-    @apply flex flex-col gap-5 rounded-3xl bg-carbon p-6 text-white sm:p-8 lg:flex-row lg:items-center lg:gap-10;
-    background-image: radial-gradient(circle at 100% 0%, rgb(255 196 0 / 0.2), transparent 45%);
-  }
-  .plan-card { @apply relative flex flex-col rounded-2xl border border-gris-200 bg-white p-6 transition hover:shadow-lg; }
-  .plan-card-recommended { @apply border-amarillo-400 ring-2 ring-amarillo-400; }
-  .plan-card-current { @apply bg-gris-50; }
-  .plan-badge-current { @apply bg-carbon text-white; }
-  .month-picker { @apply grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-2 2xl:grid-cols-4; }
-  .month-picker input { @apply sr-only; }
-  .month-picker label { @apply flex cursor-pointer flex-col items-center rounded-xl border border-gris-200 px-2 py-2 text-center text-sm transition hover:border-gris-400; }
-  .month-picker input:checked + label { @apply border-carbon bg-carbon text-white; }
-  .month-picker input:focus-visible + label { @apply ring-3 ring-amarillo-300; }
-  .featured-offer { @apply flex flex-col rounded-2xl border border-gris-200 bg-white p-5 transition hover:-translate-y-0.5 hover:shadow-md; }
-  .featured-offer > button { @apply mt-auto; }
 }

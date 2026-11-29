@@ -160,6 +160,12 @@ public sealed record BusinessDetailData(
 {
     public bool IsPlace => Kind == ListingKind.Place;
     public string Url => Business.PublicPath(Kind, Slug);
+
+    /// <summary>Plantilla de galería elegida por el negocio (sin validar contra el plan).</summary>
+    public GalleryLayout GalleryLayout { get; init; } = GalleryLayout.Grid;
+
+    /// <summary>Categorías del menú del negocio, en orden (sin validar contra el plan).</summary>
+    public IReadOnlyList<(Guid Id, string Name)> ServiceCategories { get; init; } = [];
 }
 
 public sealed record BusinessDetailDto(
@@ -171,7 +177,26 @@ public sealed record BusinessDetailDto(
     IReadOnlyList<HourExceptionRule> UpcomingExceptions,
     bool IsOwner,
     bool CanManage,
-    bool IsPubliclyVisible);
+    bool IsPubliclyVisible)
+{
+    /// <summary>Plantilla de galería que permite el plan vigente.</summary>
+    public GalleryLayout GalleryLayout { get; init; } = GalleryLayout.Grid;
+
+    /// <summary>Los clientes pueden subir fotos con su reseña y las fotos de reseñas se muestran (plan de pago activo o lugar de interés).</summary>
+    public bool ReviewPhotosEnabled { get; init; }
+
+    /// <summary>Beneficio de visibilidad en buscadores: datos estructurados completos y prioridad en el sitemap.</summary>
+    public bool SearchEngineVisibility { get; init; }
+
+    /// <summary>Nombre del plan vigente, para invitar al dueño a mejorar.</summary>
+    public string PlanName { get; init; } = string.Empty;
+
+    /// <summary>Productos agrupados en secciones de menú; una sola sección si el plan no incluye categorías.</summary>
+    public IReadOnlyList<MenuSection> Menu { get; init; } = [];
+
+    /// <summary>El menú está organizado en categorías del negocio (más de una sección con nombre propio).</summary>
+    public bool HasMenuCategories => Menu.Count > 1 || Menu.Any(s => s.Id is not null);
+}
 
 /// <summary>Resultado de buscar una ficha: el detalle, o la ruta pública vigente si el slug cambió.</summary>
 public sealed record DetailLookup(BusinessDetailDto? Detail, string? RedirectPath);

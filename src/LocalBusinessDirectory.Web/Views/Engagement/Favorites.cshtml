@@ -29,3 +29,9 @@ else
     </div>
     <partial name="Navigation/_Pager" model='new PagerModel(Model.Page, Model.TotalPages, p => $"/favoritos?pagina={p}")' />
 }
+@section Styles {
+    <css-bundle files="~/css/features/listing-cards.css" />
+}
+@section Scripts {
+    <js-modules files="~/js/features/favorites.js, ~/js/features/card-gallery.js, ~/js/features/tracking.js" />
+}

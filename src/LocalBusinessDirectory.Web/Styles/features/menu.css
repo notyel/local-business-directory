@@ -1,0 +1,79 @@
+/*
+ * Menú de productos y servicios:
+ *  - Mis negocios › Servicios y productos: columna de categorías (.menu-admin, .menu-cat), barra para mover (.menu-bulk) y lista (.menu-item).
+ *  - Ficha: vista previa de productos (.menu-preview, .menu-tile, .menu-chip).
+ *  - Página /negocios/{slug}/menu: barra fija (.menu-bar), índice lateral (.menu-index), secciones (.menu-section) en fotos o lista.
+ */
+@reference "../reference.css";
+@layer components {
+  /* ---------- Panel del dueño ---------- */
+  .menu-admin { @apply grid items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]; }
+  .menu-suggest { @apply flex flex-wrap items-center gap-4 rounded-2xl border border-amarillo-200 bg-white p-5; }
+  .menu-suggest-icon { @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amarillo-100 text-amarillo-900; }
+  .menu-upsell { @apply flex flex-wrap items-center gap-4 rounded-2xl border border-dashed border-gris-300 p-5; }
+
+  .menu-cat { @apply flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 rounded-xl px-3 text-[15px] font-medium text-carbon transition hover:bg-gris-50; }
+  .menu-cat-count { @apply shrink-0 text-[13px] text-gris-500 tabular-nums; }
+  .menu-cat.is-active, .menu-cat-row.is-active .menu-cat { @apply bg-amarillo-50 font-bold ring-1 ring-amarillo-200 ring-inset hover:bg-amarillo-50; }
+  .menu-cat-loose { @apply mt-2 border-t border-dashed border-gris-300 pt-2 text-gris-600; }
+  .menu-cat-row { @apply relative flex items-center gap-1; }
+  .menu-cat-menu > summary { @apply list-none; }
+  .menu-cat-menu > summary::-webkit-details-marker { display: none; }
+  .menu-cat-menu[open] > summary { @apply bg-gris-100; }
+  .menu-cat-panel { @apply absolute inset-x-0 top-full z-10 mt-1 rounded-2xl border border-gris-200 bg-white p-3 shadow-lg; }
+  .menu-up svg { @apply rotate-180; }
+
+  .menu-bulk { @apply flex flex-wrap items-center gap-3 bg-carbon px-5 py-2.5 text-white; }
+  .menu-item { @apply border-t border-gris-100 px-5 py-3; }
+  .menu-item-thumb { @apply flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gris-100 text-gris-400; }
+  .menu-item-thumb img { @apply h-full w-full object-cover; }
+  .menu-item-edit > summary::-webkit-details-marker { display: none; }
+  .menu-item-edit[open] > summary .btn-ghost { @apply bg-gris-100; }
+
+  /* ---------- Vista previa en la ficha ---------- */
+  .menu-preview { @apply mt-4 grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3; }
+  .menu-tile { @apply flex min-w-0 flex-col gap-2 text-carbon; }
+  .menu-tile-count { @apply absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-carbon/75 px-2 py-0.5 text-xs font-semibold text-white; }
+  .menu-tile-count svg { @apply h-3.5 w-3.5; }
+  .menu-tile-photo { @apply relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl bg-gris-100 text-gris-400; }
+  .menu-tile-photo img { @apply h-full w-full object-cover transition duration-300; }
+  .menu-tile:hover .menu-tile-photo img { @apply scale-[1.03]; }
+  .menu-tile-name { @apply line-clamp-2 text-[15px] font-semibold leading-snug; }
+  .menu-tile-price { @apply text-[15px] font-bold tabular-nums; }
+  .menu-chip { @apply inline-flex h-9 items-center gap-1.5 rounded-full border border-gris-200 bg-white px-3 text-sm font-medium text-carbon transition hover:border-gris-400; }
+  .menu-chip-count { @apply text-[13px] text-gris-500 tabular-nums; }
+  .menu-link { @apply font-semibold underline decoration-amarillo-400 decoration-2 underline-offset-4 hover:decoration-carbon; }
+
+  /* ---------- Página de menú ---------- */
+  .menu-hero { @apply border-b border-gris-200 bg-white; }
+  .menu-logo { @apply flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-carbon font-display text-xl font-extrabold text-amarillo-400; }
+  .menu-logo img { @apply h-full w-full object-cover; }
+  .menu-bar { @apply sticky top-0 z-20 border-b border-gris-200 bg-gris-50/95 backdrop-blur; }
+  .menu-search { @apply relative w-full sm:w-72 sm:shrink-0; }
+  .menu-search-icon { @apply pointer-events-none absolute left-3.5 top-1/2 flex -translate-y-1/2 text-gris-500; }
+  .menu-search input { @apply pl-11; }
+  .menu-views { @apply flex shrink-0 rounded-xl bg-gris-100 p-[3px]; }
+  .menu-view { @apply flex h-[38px] items-center gap-1.5 rounded-[9px] px-3 text-sm font-semibold text-carbon; }
+  .menu-view[aria-pressed="true"] { @apply bg-white shadow-sm; }
+  .menu-chips { @apply flex min-w-0 flex-1 gap-2 overflow-x-auto py-0.5; scrollbar-width: none; }
+  .menu-chips::-webkit-scrollbar { display: none; }
+  .menu-chips .menu-chip { @apply h-10 shrink-0 whitespace-nowrap; }
+  .menu-chip[aria-current="true"] { @apply border-carbon bg-carbon text-white; }
+  .menu-chip[aria-current="true"] .menu-chip-count { @apply text-gris-300; }
+
+  .menu-layout { @apply grid items-start gap-10 lg:grid-cols-[14.5rem_minmax(0,1fr)]; }
+  .menu-index { @apply sticky top-24 hidden max-h-[calc(100vh-7rem)] overflow-y-auto lg:block; }
+  .menu-index a { @apply flex min-h-10 items-center justify-between gap-2 rounded-[10px] px-3 text-sm font-medium text-gris-700 hover:bg-white hover:text-carbon; }
+  .menu-index a[aria-current="true"] { @apply bg-white font-semibold text-carbon shadow-[inset_3px_0_0_var(--color-amarillo-400)]; }
+
+  .menu-section { @apply flex scroll-mt-28 flex-col gap-5; }
+  .menu-section-head { @apply flex flex-wrap items-baseline justify-between gap-3 border-b border-gris-200 pb-3; }
+  .menu-grid { @apply grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 xl:grid-cols-4; }
+  .menu-list { @apply hidden rounded-2xl border border-gris-200 bg-white px-5; }
+  .menu-row { @apply grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-4 border-b border-gris-100 py-3 last:border-b-0; }
+  .menu-row-photo { @apply flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl bg-gris-100 text-gris-400; }
+  .menu-row-photo img { @apply h-full w-full object-cover; }
+  [data-menu-view="list"] .menu-grid { @apply hidden; }
+  [data-menu-view="list"] .menu-list { @apply block; }
+  .menu-tile[hidden], .menu-row[hidden], .menu-section[hidden] { display: none; }
+}

@@ -158,11 +158,45 @@ public sealed class ServiceInput
     [Range(0, 1000)]
     [Display(Name = "Orden")]
     public int SortOrder { get; set; }
+
+    [Display(Name = "Categoría")]
+    public Guid? CategoryId { get; set; }
 }
 
-public sealed record ServiceDto(Guid Id, string Name, string? Description, long? PriceFrom, int SortOrder);
+public sealed record ServiceDto(Guid Id, string Name, string? Description, long? PriceFrom, int SortOrder)
+{
+    /// <summary>Categoría del menú; null si no tiene o si el plan vigente no muestra categorías.</summary>
+    public Guid? CategoryId { get; init; }
 
-public sealed record ServicesDto(Guid BusinessId, string BusinessName, string Slug, IReadOnlyList<ServiceDto> Services, int MaxServices, string PlanName);
+    /// <summary>Fotos del producto. En la ficha pública ya vienen recortadas al máximo del plan vigente.</summary>
+    public IReadOnlyList<ServiceImageDto> Images { get; init; } = [];
+}
+
+/// <summary>Foto de un producto o servicio; <see cref="Url"/> es la URL pública (o la clave de almacenamiento dentro de los repositorios).</summary>
+public sealed record ServiceImageDto(Guid Id, string Url);
+
+public sealed record ServicesDto(Guid BusinessId, string BusinessName, string Slug, IReadOnlyList<ServiceDto> Services, int MaxServices, string PlanName)
+{
+    public int MaxProductImages { get; init; }
+
+    /// <summary>Categorías del menú que permite el plan (0 = el plan no incluye categorías).</summary>
+    public int MaxCategories { get; init; }
+
+    public IReadOnlyList<OfferingCategoryDto> Categories { get; init; } = [];
+
+    /// <summary>
+    /// Grupos que el dueño escribió en la descripción de varios productos ("Combos", "Snacks"…) y que pueden
+    /// convertirse en categorías de un clic. Solo se calculan cuando el negocio aún no tiene categorías.
+    /// </summary>
+    public IReadOnlyList<string> SuggestedCategories { get; init; } = [];
+
+    public bool CategoriesEnabled => MaxCategories > 0;
+}
+
+public sealed record OfferingCategoryDto(Guid Id, string Name, int SortOrder, int ServiceCount);
+
+/// <summary>Una sección del menú público: una categoría (o "sin categoría", con <see cref="Id"/> null) y sus productos en orden.</summary>
+public sealed record MenuSection(Guid? Id, string Name, string Anchor, IReadOnlyList<ServiceDto> Items);
 
 public interface IBusinessRepository : IRepository<Business>
 {

@@ -4,9 +4,26 @@ using LocalBusinessDirectory.Domain.Monetization;
 
 namespace LocalBusinessDirectory.Application.Monetization;
 
-public sealed record PlanLimits(int PlanId, string PlanCode, string PlanName, int MaxGalleryPhotos, int MaxServices, bool IncludesAnalytics, int SearchBoost, DateTime? EndsAt);
+public sealed record PlanLimits(int PlanId, string PlanCode, string PlanName, int MaxGalleryPhotos, int MaxServices, bool IncludesAnalytics, int SearchBoost, DateTime? EndsAt)
+{
+    public int MaxProductImages { get; init; }
+    public bool AllowsReviewPhotos { get; init; }
+    public int GalleryLayouts { get; init; } = 1;
+    public bool SearchEngineVisibility { get; init; }
+    public int MaxProductCategories { get; init; }
 
-public sealed record PlanDto(int Id, string Code, string Name, string? Description, long MonthlyPriceCop, int MaxGalleryPhotos, int MaxServices, bool IncludesAnalytics, int SearchBoost, bool IsDefault, bool IsActive, int SortOrder);
+    /// <summary>Plan de pago vigente (con fecha de vencimiento): el plan gratuito no tiene <see cref="EndsAt"/>.</summary>
+    public bool IsPaid => EndsAt is not null;
+}
+
+public sealed record PlanDto(int Id, string Code, string Name, string? Description, long MonthlyPriceCop, int MaxGalleryPhotos, int MaxServices, bool IncludesAnalytics, int SearchBoost, bool IsDefault, bool IsActive, int SortOrder)
+{
+    public int MaxProductImages { get; init; }
+    public bool AllowsReviewPhotos { get; init; }
+    public int GalleryLayouts { get; init; } = 1;
+    public bool SearchEngineVisibility { get; init; }
+    public int MaxProductCategories { get; init; }
+}
 
 public sealed record FeaturedOfferDto(int Id, string Name, FeaturedScope Scope, int DurationDays, long PriceCop, bool IsActive);
 
@@ -50,6 +67,24 @@ public sealed class PlanInput
     [Range(0, 10)]
     [Display(Name = "Impulso en búsqueda")]
     public int SearchBoost { get; set; }
+
+    [Range(0, 10)]
+    [Display(Name = "Fotos por producto o servicio")]
+    public int MaxProductImages { get; set; }
+
+    [Display(Name = "Reseñas con fotos")]
+    public bool AllowsReviewPhotos { get; set; }
+
+    [Range(1, 4)]
+    [Display(Name = "Plantillas de galería")]
+    public int GalleryLayouts { get; set; } = 1;
+
+    [Display(Name = "Visibilidad en buscadores")]
+    public bool SearchEngineVisibility { get; set; }
+
+    [Range(0, 200)]
+    [Display(Name = "Categorías de productos")]
+    public int MaxProductCategories { get; set; }
 
     [Display(Name = "Activo")]
     public bool IsActive { get; set; } = true;

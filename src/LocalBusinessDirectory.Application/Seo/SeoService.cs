@@ -1,6 +1,11 @@
+using LocalBusinessDirectory.Application.Common;
+
 namespace LocalBusinessDirectory.Application.Seo;
 
-public sealed record SitemapUrl(string Path, DateTime? LastModified);
+public sealed record SitemapUrl(string Path, DateTime? LastModified, decimal? Priority = null);
+
+/// <summary>Ficha para el sitemap; <see cref="Promoted"/> = lugar de interés o negocio con el beneficio de visibilidad en buscadores.</summary>
+public sealed record SitemapBusiness(string Path, DateTime UpdatedAt, bool Promoted);
 
 public sealed record LocationWithBusinesses(string DepartmentSlug, string? MunicipalitySlug, DateTime LastModified);
 
@@ -9,7 +14,7 @@ public sealed record CategoryLocationWithBusinesses(string DepartmentSlug, strin
 public interface ISeoRepository
 {
     Task<int> CountPublishedAsync(CancellationToken cancellationToken = default);
-    Task<IReadOnlyList<(string Path, DateTime UpdatedAt)>> GetBusinessPageAsync(int page, int pageSize, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<SitemapBusiness>> GetBusinessPageAsync(int page, int pageSize, DateTime utcNow, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<LocationWithBusinesses>> GetLocationsAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<(string Slug, DateTime LastModified)>> GetCategoriesAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<CategoryLocationWithBusinesses>> GetCategoryLocationsAsync(CancellationToken cancellationToken = default);
@@ -23,9 +28,13 @@ public interface ISeoService
     Task<IReadOnlyList<SitemapUrl>> GetDirectoryUrlsAsync(CancellationToken cancellationToken = default);
 }
 
-public sealed class SeoService(ISeoRepository repository) : ISeoService
+public sealed class SeoService(ISeoRepository repository, IClock clock) : ISeoService
 {
     public int BusinessesPerSitemap => 10_000;
+
+    /// <summary>Prioridad en el sitemap: las fichas con visibilidad en buscadores (planes de pago) van por delante de las gratuitas.</summary>
+    public const decimal PromotedPriority = 0.9m;
+    public const decimal StandardPriority = 0.5m;
 
     public async Task<int> GetBusinessSitemapCountAsync(CancellationToken cancellationToken = default)
     {
@@ -40,8 +49,8 @@ public sealed class SeoService(ISeoRepository repository) : ISeoService
             return [];
         }
 
-        return (await repository.GetBusinessPageAsync(page, BusinessesPerSitemap, cancellationToken))
-            .Select(b => new SitemapUrl(b.Path, b.UpdatedAt)).ToList();
+        return (await repository.GetBusinessPageAsync(page, BusinessesPerSitemap, clock.UtcNow, cancellationToken))
+            .Select(b => new SitemapUrl(b.Path, b.UpdatedAt, b.Promoted ? PromotedPriority : StandardPriority)).ToList();
     }
 
     public async Task<IReadOnlyList<SitemapUrl>> GetDirectoryUrlsAsync(CancellationToken cancellationToken = default)

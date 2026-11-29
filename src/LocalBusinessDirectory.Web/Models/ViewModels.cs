@@ -91,8 +91,28 @@ public sealed class ScheduleViewModel
 
 public sealed class ServicesViewModel
 {
+    /// <summary>Valor de <c>?categoria=</c> para ver los productos sin categoría.</summary>
+    public const string UncategorizedKey = "sin";
+
     public required ServicesDto Services { get; init; }
     public ServiceInput NewService { get; init; } = new();
+
+    /// <summary>Categoría que se está viendo: null = todas, <see cref="Guid.Empty"/> = sin categoría.</summary>
+    public Guid? Filter { get; init; }
+
+    public string? FilterKey => Filter is null ? null : Filter == Guid.Empty ? UncategorizedKey : Filter.ToString();
+
+    public IReadOnlyList<ServiceDto> Visible => Filter switch
+    {
+        null => Services.Services,
+        { } f when f == Guid.Empty => Services.Services.Where(s => s.CategoryId is null || Services.Categories.All(c => c.Id != s.CategoryId)).ToList(),
+        { } f => Services.Services.Where(s => s.CategoryId == f).ToList()
+    };
+
+    public static Guid? ParseFilter(string? value, IReadOnlyList<OfferingCategoryDto> categories) =>
+        value == UncategorizedKey ? Guid.Empty
+        : Guid.TryParse(value, out var id) && categories.Any(c => c.Id == id) ? id
+        : null;
 }
 
 public sealed class SecurityViewModel
@@ -311,3 +331,6 @@ public sealed record TrendChartModel(string Title, IReadOnlyList<TrendSeries> Se
 
 /// <summary>Botón flotante de favoritos con su lengüeta de accesos rápidos (UI/_FavoritesFab).</summary>
 public sealed record FavoritesFabModel(string? FirstName, string? CityName, string? CityCode);
+
+/// <summary>Galería pública de una ficha con la plantilla que permite su plan (Listings/_Gallery).</summary>
+public sealed record GalleryViewModel(IReadOnlyList<(string Url, string? Caption)> Photos, GalleryLayout Layout, string BusinessName);

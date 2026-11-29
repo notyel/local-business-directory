@@ -116,10 +116,16 @@ public sealed class SeoRepository(AppDbContext db) : ISeoRepository
         db.Businesses.CountAsync(b => b.Status == BusinessStatus.Published, cancellationToken);
 
     /// <summary>Rutas públicas (negocios y lugares de interés) para el sitemap.</summary>
-    public async Task<IReadOnlyList<(string Path, DateTime UpdatedAt)>> GetBusinessPageAsync(int page, int pageSize, CancellationToken cancellationToken = default) =>
+    public async Task<IReadOnlyList<SitemapBusiness>> GetBusinessPageAsync(int page, int pageSize, DateTime utcNow, CancellationToken cancellationToken = default) =>
         (await db.Businesses.AsNoTracking().Where(b => b.Status == BusinessStatus.Published).OrderBy(b => b.Id)
-            .Skip((page - 1) * pageSize).Take(pageSize).Select(b => new { b.Slug, b.Kind, b.UpdatedAt }).ToListAsync(cancellationToken))
-        .Select(b => (Business.PublicPath(b.Kind, b.Slug), b.UpdatedAt)).ToList();
+            .Skip((page - 1) * pageSize).Take(pageSize)
+            .Select(b => new
+            {
+                b.Slug, b.Kind, b.UpdatedAt,
+                Promoted = b.Kind == ListingKind.Place || db.BusinessSubscriptions.Any(s => s.BusinessId == b.Id && s.Status == EntitlementStatus.Active
+                    && s.StartsAt <= utcNow && s.EndsAt > utcNow && s.Plan.SearchEngineVisibility)
+            }).ToListAsync(cancellationToken))
+        .Select(b => new SitemapBusiness(Business.PublicPath(b.Kind, b.Slug), b.UpdatedAt, b.Promoted)).ToList();
 
     public async Task<IReadOnlyList<LocationWithBusinesses>> GetLocationsAsync(CancellationToken cancellationToken = default)
     {

@@ -3,6 +3,7 @@ using LocalBusinessDirectory.Application.Common;
 using LocalBusinessDirectory.Application.Identity;
 using LocalBusinessDirectory.Application.Notifications;
 using LocalBusinessDirectory.Application.Businesses;
+using LocalBusinessDirectory.Application.Monetization;
 using LocalBusinessDirectory.Domain.Businesses;
 using LocalBusinessDirectory.Domain.Engagement;
 using LocalBusinessDirectory.Domain.Identity;
@@ -129,6 +130,7 @@ public sealed class ReviewService(
     IEmailQueue emailQueue,
     IAppUrls urls,
     IFileStorage storage,
+    IPlanLimitService planLimits,
     IUnitOfWork unitOfWork,
     IClock clock) : IReviewService
 {
@@ -146,9 +148,23 @@ public sealed class ReviewService(
             sort = ReviewSort.Newest;
         }
 
+        // Sin plan activo las fotos de reseñas no se muestran (se conservan y reaparecen al activar un plan).
+        var business = await businesses.FindAsync(businessId, cancellationToken);
+        var photosEnabled = business is not null && await PhotosEnabledAsync(business, cancellationToken);
+        if (!photosEnabled && sort == ReviewSort.WithPhotos)
+        {
+            sort = ReviewSort.Newest;
+        }
+
         var (p, size) = Paging.Normalize(page, PageSize, PageSize, PageSize);
         var list = await reviews.ListPublishedAsync(businessId, sort, p, size, cancellationToken);
         var (distribution, withPhotos) = await reviews.GetDistributionAsync(businessId, cancellationToken);
+        if (!photosEnabled)
+        {
+            withPhotos = 0;
+            list = new PagedResult<ReviewDto>(list.Items.Select(r => r with { Photos = [] }).ToList(), list.Page, list.PageSize, list.TotalCount);
+        }
+
         var count = distribution.Values.Sum();
         var average = count == 0 ? 0 : Math.Round((decimal)distribution.Sum(d => d.Key * d.Value) / count, 2);
         var summary = new ReviewSummaryDto(average, count, distribution) { WithPhotosCount = withPhotos };
@@ -159,7 +175,7 @@ public sealed class ReviewService(
             var positive = await reviews.FindMostHelpfulAsync(businessId, 4, 5, null, cancellationToken);
             var critical = await reviews.FindMostHelpfulAsync(businessId, 1, 3, positive?.Id, cancellationToken);
             var picked = new[] { positive, critical }.Where(r => r is not null).Cast<ReviewDto>().ToList();
-            var withPhotoList = await reviews.WithPhotosAsync(picked, cancellationToken);
+            var withPhotoList = photosEnabled ? await reviews.WithPhotosAsync(picked, cancellationToken) : picked;
             highlights.AddRange(withPhotoList.Select(r => new HighlightedReviewDto(r, r.Id == positive?.Id ? ReviewHighlightKind.Positive : ReviewHighlightKind.Critical)));
         }
 
@@ -174,6 +190,12 @@ public sealed class ReviewService(
             TotalCustomerPhotos = photos.TotalCount
         };
     }
+
+    /// <summary>
+    /// Las reseñas con fotos son un beneficio de los planes de pago. Los lugares de interés (editoriales, sin plan) siempre las admiten.
+    /// </summary>
+    private async Task<bool> PhotosEnabledAsync(Business business, CancellationToken cancellationToken) =>
+        business.IsPlace || (await planLimits.GetForBusinessAsync(business.Id, cancellationToken)).AllowsReviewPhotos;
 
     public async Task<ReviewDto?> GetViewerReviewAsync(Guid businessId, Guid userId, CancellationToken cancellationToken = default)
     {
@@ -228,6 +250,11 @@ public sealed class ReviewService(
         if (existing?.Status == ReviewStatus.Hidden)
         {
             return Result.Invalid("Tu reseña fue ocultada por moderación y no puede editarse.");
+        }
+
+        if (photos.Added.Count > 0 && !await PhotosEnabledAsync(business, cancellationToken))
+        {
+            return Result.Invalid("Este negocio aún no tiene activas las reseñas con fotos. Puedes publicar tu reseña sin fotos.", "Photos");
         }
 
         var kept = existing?.Photos.Count(ph => !photos.RemovedIds.Contains(ph.Id)) ?? 0;

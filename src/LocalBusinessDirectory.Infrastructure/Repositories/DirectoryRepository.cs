@@ -81,7 +81,7 @@ public sealed class DirectoryRepository(AppDbContext db) : IDirectoryRepository
                 DepartmentCode = b.Municipality.DepartmentCode, DepartmentName = b.Municipality.Department.Name, DepartmentSlug = b.Municipality.Department.Slug,
                 b.Address, b.Neighborhood, b.Location,
                 b.Phone, b.WhatsApp, b.Email, b.Website, b.FacebookUrl, b.InstagramUrl, b.TikTokUrl, b.XUrl, b.YouTubeUrl,
-                b.LogoKey, b.CoverKey, b.RatingAverage, b.ReviewCount, b.FavoriteCount, b.UpdatedAt
+                b.LogoKey, b.CoverKey, b.RatingAverage, b.ReviewCount, b.FavoriteCount, b.UpdatedAt, b.GalleryLayout
             })
             .FirstOrDefaultAsync(cancellationToken);
         if (core is null)
@@ -97,7 +97,14 @@ public sealed class DirectoryRepository(AppDbContext db) : IDirectoryRepository
             .OrderBy(e => e.Date).Select(e => new { e.Date, e.IsClosed, e.OpensAt, e.ClosesAt }).ToListAsync(cancellationToken);
         var services = await db.BusinessServices.AsNoTracking().Where(s => s.BusinessId == core.Id)
             .OrderBy(s => s.SortOrder).ThenBy(s => s.Name)
-            .Select(s => new ServiceDto(s.Id, s.Name, s.Description, s.PriceFrom, s.SortOrder)).ToListAsync(cancellationToken);
+            .Select(s => new ServiceDto(s.Id, s.Name, s.Description, s.PriceFrom, s.SortOrder) { CategoryId = s.CategoryId }).ToListAsync(cancellationToken);
+        var menuCategories = await db.OfferingCategories.AsNoTracking().Where(c => c.BusinessId == core.Id)
+            .OrderBy(c => c.SortOrder).ThenBy(c => c.CreatedAt).Select(c => new { c.Id, c.Name }).ToListAsync(cancellationToken);
+        // Fotos de productos con su clave de almacenamiento; el servicio las recorta al plan y las convierte en URL.
+        var serviceImages = (await db.OfferingImages.AsNoTracking().Where(i => i.BusinessId == core.Id)
+            .OrderBy(i => i.SortOrder).ThenBy(i => i.CreatedAt).Select(i => new { i.Id, i.OfferingId, i.StorageKey }).ToListAsync(cancellationToken))
+            .ToLookup(i => i.OfferingId);
+        services = services.Select(s => s with { Images = serviceImages[s.Id].Select(i => new ServiceImageDto(i.Id, i.StorageKey)).ToList() }).ToList();
         var gallery = await db.BusinessImages.AsNoTracking().Where(i => i.BusinessId == core.Id && i.Kind == ImageKind.Gallery)
             .OrderBy(i => i.SortOrder).ThenBy(i => i.CreatedAt).Select(i => new { i.StorageKey, i.Caption }).ToListAsync(cancellationToken);
 
@@ -112,7 +119,11 @@ public sealed class DirectoryRepository(AppDbContext db) : IDirectoryRepository
             exceptions.Select(e => new HourExceptionRule(e.Date, e.IsClosed, e.OpensAt, e.ClosesAt)).ToList(),
             services,
             gallery.Select(g => (g.StorageKey, g.Caption)).ToList(),
-            core.Kind, core.Kind == ListingKind.Place ? core.Place : null);
+            core.Kind, core.Kind == ListingKind.Place ? core.Place : null)
+        {
+            GalleryLayout = core.GalleryLayout,
+            ServiceCategories = menuCategories.Select(c => (c.Id, c.Name)).ToList()
+        };
     }
 
     public async Task<string?> FindRedirectPathAsync(string oldSlug, CancellationToken cancellationToken = default)

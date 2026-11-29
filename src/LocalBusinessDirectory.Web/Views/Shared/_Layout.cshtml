@@ -110,8 +110,10 @@
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="preload" href="/fonts/inter-var-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/plus-jakarta-sans-var-latin.woff2" as="font" type="font/woff2" crossorigin />
+    @* Solo lo general. Cada vista pide sus hojas en @section Styles con <css-bundle> (Infrastructure/AssetBundles.cs). *@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    @* Versiona los módulos que importa app.js (./core/ui.js…) para que un cambio no quede oculto por la caché.
+    @await RenderSectionAsync("Styles", required: false)
+    @* Versiona los módulos que importan app.js y los de cada vista (./core/ui.js…) para que un cambio no quede oculto por la caché.
        «<!script>» desactiva el tag helper de importmap de ASP.NET (requiere MapStaticAssets y quitaba el type). *@
     <!script type="importmap" nonce="@nonce">@Html.Raw(ImportMap.Build(Context.Request.PathBase))</!script>
     @await RenderSectionAsync("Head", required: false)
@@ -130,7 +132,7 @@
             </button>
             @if (!isHome)
             {
-                <form action="/buscar" method="get" role="search" class="hidden max-w-md flex-1 md:block">
+                <form action="/buscar" method="get" role="search" class="hidden min-w-0 max-w-md flex-1 md:block">
                     <label for="header-q" class="sr-only">Buscar en Nayuba</label>
                     <div class="flex min-h-11 items-center gap-2 rounded-full border border-gris-300 bg-white pr-1 pl-4 focus-within:border-carbon focus-within:ring-3 focus-within:ring-amarillo-300">
                         <span class="text-gris-500"><partial name="UI/_Icon" model='"search"' /></span>
@@ -196,7 +198,7 @@
         </div>
     }
 
-    <partial name="Feedback/_Flash" />
+    <vc:flash-popup />
 
     <main id="contenido" class="flex-1">
         @RenderBody()
@@ -263,7 +265,8 @@
         <partial name="UI/_FavoritesFab" model="new FavoritesFabModel(firstName, city?.Name, city?.Code)" />
     }
 
-    <script type="module" src="~/js/app.js" asp-append-version="true" nonce="@nonce"></script>
+    @* app.js: solo los módulos del layout. Cada vista pide los suyos en @section Scripts con <js-modules>. *@
+    <js-modules files="~/js/app.js" />
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

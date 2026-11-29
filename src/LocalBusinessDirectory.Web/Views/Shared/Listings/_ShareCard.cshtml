@@ -1,0 +1,27 @@
+@model BusinessPageViewModel
+@inject IOptions<AppOptions> AppConfig
+@{
+    // Compartir la ficha en redes: enlaces directos de cada red (sin sus scripts ni rastreadores)
+    // y "Copiar enlace", que en el móvil abre el menú nativo de compartir.
+    var b = Model.Detail.Data;
+    var url = AppConfig.Value.BaseUrl.TrimEnd('/') + b.Url;
+    var u = Uri.EscapeDataString(url);
+    var title = Uri.EscapeDataString(b.Name);
+    var networks = new (string Href, string Icon, string Name, string Css)[]
+    {
+        ($"https://wa.me/?text={title}%20{u}", "whatsapp", "WhatsApp", "share-whatsapp"),
+        ($"https://www.facebook.com/sharer/sharer.php?u={u}", "facebook", "Facebook", "share-facebook"),
+        ($"https://x.com/intent/post?url={u}&text={title}", "x-twitter", "X", "share-x"),
+        ($"https://www.linkedin.com/sharing/share-offsite/?url={u}", "linkedin", "LinkedIn", "share-linkedin")
+    };
+}
+<section class="card p-5" aria-labelledby="share-title">
+    <h2 id="share-title" class="font-display text-base font-bold">Compartir</h2>
+    <div class="mt-4 flex flex-wrap items-center gap-2">
+        @foreach (var n in networks)
+        {
+            <a href="@n.Href" target="_blank" rel="noopener nofollow" class="share-btn @n.Css" aria-label="Compartir @b.Name en @n.Name" title="@n.Name"><partial name="UI/_Icon" model="n.Icon" /></a>
+        }
+        <button type="button" class="btn-secondary btn-sm" data-share data-share-title="@b.Name" data-share-url="@url"><partial name="UI/_Icon" model='"link"' /><span data-share-label>Copiar enlace</span></button>
+    </div>
+</section>

@@ -1,7 +1,0 @@
-@inject IOptions<GoogleMapsOptions> Maps
-@if (Maps.Value.Enabled)
-{
-    var nonce = Context.CspNonce();
-    <script nonce="@nonce">window.lbdMaps = new Promise(function (resolve) { window.lbdMapsReady = resolve; });</script>
-    <script nonce="@nonce" async src="https://maps.googleapis.com/maps/api/js?key=@Uri.EscapeDataString(Maps.Value.ApiKey!)&loading=async&libraries=places,marker&language=es&region=CO&callback=lbdMapsReady"></script>
-}

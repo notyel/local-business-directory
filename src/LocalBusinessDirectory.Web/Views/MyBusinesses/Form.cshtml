@@ -7,7 +7,6 @@
     var isNew = Model.Id is null;
     var action = isNew ? "/mis-negocios/registrar" : $"/mis-negocios/{Model.Id}/editar";
     var input = Model.Input;
-    var nonce = Context.CspNonce();
     var isPlace = Model.IsPlace;
     var noun = isPlace ? "lugar" : "negocio";
     var socials = new[] { ("FacebookUrl", "Facebook"), ("InstagramUrl", "Instagram"), ("TikTokUrl", "TikTok"), ("XUrl", "X (Twitter)"), ("YouTubeUrl", "YouTube") };
@@ -247,8 +246,9 @@
         </div>
     </form>
 </div>
-
+@section Head {
+    <partial name="Maps/_GoogleMapsConfig" />
+}
 @section Scripts {
-    <script type="module" src="~/js/features/location-picker.js" asp-append-version="true" nonce="@nonce"></script>
-    <partial name="Maps/_GoogleMapsLoader" />
+    <js-modules files="~/js/features/combobox.js, ~/js/features/location-picker.js" />
 }

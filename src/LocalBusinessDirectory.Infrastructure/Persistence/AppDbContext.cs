@@ -35,6 +35,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<BusinessHourException> BusinessHourExceptions => Set<BusinessHourException>();
     public DbSet<BusinessOffering> BusinessServices => Set<BusinessOffering>();
     public DbSet<BusinessImage> BusinessImages => Set<BusinessImage>();
+    public DbSet<OfferingImage> OfferingImages => Set<OfferingImage>();
+    public DbSet<OfferingCategory> OfferingCategories => Set<OfferingCategory>();
 
     public DbSet<Review> Reviews => Set<Review>();
     public DbSet<ReviewPhoto> ReviewPhotos => Set<ReviewPhoto>();

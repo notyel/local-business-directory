@@ -1,0 +1,132 @@
+@model BusinessDetailDto
+@{
+    var b = Model.Data;
+    var menu = Model.Menu;
+    var crumbs = new List<BreadcrumbItem>
+    {
+        new("Inicio", "/"),
+        new(b.MunicipalityName, $"/directorio/{b.DepartmentSlug}/{b.MunicipalitySlug}"),
+        new(b.Name, b.Url),
+        new("Menú", null)
+    };
+}
+<section class="menu-hero">
+    <div class="container-page py-6">
+        <partial name="Navigation/_Breadcrumbs" model="crumbs" />
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-5">
+            <div class="flex min-w-0 items-center gap-4">
+                <span class="menu-logo">
+                    @if (Model.LogoUrl is not null) { <img src="@Model.LogoUrl" alt="" width="64" height="64" /> } else { @b.Name[..1] }
+                </span>
+                <div class="min-w-0">
+                    <a href="@b.Url" class="inline-flex items-center gap-1 text-sm text-gris-600 hover:text-carbon"><partial name="UI/_Icon" model='"chevron-left"' />@b.Name</a>
+                    <h1 class="font-display text-3xl font-extrabold sm:text-4xl">Menú y productos</h1>
+                    <p class="mt-1 text-[15px] text-gris-600"><strong class="text-carbon">@Format.Plural(b.Services.Count, "producto", "productos")</strong>@(Model.HasMenuCategories ? " en " + Format.Plural(menu.Count, "categoría", "categorías") : "") · precios en pesos colombianos</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                @if (b.Phone is not null)
+                {
+                    <a href="tel:@b.Phone" class="btn-secondary" data-track="PhoneClick" data-business="@b.Id"><partial name="UI/_Icon" model='"phone"' />Llamar</a>
+                }
+                @if (b.WhatsApp is not null)
+                {
+                    <a href="https://wa.me/@b.WhatsApp.TrimStart('+')" target="_blank" rel="noopener" class="btn-whatsapp" data-track="WhatsAppClick" data-business="@b.Id"><partial name="UI/_Icon" model='"whatsapp"' />WhatsApp</a>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+<div data-menu data-menu-view="grid">
+    <div class="menu-bar">
+        <div class="container-page flex flex-wrap items-center gap-3 py-3.5 sm:flex-nowrap">
+            <div class="menu-search">
+                <span class="menu-search-icon" aria-hidden="true"><partial name="UI/_Icon" model='"search"' /></span>
+                <label for="menu-q" class="sr-only">Buscar en el menú</label>
+                <input id="menu-q" type="search" class="input" placeholder="Buscar en el menú" data-menu-search autocomplete="off" />
+            </div>
+            <div class="menu-views" role="group" aria-label="Vista">
+                <button type="button" class="menu-view" data-menu-view-btn="grid" aria-pressed="true"><partial name="UI/_Icon" model='"photo"' />Fotos</button>
+                <button type="button" class="menu-view" data-menu-view-btn="list" aria-pressed="false"><partial name="UI/_Icon" model='"list"' />Lista</button>
+            </div>
+            @if (Model.HasMenuCategories)
+            {
+                <nav class="menu-chips" aria-label="Categorías">
+                    <a href="#menu" class="menu-chip" data-menu-filter="" aria-current="true">Todo <span class="menu-chip-count">@b.Services.Count</span></a>
+                    @foreach (var sec in menu)
+                    {
+                        <a href="#@sec.Anchor" class="menu-chip" data-menu-filter="@sec.Anchor">@sec.Name <span class="menu-chip-count">@sec.Items.Count</span></a>
+                    }
+                </nav>
+            }
+        </div>
+    </div>
+
+    <main id="menu" class="container-page py-8 sm:py-10">
+        <div class="@(Model.HasMenuCategories ? "menu-layout" : "")">
+            @if (Model.HasMenuCategories)
+            {
+                <nav class="menu-index" aria-label="Índice del menú">
+                    <p class="mb-2 ml-3 text-xs font-semibold uppercase tracking-wider text-gris-500">Categorías</p>
+                    <a href="#menu" data-menu-filter="" aria-current="true">Todo el menú <span class="menu-chip-count">@b.Services.Count</span></a>
+                    @foreach (var sec in menu)
+                    {
+                        <a href="#@sec.Anchor" data-menu-filter="@sec.Anchor">@sec.Name <span class="menu-chip-count">@sec.Items.Count</span></a>
+                    }
+                </nav>
+            }
+            <div class="flex min-w-0 flex-col gap-12">
+                @foreach (var sec in menu)
+                {
+                    <section id="@sec.Anchor" class="menu-section" data-menu-section="@sec.Anchor" aria-labelledby="h-@sec.Anchor">
+                        @if (Model.HasMenuCategories)
+                        {
+                            <div class="menu-section-head">
+                                <h2 id="h-@sec.Anchor" class="font-display text-2xl font-bold">@sec.Name</h2>
+                                <span class="text-sm text-gris-500">@Format.Plural(sec.Items.Count, "producto", "productos")</span>
+                            </div>
+                        }
+                        else
+                        {
+                            <h2 id="h-@sec.Anchor" class="sr-only">@sec.Name</h2>
+                        }
+                        <div class="menu-grid">
+                            @foreach (var item in sec.Items)
+                            {
+                                <partial name="Listings/_MenuTile" model="item" />
+                            }
+                        </div>
+                        <div class="menu-list">
+                            @foreach (var item in sec.Items)
+                            {
+                                <div class="menu-row" data-menu-item="@item.Name">
+                                    <span class="menu-row-photo">
+                                        @if (item.Images.Count > 0) { <img src="@item.Images[0].Url" alt="" loading="lazy" width="56" height="56" /> } else { <partial name="UI/_Icon" model='"utensils"' /> }
+                                    </span>
+                                    <span class="min-w-0"><span class="block font-semibold">@item.Name</span>@if (!string.IsNullOrWhiteSpace(item.Description)) { <span class="block truncate text-sm text-gris-600">@item.Description</span> }</span>
+                                    @if (item.PriceFrom is { } price) { <span class="font-bold tabular-nums">@Format.Cop(price)</span> } else { <span></span> }
+                                </div>
+                            }
+                        </div>
+                    </section>
+                }
+                <p class="hidden text-gris-600" data-menu-empty>No encontramos productos con ese nombre.</p>
+                <div class="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-carbon p-6 text-white">
+                    <div>
+                        <p class="font-display text-xl font-bold">¿Ya sabes qué vas a pedir?</p>
+                        <p class="mt-1 text-sm text-gris-300">Precios publicados por el negocio. Pueden cambiar sin previo aviso.</p>
+                    </div>
+                    <a href="@b.Url" class="btn-primary">Volver a la ficha</a>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<partial name="UI/_PhotoViewer" />
+@section Styles {
+    <css-bundle files="~/css/features/menu.css, ~/css/features/reviews.css" />
+}
+@section Scripts {
+    <js-modules files="~/js/features/menu.js, ~/js/features/review-photos.js, ~/js/features/tracking.js" />
+}

@@ -62,6 +62,9 @@ public class Business : Entity, IAuditable, ISoftDeletable
     public string? LogoKey { get; set; }
     public string? CoverKey { get; set; }
 
+    /// <summary>Plantilla elegida para mostrar la galería; si el plan ya no la incluye se muestra la básica.</summary>
+    public GalleryLayout GalleryLayout { get; set; } = GalleryLayout.Grid;
+
     public BusinessStatus Status { get; set; } = BusinessStatus.Published;
     public string? StatusReason { get; set; }
     public bool IsVerified { get; set; }
@@ -80,6 +83,7 @@ public class Business : Entity, IAuditable, ISoftDeletable
     public ICollection<BusinessHour> Hours { get; set; } = new List<BusinessHour>();
     public ICollection<BusinessHourException> HourExceptions { get; set; } = new List<BusinessHourException>();
     public ICollection<BusinessOffering> Services { get; set; } = new List<BusinessOffering>();
+    public ICollection<OfferingCategory> OfferingCategories { get; set; } = new List<OfferingCategory>();
     public ICollection<BusinessImage> Images { get; set; } = new List<BusinessImage>();
 
     public double Latitude => Location.Y;
@@ -139,6 +143,75 @@ public class BusinessOffering : Entity
     public string? Description { get; set; }
     public long? PriceFrom { get; set; }
     public int SortOrder { get; set; }
+
+    /// <summary>Categoría del menú del negocio (beneficio de los planes de pago); null = sin categoría.</summary>
+    public Guid? CategoryId { get; set; }
+
+    public ICollection<OfferingImage> Images { get; set; } = new List<OfferingImage>();
+}
+
+/// <summary>
+/// Categoría propia del menú de un negocio ("Combos", "Bebidas calientes"…) para agrupar sus productos y servicios.
+/// Crearlas y mostrarlas es un beneficio de plan; si el plan deja de incluirlas se conservan pero no se muestran.
+/// </summary>
+public class OfferingCategory : Entity
+{
+    public const int NameMaxLength = 40;
+
+    public Guid BusinessId { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public int SortOrder { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+/// <summary>Foto de un producto o servicio. Cuántas se muestran depende del plan del negocio.</summary>
+public class OfferingImage : Entity
+{
+    public Guid OfferingId { get; set; }
+    public Guid BusinessId { get; set; }
+    public string StorageKey { get; set; } = string.Empty;
+    public string ContentType { get; set; } = string.Empty;
+    public long SizeBytes { get; set; }
+    public int SortOrder { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+/// <summary>
+/// Plantillas de galería, en el orden en que los planes las desbloquean:
+/// Gratis usa la primera, Profesional las dos primeras y Premium las cuatro.
+/// </summary>
+public enum GalleryLayout
+{
+    Grid = 1,
+    Mosaic = 2,
+    Carousel = 3,
+    Spotlight = 4
+}
+
+public static class GalleryLayouts
+{
+    public static readonly GalleryLayout[] All = [GalleryLayout.Grid, GalleryLayout.Mosaic, GalleryLayout.Carousel, GalleryLayout.Spotlight];
+
+    public static IReadOnlyList<GalleryLayout> Available(int count) => All.Take(Math.Clamp(count, 1, All.Length)).ToList();
+
+    /// <summary>La plantilla elegida si el plan la incluye; si no, la básica.</summary>
+    public static GalleryLayout Effective(GalleryLayout chosen, int count) => Available(count).Contains(chosen) ? chosen : GalleryLayout.Grid;
+
+    public static string Name(GalleryLayout layout) => layout switch
+    {
+        GalleryLayout.Mosaic => "Editorial",
+        GalleryLayout.Carousel => "Cinemática",
+        GalleryLayout.Spotlight => "Portada",
+        _ => "Esencial"
+    };
+
+    public static string Description(GalleryLayout layout) => layout switch
+    {
+        GalleryLayout.Mosaic => "Una foto protagonista y el resto en composición de revista.",
+        GalleryLayout.Carousel => "Carrusel a lo ancho, con barra de avance y la siguiente foto asomándose.",
+        GalleryLayout.Spotlight => "Escenario oscuro, foto grande con su nombre y tira de miniaturas.",
+        _ => "Cuadrícula pareja, limpia y rápida de recorrer."
+    };
 }
 
 public enum ImageKind

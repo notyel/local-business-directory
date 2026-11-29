@@ -2,6 +2,10 @@
 @{
     var counts = ViewData["Counts"] as IReadOnlyDictionary<int, int> ?? new Dictionary<int, int>();
 }
+@functions {
+    // Subcategorías visibles por tarjeta antes de "Mostrar más".
+    private const int VisibleChildren = 6;
+}
 <div class="container-page py-10">
     <partial name="Navigation/_Breadcrumbs" model='new List<BreadcrumbItem> { new("Inicio", "/"), new("Categorías", null) }' />
     <h1 class="text-3xl font-display font-extrabold">Categorías</h1>
@@ -17,12 +21,23 @@
                         <span class="text-sm text-slate-500">@Format.Plural(counts.GetValueOrDefault(category.Id), "negocio", "negocios")</span>
                     </span>
                 </a>
-                <ul class="mt-4 space-y-1 text-sm">
-                    @foreach (var child in category.Children)
+                @{
+                    var children = category.Children.ToList();
+                    var collapsible = children.Count > VisibleChildren + 1;
+                }
+                <div class="mt-4 flex flex-col gap-2" data-show-more data-collapsed="@(collapsible ? "true" : "false")">
+                    <ul class="space-y-1 text-sm">
+                        @for (var i = 0; i < children.Count; i++)
+                        {
+                            var child = children[i];
+                            <li class="flex justify-between" data-more-item="@(collapsible && i >= VisibleChildren ? "true" : "false")"><a href="/categorias/@child.Slug" class="link font-normal">@child.Name</a><span class="text-slate-400">@counts.GetValueOrDefault(child.Id)</span></li>
+                        }
+                    </ul>
+                    @if (collapsible)
                     {
-                        <li class="flex justify-between"><a href="/categorias/@child.Slug" class="link font-normal">@child.Name</a><span class="text-slate-400">@counts.GetValueOrDefault(child.Id)</span></li>
+                        <button type="button" class="show-more" data-show-more-toggle aria-expanded="false">Mostrar más</button>
                     }
-                </ul>
+                </div>
             </section>
         }
     </div>

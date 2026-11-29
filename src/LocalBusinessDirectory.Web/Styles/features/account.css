@@ -1,4 +1,5 @@
 /* Área de usuario (_AccountLayout): menú lateral en escritorio, barra deslizable en móvil. */
+@reference "../reference.css";
 @layer components {
   .account-sidebar { @apply -mx-4 border-b border-gris-200 sm:-mx-6 lg:sticky lg:top-24 lg:mx-0 lg:rounded-2xl lg:border lg:bg-white lg:p-4; }
   .account-nav { @apply flex gap-1 overflow-x-auto px-4 pb-3 sm:px-6 lg:mt-3 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:p-0; }

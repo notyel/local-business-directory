@@ -132,7 +132,7 @@ Altura 22–24 px, `radius-full`, padding 8–10 px, siempre con texto (no solo 
 
 ## 10. Mapas — `_MapContainer`, `wwwroot/js/search-map.js`
 
-- Google Maps JavaScript API cargado de forma diferida (parcial `_GoogleMapsLoader` existente) solo cuando el mapa entra
+- Google Maps JavaScript API cargado de forma diferida (`js/core/google-maps.js`, clave en el parcial `Maps/_GoogleMapsConfig`) solo cuando el mapa entra
   en pantalla o el usuario elige la vista mapa.
 - **Estilo del mapa:** "silver" personalizado de baja saturación (vías blancas, agua gris azulado claro, POI de Google
   ocultos) para que los pines de Nayuba sean lo único con color.

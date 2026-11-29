@@ -251,9 +251,9 @@ public sealed class DatabaseSeeder(AppDbContext db, ILogger<DatabaseSeeder> logg
     {
         var plans = new[]
         {
-            new SubscriptionPlan { Code = "gratis", Name = "Gratis", Description = "Ficha básica con fotos y servicios limitados.", MonthlyPriceCop = 0, MaxGalleryPhotos = 5, MaxServices = 5, IncludesAnalytics = false, SearchBoost = 0, IsDefault = true, SortOrder = 1 },
-            new SubscriptionPlan { Code = "profesional", Name = "Profesional", Description = "Más fotos y servicios, estadísticas diarias e impulso en búsquedas.", MonthlyPriceCop = 49_900, MaxGalleryPhotos = 20, MaxServices = 30, IncludesAnalytics = true, SearchBoost = 1, SortOrder = 2 },
-            new SubscriptionPlan { Code = "premium", Name = "Premium", Description = "Máxima visibilidad: galería amplia, estadísticas avanzadas e impulso doble.", MonthlyPriceCop = 99_900, MaxGalleryPhotos = 50, MaxServices = 100, IncludesAnalytics = true, SearchBoost = 2, SortOrder = 3 }
+            new SubscriptionPlan { Code = "gratis", Name = "Gratis", Description = "Ficha básica con fotos y servicios limitados.", MonthlyPriceCop = 0, MaxGalleryPhotos = 5, MaxServices = 5, IncludesAnalytics = false, SearchBoost = 0, MaxProductImages = 0, AllowsReviewPhotos = false, GalleryLayouts = 1, MaxProductCategories = 0, SearchEngineVisibility = false, IsDefault = true, SortOrder = 1 },
+            new SubscriptionPlan { Code = "profesional", Name = "Profesional", Description = "Más fotos y servicios, estadísticas diarias e impulso en búsquedas.", MonthlyPriceCop = 49_900, MaxGalleryPhotos = 20, MaxServices = 30, IncludesAnalytics = true, SearchBoost = 1, MaxProductImages = 1, AllowsReviewPhotos = true, GalleryLayouts = 2, MaxProductCategories = 15, SearchEngineVisibility = true, SortOrder = 2 },
+            new SubscriptionPlan { Code = "premium", Name = "Premium", Description = "Máxima visibilidad: galería amplia, estadísticas avanzadas e impulso doble.", MonthlyPriceCop = 99_900, MaxGalleryPhotos = 50, MaxServices = 100, IncludesAnalytics = true, SearchBoost = 2, MaxProductImages = 5, AllowsReviewPhotos = true, GalleryLayouts = 4, MaxProductCategories = 50, SearchEngineVisibility = true, SortOrder = 3 }
         };
         var codes = await db.SubscriptionPlans.Select(p => p.Code).ToHashSetAsync(cancellationToken);
         foreach (var plan in plans.Where(p => !codes.Contains(p.Code)))

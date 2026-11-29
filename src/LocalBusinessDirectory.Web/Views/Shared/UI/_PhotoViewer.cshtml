@@ -1,0 +1,10 @@
+@* Visor de fotos a pantalla completa (js/features/review-photos.js): abre los enlaces a[data-photo-viewer="grupo"]. *@
+<dialog class="photo-viewer" data-photo-viewer-dialog aria-label="Visor de fotos">
+    <div class="photo-viewer-inner">
+        <button type="button" class="photo-viewer-close" data-photo-viewer-close aria-label="Cerrar"><partial name="UI/_Icon" model='"x"' /></button>
+        <button type="button" class="photo-viewer-nav left-2" data-photo-viewer-prev aria-label="Foto anterior">‹</button>
+        <img alt="" data-photo-viewer-image />
+        <button type="button" class="photo-viewer-nav right-2" data-photo-viewer-next aria-label="Foto siguiente">›</button>
+        <p class="photo-viewer-caption" data-photo-viewer-caption></p>
+    </div>
+</dialog>

@@ -1,8 +1,11 @@
 // Mapa de ubicación en la ficha del negocio.
+import { loadGoogleMaps } from '../core/google-maps.js';
 const element = document.getElementById('business-map');
 
-if (element && window.lbdMaps) {
-  await window.lbdMaps;
+const maps = element ? loadGoogleMaps() : null;
+
+if (maps) {
+  await maps;
   const { Map } = await google.maps.importLibrary('maps');
   const { AdvancedMarkerElement } = await google.maps.importLibrary('marker');
   const position = { lat: Number(element.dataset.lat), lng: Number(element.dataset.lng) };
