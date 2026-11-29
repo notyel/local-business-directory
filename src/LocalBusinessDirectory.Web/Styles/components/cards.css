@@ -21,9 +21,18 @@
   .card-favorite-form { @apply absolute top-2.5 right-2.5 z-20; }
   .card-favorite { @apply flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/95 text-carbon shadow-sm transition hover:scale-105 hover:bg-white active:scale-95; }
   .card-favorite.just-saved svg { animation: card-favorite-pop 260ms ease-out; }
-  .card-quote { @apply m-0 flex flex-col gap-1 rounded-xl bg-gris-50 px-3.5 py-2.5; }
-  .card-quote blockquote { @apply m-0 text-sm leading-snug text-gris-800; }
-  .card-quote figcaption { @apply text-xs text-gris-500; }
+  /* Estrellas en recuadros: llenas en sol con estrella Tinta, vacías en gris; la media se parte a la mitad. */
+  .star-boxes { @apply inline-flex items-center gap-0.5; }
+  .star-box { @apply flex h-5 w-5 items-center justify-center rounded-[4px] bg-gris-200 text-white; }
+  .star-box svg { @apply h-3.5 w-3.5 fill-current; }
+  .star-box.is-full { @apply bg-amarillo-400 text-carbon; }
+  .star-box.is-half { @apply text-carbon; background: linear-gradient(90deg, var(--color-amarillo-400) 50%, var(--color-gris-200) 50%); }
+  /* Línea con ícono a la izquierda (ubicación, horario, reseña). */
+  .card-line { @apply flex items-start gap-2 text-sm; }
+  .card-line-icon { @apply mt-0.5 shrink-0 text-gris-500 [&>svg]:h-4 [&>svg]:w-4; }
+  .card-quote { @apply m-0 min-w-0 text-sm; }
+  .card-quote blockquote { @apply m-0 leading-snug text-gris-700; }
+  .card-quote figcaption { @apply mt-0.5 text-xs text-gris-500; }
   .card-chip { @apply inline-flex h-6 items-center rounded-full border border-gris-200 px-2.5 text-xs font-medium text-gris-700; }
   .card-actions { @apply relative z-10 flex flex-wrap gap-2; }
   .card-action { @apply inline-flex h-10 items-center gap-1.5 rounded-xl border border-gris-300 bg-white px-3 text-sm font-semibold text-carbon transition hover:border-gris-400 hover:bg-gris-50 [&>svg]:h-4 [&>svg]:w-4; }
