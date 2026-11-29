@@ -194,7 +194,9 @@ public sealed class DatabaseSeeder(AppDbContext db, ILogger<DatabaseSeeder> logg
 
     private static readonly (string Name, string Icon, string[] Children)[] Categories =
     [
-        ("Restaurantes y comida", "utensils", ["Restaurantes", "Cafeterías y panaderías", "Comidas rápidas", "Bares y discotecas", "Heladerías y postres"]),
+        ("Restaurantes y comida", "utensils", ["Restaurantes", "Cafeterías y panaderías", "Comidas rápidas", "Bares y discotecas", "Heladerías y postres",
+            "Comida para llevar", "Domicilios", "Lugares de moda", "Restaurantes nuevos", "Desayunos y brunch", "Almuerzos", "Cenas",
+            "Pizzerías", "Comida china", "Comida mexicana", "Comida italiana", "Food trucks", "Bares deportivos y pubs"]),
         ("Salud", "heart", ["Médicos y clínicas", "Odontología", "Farmacias y droguerías", "Ópticas", "Psicología y terapias"]),
         ("Belleza y cuidado personal", "sparkles", ["Peluquerías y barberías", "Spa y estética", "Uñas y manicura"]),
         ("Hogar y construcción", "home", ["Ferreterías", "Plomería y electricidad", "Muebles y decoración", "Materiales de construcción"]),
