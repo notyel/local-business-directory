@@ -17,11 +17,24 @@
     var jsonLd = new Dictionary<string, object?>
     {
         ["@context"] = "https://schema.org",
-        ["@type"] = "LocalBusiness",
+        ["@type"] = SchemaOrgTypes.ForCategory(b.PrimaryCategory.Slug),
         ["@id"] = baseUrl + b.Url,
         ["name"] = b.Name,
-        ["description"] = b.ShortDescription,
+        ["description"] = string.IsNullOrWhiteSpace(b.Description) ? b.ShortDescription : b.Description,
         ["url"] = baseUrl + b.Url,
+        ["hasMap"] = $"https://www.google.com/maps/search/?api=1&query={b.Latitude.ToString(inv)},{b.Longitude.ToString(inv)}",
+        ["keywords"] = string.Join(", ", new[] { b.PrimaryCategory.Name }.Concat(b.SecondaryCategories.Select(sc => sc.Name))),
+        ["hasOfferCatalog"] = b.Services.Count == 0 ? null : new Dictionary<string, object?>
+        {
+            ["@type"] = "OfferCatalog",
+            ["name"] = $"Servicios y productos de {b.Name}",
+            ["itemListElement"] = b.Services.OrderBy(sv => sv.SortOrder).Select(sv => new Dictionary<string, object?>
+            {
+                ["@type"] = "Offer",
+                ["itemOffered"] = new Dictionary<string, object?> { ["@type"] = "Service", ["name"] = sv.Name, ["description"] = sv.Description },
+                ["priceSpecification"] = sv.PriceFrom is { } from ? new Dictionary<string, object?> { ["@type"] = "PriceSpecification", ["minPrice"] = from, ["priceCurrency"] = "COP" } : null
+            }).ToList()
+        },
         ["telephone"] = b.Phone ?? b.WhatsApp,
         ["email"] = b.Email,
         ["image"] = d.CoverUrl is null && d.LogoUrl is null ? null : baseUrl + (d.CoverUrl ?? d.LogoUrl),
@@ -44,7 +57,6 @@
         ["sameAs"] = new[] { b.Website, b.FacebookUrl, b.InstagramUrl, b.TikTokUrl, b.XUrl, b.YouTubeUrl }.Where(u => u is not null).ToList(),
         ["aggregateRating"] = b.ReviewCount > 0 ? new Dictionary<string, object?> { ["@type"] = "AggregateRating", ["ratingValue"] = b.RatingAverage, ["reviewCount"] = b.ReviewCount } : null
     };
-    var jsonOptions = new System.Text.Json.JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
     var socials = new (string? Url, string Label)[] { (b.FacebookUrl, "Facebook"), (b.InstagramUrl, "Instagram"), (b.TikTokUrl, "TikTok"), (b.XUrl, "X"), (b.YouTubeUrl, "YouTube") };
     var crumbs = new List<BreadcrumbItem>
     {
@@ -56,7 +68,7 @@
     };
 }
 @section Head {
-    <script type="application/ld+json" nonce="@nonce">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(jsonLd, jsonOptions))</script>
+    @Html.JsonLdScript(jsonLd)
 }
 
 <div class="bg-gris-100">
@@ -238,18 +250,41 @@
         </aside>
     </div>
 
-    @if (Model.NearbyPlaces.Count > 0)
+    @if (Model.NearbyBusinesses.Count > 0 || Model.NearbyPlaces.Count > 0)
     {
-        <section class="mt-14" aria-labelledby="nearby-places">
-            <p class="eyebrow">Cerca de @b.Name</p>
-            <h2 id="nearby-places" class="section-title mt-1">Lugares de interés para visitar</h2>
-            <div class="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                @foreach (var card in Model.NearbyPlaces)
-                {
-                    <partial name="Cards/_ListingCard" model="card" />
-                }
-            </div>
-        </section>
+        <div id="cerca" class="mt-14 space-y-12 border-t border-gris-200 pt-12">
+            @if (Model.NearbyBusinesses.Count > 0)
+            {
+                <section aria-labelledby="nearby-businesses">
+                    <div class="flex flex-wrap items-end justify-between gap-3">
+                        <div>
+                            <p class="eyebrow">A pocos pasos</p>
+                            <h2 id="nearby-businesses" class="section-title mt-1">Negocios cerca de @b.Name</h2>
+                        </div>
+                        <a href="@Model.NearbySearchUrl("negocio")" class="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold underline-offset-2 hover:underline" rel="nofollow"><partial name="UI/_Icon" model='"map"' />Ver todos en el mapa</a>
+                    </div>
+                    <div class="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                        @foreach (var card in Model.NearbyBusinesses)
+                        {
+                            <partial name="Cards/_ListingCard" model="card" />
+                        }
+                    </div>
+                </section>
+            }
+            @if (Model.NearbyPlaces.Count > 0)
+            {
+                <section aria-labelledby="nearby-places">
+                    <p class="eyebrow">Cerca de @b.Name</p>
+                    <h2 id="nearby-places" class="section-title mt-1">Lugares de interés para visitar</h2>
+                    <div class="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                        @foreach (var card in Model.NearbyPlaces)
+                        {
+                            <partial name="Cards/_ListingCard" model="card" />
+                        }
+                    </div>
+                </section>
+            }
+        </div>
     }
 </div>
 

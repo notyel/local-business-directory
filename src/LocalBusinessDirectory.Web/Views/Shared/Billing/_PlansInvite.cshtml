@@ -1,0 +1,52 @@
+@using LocalBusinessDirectory.Application.Monetization
+@inject IPlanAdminService Plans
+@{
+    // Invitación a los planes dentro del área de usuario: precios reales de la base de datos y llamada a la acción.
+    var plans = (await Plans.ListPlansAsync()).Where(p => p.IsActive).OrderBy(p => p.SortOrder).ThenBy(p => p.MonthlyPriceCop).ToList();
+    var recommended = plans.Where(p => p.MonthlyPriceCop > 0).OrderBy(p => p.MonthlyPriceCop).FirstOrDefault();
+    var hasBusinesses = ViewData["HasBusinesses"] as bool? ?? true;
+}
+@if (plans.Count > 0)
+{
+    <section class="plans-invite" aria-labelledby="plans-invite-title" data-reveal>
+        <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+                <p class="eyebrow text-amarillo-400">Haz crecer tu negocio</p>
+                <h2 id="plans-invite-title" class="mt-1 font-display text-2xl font-extrabold text-white">Más clientes te encuentran con un plan</h2>
+                <p class="mt-1 max-w-xl text-sm text-gris-300">Más fotos y servicios, estadísticas detalladas e impulso en las búsquedas. Sin permanencia: pagas por meses.</p>
+            </div>
+            <a href="/planes" class="text-sm font-semibold text-white underline-offset-2 hover:underline">Comparar planes</a>
+        </div>
+        <div class="mt-6 grid gap-4 md:grid-cols-3">
+            @foreach (var plan in plans.Take(3))
+            {
+                var isRecommended = plan.Id == recommended?.Id;
+                <div class="plan-tile @(isRecommended ? "plan-tile-recommended" : "")">
+                    @if (isRecommended)
+                    {
+                        <span class="plan-badge">Recomendado</span>
+                    }
+                    <h3 class="font-display text-lg font-bold">@plan.Name</h3>
+                    <p class="mt-2 font-display text-3xl font-extrabold">
+                        @(plan.MonthlyPriceCop == 0 ? "Gratis" : Format.Cop(plan.MonthlyPriceCop))@if (plan.MonthlyPriceCop > 0)
+                        {<span class="text-sm font-medium text-gris-500"> /mes</span>}
+                    </p>
+                    <ul class="mt-4 space-y-1.5 text-sm text-gris-700">
+                        <li class="flex gap-2"><span class="text-exito-600" aria-hidden="true">✓</span>Hasta @plan.MaxGalleryPhotos fotos en la galería</li>
+                        <li class="flex gap-2"><span class="text-exito-600" aria-hidden="true">✓</span>Hasta @plan.MaxServices servicios o productos</li>
+                        <li class="flex gap-2"><span class="@(plan.IncludesAnalytics ? "text-exito-600" : "text-gris-400")" aria-hidden="true">@(plan.IncludesAnalytics ? "✓" : "–")</span>@(plan.IncludesAnalytics ? "Estadísticas detalladas" : "Estadísticas básicas")</li>
+                        <li class="flex gap-2"><span class="@(plan.SearchBoost > 0 ? "text-exito-600" : "text-gris-400")" aria-hidden="true">@(plan.SearchBoost > 0 ? "✓" : "–")</span>@(plan.SearchBoost > 0 ? $"Impulso x{plan.SearchBoost} en búsquedas" : "Posicionamiento estándar")</li>
+                    </ul>
+                    @if (plan.MonthlyPriceCop > 0)
+                    {
+                        <a href="@(hasBusinesses ? "/mis-negocios" : "/mis-negocios/registrar")" class="@(isRecommended ? "btn-primary" : "btn-secondary") mt-5 w-full">@(hasBusinesses ? $"Activar {plan.Name}" : "Registrar mi negocio")</a>
+                    }
+                    else
+                    {
+                        <p class="mt-5 text-center text-sm text-gris-500">Incluido al registrar tu negocio</p>
+                    }
+                </div>
+            }
+        </div>
+    </section>
+}

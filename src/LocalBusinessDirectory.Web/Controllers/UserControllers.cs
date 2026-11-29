@@ -289,8 +289,16 @@ public sealed class MyBusinessesController(
     [EnableRateLimiting(RateLimitPolicies.Writes)]
     public async Task<IActionResult> Upload(Guid id, ImageKind kind, IFormFile? file, string? caption, CancellationToken cancellationToken)
     {
+        // El cargador de imágenes (js/features/uploads.js) sube cada archivo por separado y pide JSON para mostrar
+        // el progreso y el error de cada foto; sin JavaScript, el formulario recibe la redirección de siempre.
+        var wantsJson = Request.Headers.Accept.ToString().Contains("application/json", StringComparison.OrdinalIgnoreCase);
         if (file is null)
         {
+            if (wantsJson)
+            {
+                return BadRequest(new { ok = false, message = "Selecciona una imagen." });
+            }
+
             FlashError("Selecciona una imagen.");
             return RedirectToAction(nameof(Gallery), new { id });
         }
@@ -300,6 +308,13 @@ public sealed class MyBusinessesController(
         if (HandleStatus(result) is { } status)
         {
             return status;
+        }
+
+        if (wantsJson)
+        {
+            return result.Succeeded
+                ? Ok(new { ok = true, message = "La imagen se subió correctamente." })
+                : BadRequest(new { ok = false, message = result.FirstError });
         }
 
         if (result.Succeeded)
@@ -330,6 +345,36 @@ public sealed class MyBusinessesController(
         else
         {
             FlashError(result.FirstError);
+        }
+
+        return RedirectToAction(nameof(Gallery), new { id });
+    }
+
+    /// <summary>Mueve una foto de la galería una posición antes (-1) o después (+1) y renumera el orden.</summary>
+    [HttpPost("{id:guid}/galeria/{imageId:guid}/mover")]
+    public async Task<IActionResult> MoveImage(Guid id, Guid imageId, int direction, CancellationToken cancellationToken)
+    {
+        var current = await gallery.GetAsync(CurrentActor, id, cancellationToken);
+        if (HandleStatus(current) is { } status)
+        {
+            return status;
+        }
+
+        var photos = current.Value!.Gallery.OrderBy(p => p.SortOrder).ToList();
+        var from = photos.FindIndex(p => p.Id == imageId);
+        var to = from + Math.Sign(direction);
+        if (from < 0 || to < 0 || to >= photos.Count)
+        {
+            return RedirectToAction(nameof(Gallery), new { id });
+        }
+
+        (photos[from], photos[to]) = (photos[to], photos[from]);
+        for (var i = 0; i < photos.Count; i++)
+        {
+            if (photos[i].SortOrder != i)
+            {
+                await gallery.UpdateAsync(CurrentActor, id, photos[i].Id, photos[i].Caption, i, cancellationToken);
+            }
         }
 
         return RedirectToAction(nameof(Gallery), new { id });
@@ -503,11 +548,45 @@ public sealed class EngagementController(
     IOwnershipClaimService claims,
     IDirectoryService directory) : AppController
 {
+    /// <summary>Límite del formulario de reseña: hasta 4 fotos de 5 MB más el texto.</summary>
+    private const long ReviewFormLimit = (ReviewPhoto.MaxPerReview * ImageSignature.MaxBytes) + (1024 * 1024);
+
     [HttpPost("negocios/{id:guid}/resena")]
     [EnableRateLimiting(RateLimitPolicies.Writes)]
-    public async Task<IActionResult> SaveReview(Guid id, [Bind(Prefix = "ReviewForm")] ReviewInput input, string slug, CancellationToken cancellationToken)
+    [RequestSizeLimit(ReviewFormLimit)]
+    [RequestFormLimits(MultipartBodyLengthLimit = ReviewFormLimit)]
+    public async Task<IActionResult> SaveReview(Guid id, [Bind(Prefix = "ReviewForm")] ReviewInput input, string slug,
+        [FromForm(Name = "photos")] List<IFormFile>? photos, [FromForm(Name = "removePhotos")] List<Guid>? removePhotos, CancellationToken cancellationToken)
     {
-        var result = await reviews.SaveAsync(CurrentActor, id, input, cancellationToken);
+        var files = (photos ?? []).Where(f => f.Length > 0).ToList();
+        if (files.Count > ReviewPhoto.MaxPerReview)
+        {
+            FlashError($"Puedes adjuntar hasta {ReviewPhoto.MaxPerReview} fotos por reseña.");
+            return LocalRedirect($"/negocios/{Uri.EscapeDataString(slug)}#resenas");
+        }
+
+        var streams = new List<Stream>();
+        Result result;
+        try
+        {
+            var uploads = new List<ImageUpload>();
+            foreach (var file in files)
+            {
+                var stream = file.OpenReadStream();
+                streams.Add(stream);
+                uploads.Add(new ImageUpload(stream, file.Length, null));
+            }
+
+            result = await reviews.SaveAsync(CurrentActor, id, input, new ReviewPhotoChanges(uploads, removePhotos ?? []), cancellationToken);
+        }
+        finally
+        {
+            foreach (var stream in streams)
+            {
+                await stream.DisposeAsync();
+            }
+        }
+
         if (result.Status == ResultStatus.NotFound)
         {
             return NotFound();

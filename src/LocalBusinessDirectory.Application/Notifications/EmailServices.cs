@@ -1,39 +1,45 @@
+using System.Globalization;
 using System.Net.Mail;
-using System.Text.Encodings.Web;
 using LocalBusinessDirectory.Application.Common;
 using LocalBusinessDirectory.Domain.Operations;
+using LocalBusinessDirectory.Mailing.Abstractions;
 
 namespace LocalBusinessDirectory.Application.Notifications;
 
-public sealed record EmailContent(string Subject, string HtmlBody, string TextBody);
-
 public interface IEmailRepository : IRepository<EmailMessage>
 {
-    Task<IReadOnlyList<EmailMessage>> GetDueAsync(DateTime utcNow, int take, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Reserva hasta <paramref name="take"/> correos vencidos para esta instancia. Las filas quedan bloqueadas
+    /// (<c>FOR UPDATE SKIP LOCKED</c>) hasta que termine la transacción actual, de modo que dos despachadores
+    /// concurrentes nunca toman el mismo correo.
+    /// </summary>
+    Task<IReadOnlyList<EmailMessage>> ClaimDueAsync(DateTime utcNow, int take, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Encola correos en el outbox; se confirman con la unidad de trabajo del caso de uso.</summary>
 public interface IEmailQueue
 {
-    void Enqueue(string toAddress, EmailContent content);
+    void Enqueue(string toAddress, MailRequest request);
 }
 
-public sealed class EmailQueue(IEmailRepository repository, IClock clock) : IEmailQueue
+/// <summary>Renderiza el correo con la librería de correo (LocalBusinessDirectory.Mailing) y lo guarda en el outbox.</summary>
+public sealed class EmailQueue(IEmailRepository repository, ITemplateRenderer renderer, IClock clock) : IEmailQueue
 {
-    public void Enqueue(string toAddress, EmailContent content)
+    public void Enqueue(string toAddress, MailRequest request)
     {
         if (!IsValidAddress(toAddress))
         {
             throw new ArgumentException("Dirección de correo inválida.", nameof(toAddress));
         }
 
+        var mail = renderer.Render(request);
         var now = clock.UtcNow;
         repository.Add(new EmailMessage
         {
             ToAddress = toAddress.Trim(),
-            Subject = content.Subject,
-            HtmlBody = content.HtmlBody,
-            TextBody = content.TextBody,
+            Subject = mail.Subject,
+            HtmlBody = mail.HtmlBody,
+            TextBody = mail.TextBody,
             CreatedAt = now,
             NextAttemptAt = now
         });
@@ -56,107 +62,75 @@ public interface IEmailTransport
     Task SendAsync(EmailMessage message, CancellationToken cancellationToken = default);
 }
 
-/// <summary>Plantillas de correo transaccional. Todo dato dinámico se codifica en HTML.</summary>
+/// <summary>
+/// Catálogo de correos de Nayuba: arma cada <see cref="MailRequest"/> con los datos del caso de uso. Asuntos, textos y
+/// diseño viven en la librería de correo (<c>MailFactory</c> y <c>Templates/</c>).
+/// </summary>
 public static class EmailTemplates
 {
     public const string SiteName = "Nayuba";
 
-    private static readonly HtmlEncoder Html = HtmlEncoder.Default;
+    public static MailRequest VerifyEmail(string displayName, string link) =>
+        MailRequest.Create(MailType.VerifyEmail).With("Name", displayName).With("ActionUrl", link);
 
-    public static EmailContent VerifyEmail(string displayName, string link) => Build(
-        "Confirma tu correo electrónico",
-        $"Hola {displayName},",
-        ["Gracias por registrarte. Confirma tu correo para registrar negocios y escribir reseñas.", "El enlace vence en 24 horas."],
-        ("Confirmar correo", link));
+    public static MailRequest PasswordReset(string displayName, string link) =>
+        MailRequest.Create(MailType.PasswordReset).With("Name", displayName).With("ActionUrl", link);
 
-    public static EmailContent PasswordReset(string displayName, string link) => Build(
-        "Restablece tu contraseña",
-        $"Hola {displayName},",
-        ["Recibimos una solicitud para restablecer tu contraseña. El enlace vence en 1 hora.", "Si no fuiste tú, ignora este mensaje: tu contraseña no cambiará."],
-        ("Restablecer contraseña", link));
+    public static MailRequest PasswordChanged(string displayName) =>
+        MailRequest.Create(MailType.PasswordChanged).With("Name", displayName);
 
-    public static EmailContent PasswordChanged(string displayName) => Build(
-        "Tu contraseña cambió",
-        $"Hola {displayName},",
-        ["La contraseña de tu cuenta se actualizó y se cerraron tus otras sesiones.", "Si no realizaste este cambio, restablece tu contraseña de inmediato."],
-        null);
+    public static MailRequest NewReview(string ownerName, string businessName, int rating, string link, int photoCount = 0) =>
+        MailRequest.Create(MailType.NewReview)
+            .With("Name", ownerName)
+            .With("BusinessName", businessName)
+            .With("Rating", rating)
+            .With("Stars", new string('★', Math.Clamp(rating, 0, 5)) + new string('☆', 5 - Math.Clamp(rating, 0, 5)))
+            .With("PhotoCount", photoCount > 0 ? photoCount.ToString(CultureInfo.InvariantCulture) : null)
+            .With("ActionUrl", link);
 
-    public static EmailContent NewReview(string ownerName, string businessName, int rating, string link) => Build(
-        $"Nueva reseña para {businessName}",
-        $"Hola {ownerName},",
-        [$"Tu negocio {businessName} recibió una nueva reseña de {rating} estrella(s)."],
-        ("Ver reseña", link));
+    public static MailRequest BusinessSuspended(string ownerName, string businessName, string? reason) =>
+        MailRequest.Create(MailType.BusinessSuspended)
+            .With("Name", ownerName)
+            .With("BusinessName", businessName)
+            .With("Reason", string.IsNullOrWhiteSpace(reason) ? "No se indicó un motivo." : reason);
 
-    public static EmailContent BusinessSuspended(string ownerName, string businessName, string reason) => Build(
-        $"Tu negocio {businessName} fue suspendido",
-        $"Hola {ownerName},",
-        [$"Un administrador suspendió la publicación de {businessName}.", $"Motivo: {reason}", "Si crees que es un error, responde a este correo."],
-        null);
+    public static MailRequest BusinessApproved(string ownerName, string businessName, string link) =>
+        MailRequest.Create(MailType.BusinessApproved).With("Name", ownerName).With("BusinessName", businessName).With("ActionUrl", link);
 
-    public static EmailContent BusinessApproved(string ownerName, string businessName, string link) => Build(
-        $"{businessName} ya está publicado",
-        $"Hola {ownerName},",
-        [$"Revisamos tu negocio {businessName} y ya es visible en el directorio."],
-        ("Ver ficha", link));
+    public static MailRequest ClaimResolved(string name, string businessName, bool approved, string? note, string link) =>
+        MailRequest.Create(approved ? MailType.ClaimApproved : MailType.ClaimRejected)
+            .With("Name", name)
+            .With("BusinessName", businessName)
+            .With("Note", note)
+            .With("ActionUrl", link);
 
-    public static EmailContent ClaimResolved(string name, string businessName, bool approved, string? note, string link) => Build(
-        approved ? $"Reclamación aprobada: {businessName}" : $"Reclamación rechazada: {businessName}",
-        $"Hola {name},",
-        approved
-            ? [$"Aprobamos tu solicitud. Ahora administras {businessName}.", note is null ? "" : $"Nota: {note}"]
-            : [$"No pudimos aprobar tu solicitud sobre {businessName}.", note is null ? "" : $"Motivo: {note}"],
-        approved ? ("Administrar negocio", link) : null);
+    public static MailRequest OwnershipTransferred(string name, string businessName) =>
+        MailRequest.Create(MailType.OwnershipTransferred).With("Name", name).With("BusinessName", businessName);
 
-    public static EmailContent OwnershipTransferred(string name, string businessName) => Build(
-        $"Cambio de propietario: {businessName}",
-        $"Hola {name},",
-        [$"Tras una verificación administrativa, la administración de {businessName} se transfirió a su propietario verificado."],
-        null);
+    public static MailRequest OrderCreated(string name, string orderNumber, string description, long amountCop, string paymentInstructions, string link) =>
+        MailRequest.Create(MailType.OrderCreated)
+            .With("Name", name)
+            .With("OrderNumber", orderNumber)
+            .With("Description", description)
+            .With("Amount", FormatCop(amountCop))
+            .With("PaymentInstructions", paymentInstructions)
+            .With("ActionUrl", link);
 
-    public static EmailContent OrderCreated(string name, string orderNumber, string description, long amountCop, string paymentInstructions, string link) => Build(
-        $"Orden {orderNumber} creada",
-        $"Hola {name},",
-        [$"Creamos la orden {orderNumber}: {description}.", $"Valor: {FormatCop(amountCop)}.", $"Instrucciones de pago: {paymentInstructions}", $"Incluye el número {orderNumber} como referencia del pago."],
-        ("Ver mis pagos", link));
+    public static MailRequest OrderPaid(string name, string orderNumber, string description, string link) =>
+        MailRequest.Create(MailType.OrderPaid)
+            .With("Name", name)
+            .With("OrderNumber", orderNumber)
+            .With("Description", description)
+            .With("ActionUrl", link);
 
-    public static EmailContent OrderPaid(string name, string orderNumber, string description, string link) => Build(
-        $"Pago confirmado {orderNumber}",
-        $"Hola {name},",
-        [$"Confirmamos el pago de la orden {orderNumber} ({description}). El servicio ya está activo."],
-        ("Ver mis pagos", link));
-
-    public static EmailContent SubscriptionExpiring(string name, string businessName, string planName, DateTime endsAtLocal, string link) => Build(
-        $"Tu plan {planName} vence pronto",
-        $"Hola {name},",
-        [$"El plan {planName} de {businessName} vence el {endsAtLocal:dd/MM/yyyy}.", "Renuévalo para conservar sus beneficios."],
-        ("Renovar plan", link));
+    public static MailRequest SubscriptionExpiring(string name, string businessName, string planName, DateTime endsAtLocal, string link) =>
+        MailRequest.Create(MailType.SubscriptionExpiring)
+            .With("Name", name)
+            .With("BusinessName", businessName)
+            .With("PlanName", planName)
+            .With("EndsAt", endsAtLocal.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture))
+            .With("ActionUrl", link);
 
     public static string FormatCop(long amount) =>
-        "$ " + amount.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("es-CO")) + " COP";
-
-    private static EmailContent Build(string subject, string greeting, IReadOnlyList<string> paragraphs, (string Text, string Url)? action)
-    {
-        var lines = paragraphs.Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
-        var htmlParagraphs = string.Concat(lines.Select(p => $"<p style=\"margin:0 0 12px\">{Html.Encode(p)}</p>"));
-        var button = action is { } a
-            ? $"<p style=\"margin:24px 0\"><a href=\"{Html.Encode(a.Url)}\" style=\"background:#FFC61A;color:#141412;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:600\">{Html.Encode(a.Text)}</a></p><p style=\"font-size:12px;color:#5C584F\">Si el botón no funciona copia este enlace: {Html.Encode(a.Url)}</p>"
-            : string.Empty;
-
-        var html = $"""
-            <!DOCTYPE html>
-            <html lang="es"><body style="margin:0;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#0f172a">
-            <div style="max-width:560px;margin:0 auto;padding:24px">
-            <div style="background:#ffffff;border-radius:12px;padding:32px">
-            <h1 style="font-size:20px;margin:0 0 16px">{Html.Encode(subject)}</h1>
-            <p style="margin:0 0 12px">{Html.Encode(greeting)}</p>
-            {htmlParagraphs}{button}
-            </div>
-            <p style="font-size:12px;color:#5C584F;text-align:center;margin-top:16px">{Html.Encode(SiteName)}</p>
-            </div></body></html>
-            """;
-
-        var text = string.Join("\n\n", new[] { greeting }.Concat(lines).Concat(action is { } t ? [$"{t.Text}: {t.Url}"] : []))
-                   + $"\n\n— {SiteName}";
-        return new EmailContent(subject, html, text);
-    }
+        "$ " + amount.ToString("N0", CultureInfo.GetCultureInfo("es-CO")) + " COP";
 }

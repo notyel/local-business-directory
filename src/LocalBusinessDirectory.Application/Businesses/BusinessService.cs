@@ -97,7 +97,24 @@ public sealed class BusinessService(
         business.SearchKeywords = BuildKeywords(data.CategoryNames, PlaceKeywords(business));
         businesses.Add(business);
         audit.Record(actor, isPlace ? "place.register" : "business.register", "Business", business.Id, new { business.Name, business.Status, business.Kind });
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await unitOfWork.SaveChangesAsync(cancellationToken);
+                break;
+            }
+            catch (UniqueConstraintException) when (attempt < 6)
+            {
+                // Otro registro simultáneo con el mismo nombre en el mismo municipio tomó el slug: se genera el siguiente.
+                // Si la carrera se repite (varios registros a la vez compiten por el mismo "-2"), se agrega un sufijo
+                // aleatorio para romper el empate.
+                var slug = await GenerateUniqueSlugAsync(data.Name, data.Municipality.Name, null, cancellationToken);
+                business.Slug = attempt == 1 ? slug : $"{slug}-{Guid.NewGuid().ToString("N")[..4]}";
+                businesses.Add(business);
+            }
+        }
+
         return Result.Success(new BusinessRegistrationResult(business.Id, business.Slug, business.Status));
     }
 

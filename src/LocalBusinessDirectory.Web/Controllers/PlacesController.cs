@@ -39,6 +39,7 @@ public sealed class PlacesController(
             return RedirectPermanent(data.Url + Request.QueryString);
         }
 
+        var nearby = await directory.GetNearbyGroupsAsync(data.Latitude, data.Longitude, data.Id, businesses: 8, places: 4, cancellationToken);
         var model = new BusinessPageViewModel
         {
             Detail = detail,
@@ -47,8 +48,8 @@ public sealed class PlacesController(
             IsFavorite = userId is { } fid && await favorites.IsFavoriteAsync(fid, data.Id, cancellationToken),
             IsAuthenticated = userId is not null,
             EmailVerified = User.IsEmailVerified(),
-            NearbyPlaces = await directory.GetNearbyAsync(data.Latitude, data.Longitude, data.Id, ListingKind.Place, 4, cancellationToken),
-            NearbyBusinesses = await directory.GetNearbyAsync(data.Latitude, data.Longitude, data.Id, ListingKind.Business, 4, cancellationToken)
+            NearbyPlaces = nearby.Places,
+            NearbyBusinesses = nearby.Businesses
         };
 
         if (detail.IsPubliclyVisible && !VisitorId.IsBot(HttpContext))

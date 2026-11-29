@@ -1,0 +1,38 @@
+@model LocalBusinessDirectory.Web.Models.FavoritesFabModel
+@{
+    // Botón flotante de favoritos: círculo con corazón que despliega una lengüeta con accesos rápidos
+    // (features/favorites-fab.js). _Layout decide en qué páginas se muestra.
+    var cityQuery = Model.CityCode is null ? "" : $"&municipio={Uri.EscapeDataString(Model.CityCode)}";
+    var greeting = string.IsNullOrEmpty(Model.FirstName) ? "¡Hola! 👋" : $"¡Hola, {Model.FirstName}! 👋";
+}
+<div class="fav-fab" data-fav-fab>
+    <div id="fav-fab-panel" class="fav-fab-panel" role="dialog" aria-modal="false" aria-labelledby="fav-fab-title" data-fav-fab-panel hidden>
+        <div class="fav-fab-header">
+            <svg viewBox="0 0 24 24" class="h-5 w-5 fill-current" aria-hidden="true"><path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z" /></svg>
+            <span id="fav-fab-title" class="flex-1">Tus favoritos</span>
+            <button type="button" class="fav-fab-close" aria-label="Cerrar" data-fav-fab-close><partial name="UI/_Icon" model='"x"' /></button>
+        </div>
+        <div class="fav-fab-body">
+            <p class="fav-fab-message">@greeting ¿Qué quieres descubrir@(Model.CityName is null ? "" : $" en {Model.CityName}") hoy?</p>
+            <a href="/favoritos" class="fav-fab-option">
+                <span class="fav-fab-option-icon bg-rojo-50 text-rojo-500"><partial name="UI/_Icon" model='"heart"' /></span>
+                <span class="flex-1">Mis lugares favoritos</span>
+                <partial name="UI/_Icon" model='"arrow-right"' />
+            </a>
+            <a href="/buscar?tipo=negocio&amp;orden=Rating@(cityQuery)" class="fav-fab-option">
+                <span class="fav-fab-option-icon bg-amarillo-50 text-amarillo-700"><partial name="UI/_Icon" model='"sparkles"' /></span>
+                <span class="flex-1">Recomiéndame comercios</span>
+                <partial name="UI/_Icon" model='"arrow-right"' />
+            </a>
+            <a href="/lugares?orden=Rating" class="fav-fab-option">
+                <span class="fav-fab-option-icon bg-gris-100 text-carbon"><partial name="UI/_Icon" model='"landmark"' /></span>
+                <span class="flex-1">Lugares imperdibles</span>
+                <partial name="UI/_Icon" model='"arrow-right"' />
+            </a>
+        </div>
+    </div>
+    <button type="button" class="fav-fab-button" aria-label="Abrir favoritos y recomendaciones" aria-expanded="false" aria-controls="fav-fab-panel" data-fav-fab-toggle>
+        <svg viewBox="0 0 24 24" class="fav-fab-heart" aria-hidden="true"><path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z" /></svg>
+        <span class="fav-fab-x" aria-hidden="true"><partial name="UI/_Icon" model='"x"' /></span>
+    </button>
+</div>

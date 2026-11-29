@@ -19,7 +19,22 @@ public static class ClockExtensions
 
 public interface IUnitOfWork
 {
+    /// <summary>Confirma los cambios. Lanza <see cref="UniqueConstraintException"/> si otra operación concurrente ganó la carrera.</summary>
     Task SaveChangesAsync(CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// El registro cambió (o se eliminó) desde que se leyó: otra petición concurrente lo modificó primero.
+/// Se detecta con el token de concurrencia optimista (<c>xmin</c> de PostgreSQL) o porque la fila ya no existe.
+/// </summary>
+public sealed class ConcurrencyConflictException(Exception innerException)
+    : Exception("Otra operación modificó el registro al mismo tiempo.", innerException);
+
+/// <summary>Otra operación guardó antes un registro con la misma clave única (carrera entre peticiones concurrentes).</summary>
+public sealed class UniqueConstraintException(string? constraintName, Exception innerException)
+    : Exception($"Se violó la restricción única '{constraintName}'.", innerException)
+{
+    public string? ConstraintName { get; } = constraintName;
 }
 
 /// <summary>Información de la petición relevante para auditoría y seguridad.</summary>

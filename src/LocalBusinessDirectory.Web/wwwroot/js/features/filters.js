@@ -58,9 +58,14 @@ document.querySelectorAll('select[data-auto-submit]').forEach((select) => {
   select.addEventListener('change', () => select.form?.requestSubmit());
 });
 
-// URLs limpias: no enviar parámetros vacíos ni el orden por defecto.
-form?.addEventListener('submit', () => {
-  [...form.elements].forEach((el) => {
+// URLs limpias: no enviar parámetros vacíos ni el orden por defecto (filtros y búsqueda avanzada).
+document.addEventListener('submit', (event) => {
+  const target = event.target;
+  if (!(target instanceof HTMLFormElement) || !target.matches('[data-filters-form], [data-clean-url]')) {
+    return;
+  }
+  const fields = [...target.elements, ...(target.id ? document.querySelectorAll(`[form="${target.id}"]`) : [])];
+  fields.forEach((el) => {
     if (el.name && !el.disabled && (el.value === '' || (el.name === 'orden' && el.value === 'Relevance'))) {
       el.disabled = true;
       el.dataset.cleaned = 'true';
@@ -70,11 +75,5 @@ form?.addEventListener('submit', () => {
 
 // Al volver con Atrás (bfcache), reactivar los campos deshabilitados al enviar.
 window.addEventListener('pageshow', () => {
-  form?.querySelectorAll('[data-cleaned]').forEach((el) => { el.disabled = false; delete el.dataset.cleaned; });
-  document.querySelectorAll('[form="search-form"][data-cleaned]').forEach((el) => { el.disabled = false; delete el.dataset.cleaned; });
-});
-
-// "Cerca de mí" de los filtros rápidos: usa el botón de ubicación del formulario de filtros.
-document.querySelectorAll('[data-geolocate-proxy]').forEach((button) => {
-  button.addEventListener('click', () => form?.querySelector('[data-geolocate]')?.click());
+  document.querySelectorAll('[data-cleaned]').forEach((el) => { el.disabled = false; delete el.dataset.cleaned; });
 });

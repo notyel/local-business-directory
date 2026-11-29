@@ -150,6 +150,9 @@ public enum PaymentMethod
 
 public class BillingOrder : Entity
 {
+    /// <summary>Versión de la fila (xmin de PostgreSQL): una orden no se confirma ni se cancela dos veces en paralelo.</summary>
+    public uint RowVersion { get; set; }
+
     public long Number { get; set; }
     public Guid UserId { get; set; }
     public Guid? BusinessId { get; set; }

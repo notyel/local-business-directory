@@ -1,24 +1,13 @@
 @model BusinessCardDto
-@using LocalBusinessDirectory.Application.Businesses
 @{
-    // Fila de resultado (lista): foto a la izquierda y datos de decisión a la derecha. En móvil se apila.
-    var placeType = Model.PlaceType is { } t ? PlaceTypeNames.Name(t) : null;
+    // Fila de resultado (lista): galería a la izquierda, datos de decisión al centro y acciones a la derecha.
+    // En móvil se apila: galería arriba y acciones al final.
     var index = ViewData["Index"] as int?;
+    var facts = new ViewDataDictionary(ViewData) { ["Row"] = true };
 }
 <article class="group relative flex flex-col overflow-hidden rounded-2xl border border-gris-200 bg-white transition hover:border-gris-300 hover:shadow-md sm:flex-row" data-business-card data-id="@Model.Id" data-lat="@Model.Latitude.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-lng="@Model.Longitude.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-name="@Model.Name" data-url="@Model.Url">
-    <div class="photo-placeholder relative aspect-[2/1] shrink-0 overflow-hidden sm:aspect-auto sm:w-56 md:w-64 @(Model.IsPlace && Model.CoverUrl is null ? "bg-carbon text-amarillo-400" : "")">
-        @if (Model.CoverUrl is not null)
-        {
-            <img src="@Model.CoverUrl" alt="" loading="lazy" decoding="async" width="512" height="384" class="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" />
-        }
-        else
-        {
-            <span class="[&>svg]:h-10 [&>svg]:w-10"><partial name="UI/_Icon" model='(Model.IsPlace ? "landmark" : "store")' /></span>
-        }
-        @if (Model.IsFeatured)
-        {
-            <span class="badge-featured absolute top-3 left-3"><svg viewBox="0 0 24 24" class="h-3.5 w-3.5 fill-current" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" /></svg>Destacado</span>
-        }
+    <div class="relative aspect-[3/2] shrink-0 sm:aspect-auto sm:min-h-60 sm:w-64 md:w-72">
+        <partial name="Cards/_CardGallery" model="Model" />
     </div>
 
     <div class="flex min-w-0 flex-1 flex-col gap-2 p-4 sm:p-5">
@@ -31,45 +20,10 @@
                 <span class="mt-0.5 text-info-600" title="Negocio verificado"><partial name="UI/_Icon" model='"badge-check"' /><span class="sr-only">Verificado</span></span>
             }
         </div>
-
-        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-            @if (Model.ReviewCount > 0)
-            {
-                <span class="inline-flex items-center gap-1.5 text-carbon">
-                    <partial name="UI/_Stars" model="Model.RatingAverage" />
-                    <strong class="font-semibold">@Format.Rating(Model.RatingAverage)</strong>
-                    <span class="text-gris-500">@Format.Plural(Model.ReviewCount, "reseña", "reseñas")</span>
-                </span>
-            }
-            else
-            {
-                <span class="text-gris-500">Sin reseñas aún</span>
-            }
-        </div>
-
-        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gris-600">
-            @if (Model.IsPlace)
-            {
-                <span class="badge-place"><partial name="UI/_Icon" model='"landmark"' />@placeType</span>
-            }
-            <span>@Model.CategoryName</span>
-            <span aria-hidden="true" class="text-gris-300">·</span>
-            <span>@Model.MunicipalityName</span>
-            @if (Model.DistanceMeters is { } d)
-            {
-                <span aria-hidden="true" class="text-gris-300">·</span>
-                <span class="inline-flex items-center gap-1 font-medium text-carbon tabular-nums"><span class="text-rojo-500"><partial name="UI/_Icon" model='"map-pin"' /></span>@Format.Distance(d)</span>
-            }
-        </div>
-
-        @if (!string.IsNullOrWhiteSpace(Model.ShortDescription))
-        {
-            <p class="line-clamp-2 text-[15px] leading-relaxed text-gris-700">@Model.ShortDescription</p>
-        }
-
-        <div class="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
-            <partial name="UI/_OpenState" model="Model.OpenState" />
-            <span class="text-xs text-gris-500">@Model.Address</span>
+        <partial name="Cards/_CardFacts" model="Model" view-data="facts" />
+        <div class="mt-auto flex flex-wrap items-end justify-between gap-3 pt-1">
+            <p class="min-w-0 text-xs text-gris-500">@Model.Address</p>
+            <partial name="Cards/_CardActions" model="Model" view-data="facts" />
         </div>
     </div>
 </article>

@@ -1,0 +1,56 @@
+@model BusinessCardDto
+@using LocalBusinessDirectory.Application.Businesses
+@{
+    // Galería deslizable de la tarjeta (docs/design/03-pantallas.md): portada + hasta 5 fotos, con scroll-snap,
+    // flechas, puntos y contador. Va por encima del enlace extendido de la tarjeta para poder deslizar; cada foto
+    // sigue enlazando a la ficha. Solo la primera foto se descarga al cargar la página.
+    var photos = Model.PhotoUrls;
+    var placeType = Model.PlaceType is { } t ? PlaceTypeNames.Name(t) : null;
+}
+<div class="card-gallery @(Model.IsPlace && photos.Count == 0 ? "bg-carbon text-amarillo-400" : "")" data-card-gallery>
+    @if (photos.Count == 0)
+    {
+        <div class="photo-placeholder absolute inset-0"><span class="[&>svg]:h-10 [&>svg]:w-10"><partial name="UI/_Icon" model='(Model.IsPlace ? "landmark" : "store")' /></span></div>
+    }
+    else
+    {
+        <div class="card-gallery-track" data-gallery-track tabindex="-1">
+            @for (var i = 0; i < photos.Count; i++)
+            {
+                <a href="@Model.Url" class="card-gallery-slide" tabindex="-1" aria-hidden="true">
+                    <img src="@photos[i]" alt="" loading="lazy" decoding="async" width="640" height="480" class="h-full w-full object-cover" />
+                </a>
+            }
+        </div>
+    }
+
+    <div class="pointer-events-none absolute top-3 left-3 z-10 flex max-w-[75%] flex-wrap gap-1.5">
+        @if (Model.IsFeatured)
+        {
+            <span class="badge-featured"><svg viewBox="0 0 24 24" class="h-3.5 w-3.5 fill-current" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" /></svg>Destacado</span>
+        }
+        @if (Model.IsPlace)
+        {
+            <span class="badge-place"><partial name="UI/_Icon" model='"landmark"' />@placeType</span>
+        }
+        else if (Model.IsNew)
+        {
+            <span class="badge-verified">Nuevo en Nayuba</span>
+        }
+    </div>
+
+    <partial name="Cards/_CardFavorite" model="Model" />
+
+    @if (photos.Count > 1)
+    {
+        <button type="button" class="card-gallery-arrow left-2.5" data-gallery-prev aria-label="Foto anterior de @Model.Name"><partial name="UI/_Icon" model='"chevron-left"' /></button>
+        <button type="button" class="card-gallery-arrow right-2.5" data-gallery-next aria-label="Foto siguiente de @Model.Name"><partial name="UI/_Icon" model='"chevron-right"' /></button>
+        <div class="pointer-events-none absolute inset-x-0 bottom-3 z-10 flex justify-center gap-1.5" aria-hidden="true">
+            @for (var i = 0; i < photos.Count; i++)
+            {
+                <span class="card-gallery-dot @(i == 0 ? "is-active" : "")" data-gallery-dot></span>
+            }
+        </div>
+        <span class="card-gallery-count" data-gallery-count aria-live="polite">1 / @photos.Count</span>
+    }
+</div>

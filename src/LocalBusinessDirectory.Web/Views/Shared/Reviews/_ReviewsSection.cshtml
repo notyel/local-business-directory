@@ -1,72 +1,121 @@
 @model BusinessPageViewModel
 @using LocalBusinessDirectory.Application.Engagement
+@using LocalBusinessDirectory.Domain.Engagement
 @{
     // Sección de reseñas compartida por el perfil de negocio y el de lugar de interés.
+    // Orden de lectura (al estilo de los marketplaces): resumen de calificaciones → fotos de clientes →
+    // opiniones destacadas → formulario → todas las opiniones con filtros.
     var d = Model.Detail;
     var b = d.Data;
     var reviews = Model.Reviews;
+    var summary = reviews.Summary;
     var pageUrl = b.Url;
     var subject = b.IsPlace ? "este lugar" : "este negocio";
+    var viewerId = User.GetUserId();
+    string? ReportUrl(ReviewDto r) => Model.IsAuthenticated && r.UserId != viewerId ? $"/resenas/{r.Id}/reportar?slug={b.Slug}" : null;
+    var tabs = new (ReviewSort Sort, string Label)[] { (ReviewSort.Newest, "Recientes"), (ReviewSort.Highest, "Mejor calificación"), (ReviewSort.Lowest, "Peor calificación") };
 }
 <section class="card card-body" id="resenas" aria-labelledby="reviews-title">
-    <div class="flex flex-wrap items-end justify-between gap-3">
-        <h2 id="reviews-title" class="section-title">Reseñas</h2>
-        @if (reviews.Summary.Count > 0)
-        {
-            <nav class="flex flex-wrap gap-1" aria-label="Ordenar reseñas">
-                <a href="?orden=Newest#resenas" class="@(reviews.Sort == ReviewSort.Newest ? "tab-on" : "tab")">Recientes</a>
-                <a href="?orden=Highest#resenas" class="@(reviews.Sort == ReviewSort.Highest ? "tab-on" : "tab")">Mejor calificación</a>
-                <a href="?orden=Lowest#resenas" class="@(reviews.Sort == ReviewSort.Lowest ? "tab-on" : "tab")">Peor calificación</a>
-            </nav>
-        }
-    </div>
+    <h2 id="reviews-title" class="section-title">Opiniones y fotos</h2>
 
-    @if (reviews.Summary.Count > 0)
+    @if (summary.Count > 0)
     {
-        <div class="mt-5 grid gap-6 sm:grid-cols-[10rem_1fr] sm:items-center">
+        @* ───── Resumen de calificaciones ───── *@
+        <div class="mt-5 grid gap-6 rounded-2xl bg-gris-50 p-5 sm:grid-cols-[11rem_1fr] sm:items-center">
             <div class="text-center sm:text-left">
-                <p class="font-display text-5xl font-extrabold">@Format.Rating(reviews.Summary.Average)</p>
-                <partial name="UI/_Stars" model="reviews.Summary.Average" />
-                <p class="mt-1 text-sm text-gris-500">@Format.Plural(reviews.Summary.Count, "reseña", "reseñas")</p>
+                <p class="font-display text-5xl font-extrabold leading-none">@Format.Rating(summary.Average)</p>
+                <div class="mt-2 flex justify-center sm:justify-start"><partial name="UI/_Stars" model="summary.Average" /></div>
+                <p class="mt-1 text-sm text-gris-600">@Format.Plural(summary.Count, "calificación", "calificaciones")</p>
+                @if (summary.Count >= ReviewService.MinReviewsForHighlights)
+                {
+                    <p class="mt-2 text-sm font-semibold text-exito-700">@summary.RecommendPercent % lo recomienda</p>
+                }
             </div>
             <div class="space-y-1.5">
                 @for (var star = 5; star >= 1; star--)
                 {
-                    var count = reviews.Summary.Distribution.GetValueOrDefault(star);
-                    var pct = reviews.Summary.Count == 0 ? 0 : count * 100 / reviews.Summary.Count;
+                    var count = summary.Distribution.GetValueOrDefault(star);
+                    var pct = summary.Count == 0 ? 0 : count * 100 / summary.Count;
                     <div class="flex items-center gap-3 text-sm">
-                        <span class="w-14 text-gris-600">@star @(star == 1 ? "estrella" : "estrellas")</span>
-                        <span class="h-2 flex-1 overflow-hidden rounded-full bg-gris-100"><span class="block h-full rounded-full bg-amarillo-400" style="width:@pct%"></span></span>
+                        <span class="w-20 shrink-0 whitespace-nowrap text-gris-600">@star @(star == 1 ? "estrella" : "estrellas")</span>
+                        <span class="h-2 flex-1 overflow-hidden rounded-full bg-gris-200" role="img" aria-label="@pct % de las calificaciones son de @star @(star == 1 ? "estrella" : "estrellas")"><span class="block h-full rounded-full bg-amarillo-400" style="width:@pct%"></span></span>
                         <span class="w-8 text-right text-gris-500 tabular-nums">@count</span>
                     </div>
                 }
             </div>
         </div>
+
+        @* ───── Fotos de clientes ───── *@
+        @if (reviews.CustomerPhotos.Count > 0)
+        {
+            <div class="mt-6">
+                <div class="flex items-baseline justify-between gap-3">
+                    <h3 class="font-display text-base font-bold">Fotos de clientes <span class="font-normal text-gris-500">(@reviews.TotalCustomerPhotos)</span></h3>
+                    <a href="?orden=WithPhotos#todas-las-resenas" class="text-sm font-semibold underline-offset-2 hover:underline">Ver opiniones con fotos</a>
+                </div>
+                <ul class="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-6" aria-label="Fotos de clientes">
+                    @foreach (var (photo, i) in reviews.CustomerPhotos.Select((p, i) => (p, i)))
+                    {
+                        var more = i == reviews.CustomerPhotos.Count - 1 ? reviews.TotalCustomerPhotos - reviews.CustomerPhotos.Count : 0;
+                        <li>
+                            <a href="@photo.Url" class="customer-photo" data-photo-viewer="clientes" data-caption="@photo.AuthorName · @photo.Rating ★ · @Format.Date(photo.CreatedAt)" target="_blank" rel="noopener">
+                                <img src="@photo.Url" alt="Foto de @photo.AuthorName en @b.Name" loading="lazy" width="120" height="120" />
+                                @if (more > 0)
+                                {
+                                    <span class="customer-photo-more">+@more</span>
+                                }
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+
+        @* ───── Opiniones destacadas ───── *@
+        @if (reviews.Highlights.Count > 0)
+        {
+            <div class="mt-6">
+                <h3 class="font-display text-base font-bold">Opiniones destacadas</h3>
+                <div class="mt-3 grid gap-4 md:grid-cols-2">
+                    @foreach (var h in reviews.Highlights)
+                    {
+                        <div class="rounded-2xl border border-gris-200 p-4">
+                            <p class="mb-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold @(h.Kind == ReviewHighlightKind.Positive ? "bg-exito-50 text-exito-700" : "bg-rojo-50 text-rojo-700")">
+                                <partial name="UI/_Icon" model='(h.Kind == ReviewHighlightKind.Positive ? "star" : "info")' />@(h.Kind == ReviewHighlightKind.Positive ? "La opinión positiva más útil" : "La opinión crítica más útil")
+                            </p>
+                            <partial name="Reviews/_ReviewItem" model="new ReviewItemModel(h.Review, null, Compact: true)" />
+                        </div>
+                    }
+                </div>
+            </div>
+        }
     }
     else
     {
-        <p class="mt-3 text-gris-600">Aún no hay reseñas. Sé la primera persona en contar cómo fue tu experiencia en @subject.</p>
+        <p class="mt-3 text-gris-600">Aún no hay opiniones. Sé la primera persona en contar cómo fue tu experiencia en @subject y compartir tus fotos.</p>
     }
 
+    @* ───── Formulario ───── *@
     @if (d.IsPubliclyVisible && !d.IsOwner)
     {
         <div class="mt-6 rounded-2xl border border-gris-200 bg-gris-50 p-5">
             @if (!Model.IsAuthenticated)
             {
-                <p class="text-sm"><a class="link" href="/cuenta/ingresar?returnUrl=@Uri.EscapeDataString(pageUrl + "#resenas")">Ingresa</a> para calificar @subject.</p>
+                <p class="text-sm"><a class="link" href="/cuenta/ingresar?returnUrl=@Uri.EscapeDataString(pageUrl + "#resenas")">Ingresa</a> para calificar @subject y subir fotos de tu visita.</p>
             }
             else if (!Model.EmailVerified)
             {
                 <p class="text-sm">Verifica tu correo para poder escribir reseñas.</p>
             }
-            else if (Model.ViewerReview?.Status == LocalBusinessDirectory.Domain.Engagement.ReviewStatus.Hidden)
+            else if (Model.ViewerReview?.Status == ReviewStatus.Hidden)
             {
                 <p class="text-sm text-gris-600">Tu reseña fue ocultada por moderación.</p>
             }
             else
             {
                 var existing = Model.ViewerReview;
-                <form method="post" action="/negocios/@b.Id/resena" class="form-stack">
+                var remaining = ReviewPhoto.MaxPerReview - (existing?.Photos.Count ?? 0);
+                <form method="post" action="/negocios/@b.Id/resena" enctype="multipart/form-data" class="form-stack" data-review-form data-max-photos="@ReviewPhoto.MaxPerReview">
                     <input type="hidden" name="slug" value="@b.Slug" />
                     <h3 class="font-display text-base font-bold">@(existing is null ? "Escribe una reseña" : "Edita tu reseña")</h3>
                     <fieldset>
@@ -84,13 +133,40 @@
                         <textarea id="review-comment" name="ReviewForm.Comment" rows="4" minlength="20" maxlength="2000" required class="input" aria-describedby="review-comment-hint" data-char-count>@existing?.Comment</textarea>
                         <p id="review-comment-hint" class="hint">Cuenta qué te gustó y qué se puede mejorar. Mínimo 20 caracteres.</p>
                     </div>
+
+                    <fieldset class="field">
+                        <legend class="label">Fotos de tu experiencia <span class="label-optional">(opcional, hasta @ReviewPhoto.MaxPerReview)</span></legend>
+                        @if (existing?.Photos.Count > 0)
+                        {
+                            <ul class="mb-3 flex flex-wrap gap-3" aria-label="Fotos actuales">
+                                @foreach (var photo in existing.Photos)
+                                {
+                                    <li class="w-24">
+                                        <img src="@photo.Url" alt="Foto adjunta a tu reseña" class="h-24 w-24 rounded-xl border border-gris-200 object-cover" loading="lazy" width="96" height="96" />
+                                        <label class="mt-1 flex min-h-9 cursor-pointer items-center gap-1.5 text-xs text-gris-700">
+                                            <input type="checkbox" name="removePhotos" value="@photo.Id" data-remove-photo />Quitar
+                                        </label>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                        <label for="review-photos" class="photo-drop" data-photo-drop>
+                            <partial name="UI/_Icon" model='"camera"' />
+                            <span><span class="font-semibold text-carbon">Agregar fotos</span> · JPEG, PNG o WebP, máximo 5 MB cada una</span>
+                        </label>
+                        <input id="review-photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple class="sr-only" aria-describedby="review-photos-hint" data-photo-input />
+                        <p id="review-photos-hint" class="hint" data-photo-hint>Sube fotos reales de tu visita: el lugar, los productos o el servicio. Te quedan @Format.Plural(Math.Max(0, remaining), "espacio", "espacios").</p>
+                        <ul class="mt-3 flex flex-wrap gap-3" data-photo-previews aria-live="polite"></ul>
+                    </fieldset>
+
                     <div class="flex flex-wrap items-center gap-3">
                         <button type="submit" class="btn-primary">@(existing is null ? "Publicar reseña" : "Guardar cambios")</button>
+                        <p class="text-xs text-gris-500">Las fotos y opiniones son públicas y deben respetar las normas de la comunidad.</p>
                     </div>
                 </form>
                 @if (existing is not null)
                 {
-                    <form method="post" action="/resenas/@existing.Id/eliminar" class="mt-3" data-confirm="¿Eliminar tu reseña? Esta acción no se puede deshacer.">
+                    <form method="post" action="/resenas/@existing.Id/eliminar" class="mt-3" data-confirm="¿Eliminar tu reseña y sus fotos? Esta acción no se puede deshacer.">
                         <input type="hidden" name="returnUrl" value="@(pageUrl + "#resenas")" />
                         <button type="submit" class="text-sm font-medium text-rojo-700 hover:underline">Eliminar mi reseña</button>
                     </form>
@@ -99,25 +175,38 @@
         </div>
     }
 
-    <ul class="mt-6 divide-y divide-gris-200">
-        @foreach (var r in reviews.Reviews.Items)
-        {
-            <li class="py-5">
-                <div class="flex items-center gap-3">
-                    <span class="avatar" aria-hidden="true">@(r.AuthorName.Length > 0 ? r.AuthorName[..1].ToUpperInvariant() : "?")</span>
-                    <div class="min-w-0 flex-1">
-                        <p class="font-semibold">@r.AuthorName</p>
-                        <p class="text-xs text-gris-500">@Format.Date(r.CreatedAt)@(r.EditedAt is not null ? " · editada" : "")</p>
-                    </div>
-                    <partial name="UI/_Stars" model="(decimal)r.Rating" />
-                </div>
-                <p class="prose-text mt-3 text-[15px]">@r.Comment</p>
-                @if (Model.IsAuthenticated && r.UserId != User.GetUserId())
+    @* ───── Todas las opiniones ───── *@
+    @if (summary.Count > 0)
+    {
+        <div id="todas-las-resenas" class="mt-8 flex flex-wrap items-end justify-between gap-3 border-t border-gris-200 pt-6">
+            <h3 class="font-display text-base font-bold">Todas las opiniones</h3>
+            <nav class="flex flex-wrap gap-1" aria-label="Ordenar y filtrar reseñas">
+                @foreach (var (sort, label) in tabs)
                 {
-                    <a href="/resenas/@r.Id/reportar?slug=@b.Slug" class="mt-2 inline-block text-xs text-gris-500 hover:text-rojo-700" rel="nofollow">Reportar</a>
+                    <a href="?orden=@sort#todas-las-resenas" class="@(reviews.Sort == sort ? "tab-on" : "tab")" aria-current="@(reviews.Sort == sort ? "page" : null)">@label</a>
                 }
-            </li>
-        }
-    </ul>
-    <partial name="Navigation/_Pager" model='new PagerModel(reviews.Reviews.Page, reviews.Reviews.TotalPages, p => $"{pageUrl}?orden={reviews.Sort}&pagina={p}#resenas")' />
+                @if (summary.WithPhotosCount > 0)
+                {
+                    <a href="?orden=WithPhotos#todas-las-resenas" class="@(reviews.Sort == ReviewSort.WithPhotos ? "tab-on" : "tab")" aria-current="@(reviews.Sort == ReviewSort.WithPhotos ? "page" : null)"><partial name="UI/_Icon" model='"camera"' />Con fotos (@summary.WithPhotosCount)</a>
+                }
+            </nav>
+        </div>
+        <ul class="divide-y divide-gris-200">
+            @foreach (var r in reviews.Reviews.Items)
+            {
+                <li><partial name="Reviews/_ReviewItem" model="new ReviewItemModel(r, ReportUrl(r))" /></li>
+            }
+        </ul>
+        <partial name="Navigation/_Pager" model='new PagerModel(reviews.Reviews.Page, reviews.Reviews.TotalPages, p => $"{pageUrl}?orden={reviews.Sort}&pagina={p}#todas-las-resenas")' />
+    }
 </section>
+
+<dialog class="photo-viewer" data-photo-viewer-dialog aria-label="Visor de fotos">
+    <div class="photo-viewer-inner">
+        <button type="button" class="photo-viewer-close" data-photo-viewer-close aria-label="Cerrar"><partial name="UI/_Icon" model='"x"' /></button>
+        <button type="button" class="photo-viewer-nav left-2" data-photo-viewer-prev aria-label="Foto anterior">‹</button>
+        <img alt="" data-photo-viewer-image />
+        <button type="button" class="photo-viewer-nav right-2" data-photo-viewer-next aria-label="Foto siguiente">›</button>
+        <p class="photo-viewer-caption" data-photo-viewer-caption></p>
+    </div>
+</dialog>

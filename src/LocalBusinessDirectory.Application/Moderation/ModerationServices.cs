@@ -335,7 +335,7 @@ public sealed class ModerationService(
         report.ResolutionNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
     }
 
-    private async Task NotifyOwnerAsync(Business business, Func<User, EmailContent> build, CancellationToken cancellationToken)
+    private async Task NotifyOwnerAsync(Business business, Func<User, LocalBusinessDirectory.Mailing.Abstractions.MailRequest> build, CancellationToken cancellationToken)
     {
         if (business.OwnerId is not { } ownerId)
         {

@@ -150,6 +150,12 @@ namespace LocalBusinessDirectory.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("review_count");
 
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.Property<string>("SearchKeywords")
                         .IsRequired()
                         .HasMaxLength(4000)
@@ -775,6 +781,56 @@ namespace LocalBusinessDirectory.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_reviews_rating", "rating BETWEEN 1 AND 5");
                         });
+                });
+
+            modelBuilder.Entity("LocalBusinessDirectory.Domain.Engagement.ReviewPhoto", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("BusinessId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("business_id");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("content_type");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("ReviewId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("review_id");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("storage_key");
+
+                    b.HasKey("Id")
+                        .HasName("pk_review_photos");
+
+                    b.HasIndex("ReviewId")
+                        .HasDatabaseName("ix_review_photos_review_id");
+
+                    b.HasIndex("BusinessId", "CreatedAt")
+                        .HasDatabaseName("ix_review_photos_business_id_created_at");
+
+                    b.ToTable("review_photos", (string)null);
                 });
 
             modelBuilder.Entity("LocalBusinessDirectory.Domain.Geography.Department", b =>
@@ -1433,6 +1489,12 @@ namespace LocalBusinessDirectory.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("payment_reference");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer")
@@ -2113,6 +2175,25 @@ namespace LocalBusinessDirectory.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("LocalBusinessDirectory.Domain.Engagement.ReviewPhoto", b =>
+                {
+                    b.HasOne("LocalBusinessDirectory.Domain.Businesses.Business", null)
+                        .WithMany()
+                        .HasForeignKey("BusinessId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_review_photos_businesses_business_id");
+
+                    b.HasOne("LocalBusinessDirectory.Domain.Engagement.Review", "Review")
+                        .WithMany("Photos")
+                        .HasForeignKey("ReviewId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_review_photos_reviews_review_id");
+
+                    b.Navigation("Review");
+                });
+
             modelBuilder.Entity("LocalBusinessDirectory.Domain.Geography.Municipality", b =>
                 {
                     b.HasOne("LocalBusinessDirectory.Domain.Geography.Department", "Department")
@@ -2337,6 +2418,11 @@ namespace LocalBusinessDirectory.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("LocalBusinessDirectory.Domain.Catalog.Category", b =>
                 {
                     b.Navigation("Children");
+                });
+
+            modelBuilder.Entity("LocalBusinessDirectory.Domain.Engagement.Review", b =>
+                {
+                    b.Navigation("Photos");
                 });
 
             modelBuilder.Entity("LocalBusinessDirectory.Domain.Geography.Department", b =>

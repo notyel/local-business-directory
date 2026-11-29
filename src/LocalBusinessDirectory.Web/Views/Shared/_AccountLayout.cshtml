@@ -1,0 +1,60 @@
+@{
+    // Diseño del área de usuario: menú lateral a la izquierda (en móvil, barra deslizable arriba) y contenido al centro.
+    // Cada página define ViewData["AccountHeading"] (título) y, opcionalmente, ViewData["AccountIntro"] (descripción).
+    Layout = "_Layout";
+    var current = (Context.Request.Path.Value ?? string.Empty).TrimEnd('/');
+    var heading = ViewData["AccountHeading"] as string ?? ViewData["Title"] as string ?? "Mi cuenta";
+    var intro = ViewData["AccountIntro"] as string;
+    var name = User.DisplayName();
+    var initial = name.Length > 0 ? name[..1].ToUpperInvariant() : "?";
+    var groups = new (string Title, (string Url, string Label, string Icon, bool Prefix)[] Links)[]
+    {
+        ("Cuenta", [("/perfil", "Datos personales", "user", false), ("/perfil/seguridad", "Seguridad y sesiones", "shield", false)]),
+        ("Mi actividad", [("/perfil/resenas", "Mis reseñas y fotos", "star", false), ("/favoritos", "Favoritos", "heart", false)]),
+        ("Negocios", [("/mis-negocios", "Mis negocios", "store", true), ("/mis-pagos", "Pagos y facturación", "credit-card", false)])
+    };
+    bool IsCurrent(string url, bool prefix) => current.Equals(url, StringComparison.OrdinalIgnoreCase) || (prefix && current.StartsWith(url + "/", StringComparison.OrdinalIgnoreCase));
+}
+@section Head {
+    @await RenderSectionAsync("Head", required: false)
+}
+<div class="container-page py-6 lg:py-10">
+    <div class="lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-10">
+        <aside class="account-sidebar" aria-label="Menú de mi cuenta">
+            <div class="hidden items-center gap-3 border-b border-gris-200 pb-4 lg:flex">
+                <span class="avatar h-11 w-11 text-base" aria-hidden="true">@initial</span>
+                <div class="min-w-0">
+                    <p class="truncate font-semibold">@name</p>
+                    <p class="text-xs text-gris-500">@(User.IsEmailVerified() ? "Correo verificado" : "Correo sin verificar")</p>
+                </div>
+            </div>
+            <nav class="account-nav" aria-label="Secciones de mi cuenta">
+                @foreach (var (title, links) in groups)
+                {
+                    <p class="account-nav-title">@title</p>
+                    @foreach (var (url, label, icon, prefix) in links)
+                    {
+                        var on = IsCurrent(url, prefix);
+                        <a href="@url" class="account-nav-link" aria-current="@(on ? "page" : null)"><partial name="UI/_Icon" model="icon" />@label</a>
+                    }
+                }
+                <hr class="my-2 hidden border-gris-200 lg:block" />
+                <a href="/perfil/eliminar" class="account-nav-link account-nav-danger" aria-current="@(IsCurrent("/perfil/eliminar", false) ? "page" : null)"><partial name="UI/_Icon" model='"trash"' />Eliminar cuenta</a>
+            </nav>
+        </aside>
+
+        <section class="mt-6 min-w-0 lg:mt-0" aria-labelledby="account-heading">
+            <header class="mb-6">
+                <h1 id="account-heading" class="font-display text-2xl font-extrabold sm:text-3xl">@heading</h1>
+                @if (intro is not null)
+                {
+                    <p class="mt-1.5 max-w-2xl text-gris-600">@intro</p>
+                }
+            </header>
+            @RenderBody()
+        </section>
+    </div>
+</div>
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}

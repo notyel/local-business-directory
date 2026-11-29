@@ -1,0 +1,23 @@
+/* Reseñas con fotos: miniaturas, fotos de clientes, zona de carga y visor a pantalla completa. */
+@layer components {
+  .review-thumb { @apply block h-22 w-22 overflow-hidden rounded-xl border border-gris-200 bg-gris-100 transition hover:opacity-90 focus-visible:outline-2; }
+  .review-thumb img { @apply h-full w-full object-cover; }
+
+  .customer-photo { @apply relative block aspect-square overflow-hidden rounded-xl bg-gris-100 transition hover:opacity-90; }
+  .customer-photo img { @apply h-full w-full object-cover; }
+  .customer-photo-more { @apply absolute inset-0 flex items-center justify-center bg-carbon/60 font-display text-xl font-extrabold text-white; }
+
+  .photo-drop { @apply flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed border-gris-300 bg-white px-4 py-3 text-sm text-gris-600 transition hover:border-carbon; }
+  .photo-drop[data-dragging] { @apply border-carbon bg-amarillo-50; }
+  .photo-drop[aria-disabled="true"] { @apply cursor-not-allowed opacity-50 hover:border-gris-300; }
+  .photo-preview { @apply relative h-24 w-24 overflow-hidden rounded-xl border border-gris-200; }
+  .photo-preview img { @apply h-full w-full object-cover; }
+  .photo-preview button { @apply absolute top-1 right-1 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 text-carbon shadow hover:bg-white; }
+
+  .photo-viewer { @apply m-auto h-full max-h-none w-full max-w-none bg-transparent p-0 backdrop:bg-carbon/90; }
+  .photo-viewer-inner { @apply relative flex h-full w-full flex-col items-center justify-center p-4 sm:p-10; }
+  .photo-viewer-inner img { @apply max-h-[80vh] max-w-full rounded-xl object-contain shadow-2xl; }
+  .photo-viewer-close { @apply absolute top-3 right-3 flex h-11 w-11 items-center justify-center rounded-full bg-white text-carbon shadow; }
+  .photo-viewer-nav { @apply absolute top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-3xl leading-none text-carbon shadow hover:bg-white disabled:hidden; }
+  .photo-viewer-caption { @apply mt-4 max-w-xl text-center text-sm text-white; }
+}

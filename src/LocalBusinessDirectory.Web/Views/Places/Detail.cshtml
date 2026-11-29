@@ -57,7 +57,6 @@
         }).ToList(),
         ["aggregateRating"] = b.ReviewCount > 0 ? new Dictionary<string, object?> { ["@type"] = "AggregateRating", ["ratingValue"] = b.RatingAverage, ["reviewCount"] = b.ReviewCount } : null
     };
-    var jsonOptions = new System.Text.Json.JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
     var crumbs = new List<BreadcrumbItem>
     {
         new("Inicio", "/"),
@@ -69,7 +68,7 @@
     var links = new (string? Url, string Label)[] { (b.Website, "Sitio oficial"), (b.FacebookUrl, "Facebook"), (b.InstagramUrl, "Instagram"), (b.TikTokUrl, "TikTok"), (b.XUrl, "X"), (b.YouTubeUrl, "YouTube") };
 }
 @section Head {
-    <script type="application/ld+json" nonce="@nonce">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(jsonLd, jsonOptions))</script>
+    @Html.JsonLdScript(jsonLd)
 }
 
 <article class="container-page pt-6 pb-4">
@@ -293,8 +292,13 @@
             @if (Model.NearbyBusinesses.Count > 0)
             {
                 <section aria-labelledby="near-businesses">
-                    <p class="eyebrow">Para completar tu visita</p>
-                    <h2 id="near-businesses" class="section-title mt-1">Negocios cerca</h2>
+                    <div class="flex flex-wrap items-end justify-between gap-3">
+                        <div>
+                            <p class="eyebrow">Para completar tu visita</p>
+                            <h2 id="near-businesses" class="section-title mt-1">Negocios cerca de @b.Name</h2>
+                        </div>
+                        <a href="@Model.NearbySearchUrl("negocio")" class="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold underline-offset-2 hover:underline" rel="nofollow"><partial name="UI/_Icon" model='"map"' />Ver todos en el mapa</a>
+                    </div>
                     <div class="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
                         @foreach (var card in Model.NearbyBusinesses) { <partial name="Cards/_ListingCard" model="card" /> }
                     </div>

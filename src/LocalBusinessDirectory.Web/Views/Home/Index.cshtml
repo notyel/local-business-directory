@@ -5,6 +5,7 @@
     ViewData["Canonical"] = "/";
     var ad = ViewData["Ad"] as LocalBusinessDirectory.Application.Monetization.AdDto;
     var city = await Location.GetCityAsync();
+    var localPicks = ViewData["LocalPicks"] as LocalPicksDto;
 }
 @* Hero: Carbón como base estructural, Amarillo como acento de marca, Rojo para el indicador de ubicación. *@
 <section class="relative overflow-hidden bg-carbon text-white" data-auto-locate>
@@ -33,7 +34,7 @@
                     <partial name="UI/_Icon" model='"crosshair"' />Usar mi ubicación
                 </button>
             </form>
-            <a href="/buscar#busqueda-avanzada" class="inline-flex min-h-11 items-center gap-1.5 font-semibold text-white hover:text-amarillo-400"><partial name="UI/_Icon" model='"sliders"' />Búsqueda avanzada</a>
+            <a href="/buscar/avanzada" class="inline-flex min-h-11 items-center gap-1.5 font-semibold text-white hover:text-amarillo-400"><partial name="UI/_Icon" model='"sliders"' />Búsqueda avanzada</a>
             <p class="text-gris-300" data-geo-status hidden></p>
         </div>
 
@@ -48,6 +49,12 @@
 </section>
 
 <div class="container-page space-y-16 py-12 lg:space-y-20 lg:py-16">
+    @* Recomendaciones locales: con ciudad conocida se pintan aquí; si no, se cargan al detectar la ubicación. *@
+    <div data-local-picks data-endpoint="/inicio/cerca" class="@(localPicks is { IsEmpty: false } ? "" : "empty:hidden")">@if (localPicks is { IsEmpty: false })
+    {
+        <partial name="_LocalPicks" model="localPicks" />
+    }</div>
+
     @if (ad is not null)
     {
         <partial name="Ads/_AdSlot" model="ad" />

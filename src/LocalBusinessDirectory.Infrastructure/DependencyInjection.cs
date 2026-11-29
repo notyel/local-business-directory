@@ -14,6 +14,8 @@ using LocalBusinessDirectory.Application.Seo;
 using LocalBusinessDirectory.Infrastructure.Persistence;
 using LocalBusinessDirectory.Infrastructure.Repositories;
 using LocalBusinessDirectory.Infrastructure.Services;
+using LocalBusinessDirectory.Mailing.Configuration;
+using LocalBusinessDirectory.Mailing.Extensions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
@@ -29,6 +31,7 @@ public static class DependencyInjection
                                ?? throw new InvalidOperationException("Configure ConnectionStrings:Default.");
 
         services.AddSingleton<AuditableInterceptor>();
+        services.AddSingleton<QueryMetricsInterceptor>();
         services.AddDbContext<AppDbContext>((sp, options) =>
         {
             options.UseNpgsql(connectionString, npgsql =>
@@ -37,13 +40,22 @@ public static class DependencyInjection
                     npgsql.MigrationsHistoryTable("__ef_migrations_history");
                 })
                 .UseSnakeCaseNamingConvention()
-                .AddInterceptors(sp.GetRequiredService<AuditableInterceptor>())
+                .AddInterceptors(sp.GetRequiredService<AuditableInterceptor>(), sp.GetRequiredService<QueryMetricsInterceptor>())
                 .ConfigureWarnings(w => w.Ignore(CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning));
         });
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<DatabaseSeeder>();
 
         services.AddOptions<EmailOptions>().Bind(configuration.GetSection(EmailOptions.SectionName));
+        services.AddMailing(configuration);
+        services.PostConfigure<MailingSettings>(mailing =>
+        {
+            // El sitio público de los correos es el mismo de la aplicación, salvo que se configure aparte.
+            if (string.IsNullOrWhiteSpace(configuration["Mailing:SiteUrl"]) && configuration["App:BaseUrl"] is { Length: > 0 } baseUrl)
+            {
+                mailing.SiteUrl = baseUrl.TrimEnd('/');
+            }
+        });
         services.AddOptions<StorageOptions>().Bind(configuration.GetSection(StorageOptions.SectionName));
         services.AddOptions<MaintenanceOptions>().Bind(configuration.GetSection(MaintenanceOptions.SectionName));
         services.AddOptions<SecurityOptions>().Bind(configuration.GetSection(SecurityOptions.SectionName));

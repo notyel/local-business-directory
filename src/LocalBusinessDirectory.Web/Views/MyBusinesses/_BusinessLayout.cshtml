@@ -1,0 +1,73 @@
+@{
+    // Gestión de un negocio: mismo diseño que el área de usuario (_AccountLayout). Menú lateral con las secciones del
+    // negocio y, debajo, los accesos de la cuenta; en móvil, barra deslizable arriba.
+    // Cada vista define ViewData["Business"] = (Id, Nombre, Slug), ViewData["AccountHeading"] y, opcional, ViewData["AccountIntro"].
+    Layout = "_Layout";
+    var (id, name, slug) = ViewData["Business"] is ValueTuple<Guid, string, string> b ? b : (Guid.Empty, "Mi negocio", "");
+    var current = (Context.Request.Path.Value ?? string.Empty).TrimEnd('/');
+    var heading = ViewData["AccountHeading"] as string ?? ViewData["Title"] as string ?? name;
+    var intro = ViewData["AccountIntro"] as string;
+    var basePath = $"/mis-negocios/{id}";
+    var initial = name.Length > 0 ? name[..1].ToUpperInvariant() : "?";
+    var groups = new (string Title, (string Url, string Label, string Icon)[] Links)[]
+    {
+        ("Mi negocio", [
+            (basePath, "Resumen", "store"),
+            ($"{basePath}/editar", "Información", "pencil"),
+            ($"{basePath}/horarios", "Horarios", "clock"),
+            ($"{basePath}/servicios", "Servicios", "list"),
+            ($"{basePath}/galeria", "Fotos", "photo"),
+            ($"{basePath}/estadisticas", "Estadísticas", "chart"),
+            ($"{basePath}/plan", "Plan y destacados", "credit-card")
+        ]),
+        ("Mi cuenta", [
+            ("/mis-negocios", "Todos mis negocios", "list"),
+            ("/mis-pagos", "Pagos y facturación", "credit-card"),
+            ("/perfil", "Datos personales", "user")
+        ])
+    };
+}
+@section Head {
+    @await RenderSectionAsync("Head", required: false)
+}
+<div class="container-page py-6 lg:py-10">
+    <div class="lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-10">
+        <aside class="account-sidebar" aria-label="Menú del negocio">
+            <div class="hidden items-center gap-3 border-b border-gris-200 pb-4 lg:flex">
+                <span class="avatar h-11 w-11 rounded-xl text-base" aria-hidden="true">@initial</span>
+                <div class="min-w-0">
+                    <p class="truncate font-semibold" title="@name">@name</p>
+                    @if (!string.IsNullOrEmpty(slug))
+                    {
+                        <a href="/negocios/@slug" class="inline-flex items-center gap-1 text-xs font-medium text-gris-600 hover:text-carbon hover:underline">Ver ficha pública <partial name="UI/_Icon" model='"external"' /></a>
+                    }
+                </div>
+            </div>
+            <nav class="account-nav" aria-label="Secciones del negocio">
+                @foreach (var (title, links) in groups)
+                {
+                    <p class="account-nav-title">@title</p>
+                    @foreach (var (url, label, icon) in links)
+                    {
+                        <a href="@url" class="account-nav-link" aria-current="@(current.Equals(url, StringComparison.OrdinalIgnoreCase) ? "page" : null)"><partial name="UI/_Icon" model="icon" />@label</a>
+                    }
+                }
+            </nav>
+        </aside>
+
+        <section class="mt-6 min-w-0 lg:mt-0" aria-labelledby="account-heading">
+            <header class="mb-6">
+                <p class="text-sm text-gris-600"><a href="/mis-negocios" class="hover:underline">Mis negocios</a> <span aria-hidden="true">/</span> <span class="text-carbon">@name</span></p>
+                <h1 id="account-heading" class="mt-1 font-display text-2xl font-extrabold sm:text-3xl">@heading</h1>
+                @if (intro is not null)
+                {
+                    <p class="mt-1.5 max-w-2xl text-gris-600">@intro</p>
+                }
+            </header>
+            @RenderBody()
+        </section>
+    </div>
+</div>
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}

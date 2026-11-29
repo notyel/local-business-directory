@@ -67,7 +67,20 @@ public sealed record FeaturedScopeFilter(string? MunicipalityCode, string? Depar
 public sealed record BusinessCardData(
     Guid Id, string Slug, string Name, string ShortDescription, string CategoryName, string MunicipalityName, string DepartmentName,
     string Address, double Latitude, double Longitude, decimal RatingAverage, int ReviewCount, bool IsVerified,
-    string? LogoKey, string? CoverKey, double? DistanceMeters, ListingKind Kind = ListingKind.Business, PlaceType? PlaceType = null);
+    string? LogoKey, string? CoverKey, double? DistanceMeters, ListingKind Kind = ListingKind.Business, PlaceType? PlaceType = null,
+    CardExtras? Extras = null);
+
+/// <summary>Reseña que se cita en la tarjeta: la mejor valorada y más reciente.</summary>
+public sealed record CardReview(string Comment, string AuthorName, int Rating, DateTime CreatedAt);
+
+/// <summary>Datos de decisión de la tarjeta, cargados en lote para una página de resultados.</summary>
+public sealed record CardExtras(
+    string? Neighborhood, string? Phone, string? WhatsApp, DateTime? PublishedAt,
+    IReadOnlyList<string> GalleryKeys, CardReview? TopReview, IReadOnlyList<string> Highlights, long? PriceFrom,
+    string? Admission, string? SuggestedDuration)
+{
+    public static readonly CardExtras Empty = new(null, null, null, null, [], null, [], null, null, null);
+}
 
 public sealed record BusinessCardDto(
     Guid Id, string Slug, string Name, string ShortDescription, string CategoryName, string MunicipalityName, string DepartmentName,
@@ -75,6 +88,19 @@ public sealed record BusinessCardDto(
     string? LogoUrl, string? CoverUrl, double? DistanceMeters, OpenState OpenState, bool IsFeatured,
     ListingKind Kind = ListingKind.Business, PlaceType? PlaceType = null)
 {
+    /// <summary>Máximo de fotos de la galería de la tarjeta (portada incluida).</summary>
+    public const int MaxCardPhotos = 6;
+
+    /// <summary>Días desde la publicación en los que se muestra «Nuevo en Nayuba».</summary>
+    public const int NewForDays = 30;
+
+    /// <summary>Portada seguida de las primeras fotos de la galería, sin repetir.</summary>
+    public IReadOnlyList<string> PhotoUrls { get; init; } = [];
+
+    public OpenChange? NextChange { get; init; }
+    public CardExtras Extras { get; init; } = CardExtras.Empty;
+    public bool IsNew { get; init; }
+
     public bool IsPlace => Kind == ListingKind.Place;
 
     /// <summary>URL pública según el tipo de ficha (/negocios o /lugares).</summary>
@@ -101,6 +127,22 @@ public sealed record HomeDto(
     IReadOnlyList<BusinessCardDto> Newest,
     int PublishedCount,
     IReadOnlyList<BusinessCardDto> Places);
+
+/// <summary>Recomendaciones locales de la página de inicio para la ciudad del visitante.</summary>
+public sealed record LocalPicksDto(
+    string MunicipalityCode,
+    string CityName,
+    string AreaName,
+    bool IsDepartmentFallback,
+    IReadOnlyList<BusinessCardDto> TopRated,
+    IReadOnlyList<BusinessCardDto> OpenNow,
+    IReadOnlyList<BusinessCardDto> Places)
+{
+    public bool IsEmpty => TopRated.Count == 0 && OpenNow.Count == 0 && Places.Count == 0;
+}
+
+/// <summary>Negocios y lugares alrededor de una ficha, con los horarios resueltos en una sola consulta.</summary>
+public sealed record NearbyGroupsDto(IReadOnlyList<BusinessCardDto> Businesses, IReadOnlyList<BusinessCardDto> Places);
 
 public sealed record DetailCategory(int Id, string Name, string Slug);
 

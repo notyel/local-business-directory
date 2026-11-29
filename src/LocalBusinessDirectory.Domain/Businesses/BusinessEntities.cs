@@ -18,6 +18,9 @@ public class Business : Entity, IAuditable, ISoftDeletable
 {
     public const int MaxSecondaryCategories = 3;
 
+    /// <summary>Versión de la fila (xmin de PostgreSQL): evita que dos ediciones simultáneas se pisen.</summary>
+    public uint RowVersion { get; set; }
+
     /// <summary>Comercio o lugar de interés. Determina la URL pública (/negocios o /lugares) y las funciones disponibles.</summary>
     public ListingKind Kind { get; set; } = ListingKind.Business;
 

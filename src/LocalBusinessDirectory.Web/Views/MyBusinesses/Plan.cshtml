@@ -1,83 +1,185 @@
 @model LocalBusinessDirectory.Application.Monetization.BusinessBillingDto
-<div class="container-page max-w-5xl py-10">
-    <partial name="_ManageNav" model="(Model.BusinessId, Model.BusinessName, Model.Slug)" />
+@using LocalBusinessDirectory.Domain.Monetization
+@{
+    Layout = "_BusinessLayout";
+    ViewData["Business"] = (Model.BusinessId, Model.BusinessName, Model.Slug);
+    ViewData["AccountHeading"] = "Plan y destacados";
+    ViewData["AccountIntro"] = "Elige el plan de tu negocio y destácalo en las búsquedas de tu ciudad.";
+    var current = Model.CurrentPlan;
+    var plans = Model.Plans.Where(p => p.IsActive).OrderBy(p => p.SortOrder).ThenBy(p => p.MonthlyPriceCop).ToList();
+    var paid = plans.Where(p => !p.IsDefault).ToList();
+    // Recomendado: el plan de pago más económico con estadísticas avanzadas (o el primero de pago).
+    var recommended = paid.Where(p => p.IncludesAnalytics).MinBy(p => p.MonthlyPriceCop) ?? paid.FirstOrDefault();
+    IEnumerable<(bool On, string Text)> Features(int photos, int services, bool analytics, int boost) =>
+    [
+        (true, $"{Format.Plural(photos, "foto", "fotos")} en la galería"),
+        (true, $"{Format.Plural(services, "servicio", "servicios")} o productos"),
+        (true, analytics ? "Estadísticas avanzadas con gráfica diaria" : "Estadísticas básicas de 30 días"),
+        (boost > 0, boost > 0 ? "Prioridad en los resultados de búsqueda" : "Sin prioridad en búsquedas")
+    ];
+}
 
-    <section class="card p-6">
-        <h2 class="text-lg font-bold">Plan actual: @Model.CurrentPlan.PlanName</h2>
-        <p class="mt-1 text-sm text-slate-600">
-            @Model.CurrentPlan.MaxGalleryPhotos fotos · @Model.CurrentPlan.MaxServices servicios · @(Model.CurrentPlan.IncludesAnalytics ? "estadísticas avanzadas" : "estadísticas básicas")
-            @if (Model.CurrentPlan.EndsAt is { } endsAt) { <span>· vigente hasta el @Format.Date(endsAt)</span> }
+<section class="plan-hero" aria-labelledby="h-current">
+    <div class="min-w-0 flex-1">
+        <p class="text-xs font-bold tracking-wider text-amarillo-400 uppercase">Tu plan actual</p>
+        <h2 id="h-current" class="mt-1 font-display text-3xl font-extrabold">@current.PlanName</h2>
+        <p class="mt-1 text-sm text-gris-300">
+            @if (current.EndsAt is { } endsAt)
+            {
+                <span>Vigente hasta el <strong class="text-white">@Format.Date(endsAt)</strong></span>
+            }
+            else
+            {
+                <span>Sin fecha de vencimiento</span>
+            }
         </p>
-        <div class="mt-6 grid gap-4 md:grid-cols-2">
-            @foreach (var plan in Model.Plans.Where(p => !p.IsDefault))
-            {
-                <form method="post" action="/mis-negocios/@Model.BusinessId/plan/suscribir" class="rounded-2xl border border-slate-200 p-5">
-                    <input type="hidden" name="planId" value="@plan.Id" />
-                    <h3 class="text-lg font-bold">@plan.Name</h3>
-                    <p class="text-sm text-slate-600">@plan.Description</p>
-                    <p class="mt-2 text-2xl font-display font-extrabold">@Format.Cop(plan.MonthlyPriceCop)<span class="text-sm font-medium text-slate-500"> /mes</span></p>
-                    <div class="mt-3 flex items-center gap-2">
-                        <label class="text-sm" for="months-@plan.Id">Duración</label>
-                        <select id="months-@plan.Id" name="months" class="input w-auto py-1.5">
-                            @foreach (var months in LocalBusinessDirectory.Domain.Monetization.BusinessSubscription.AllowedMonths)
-                            {
-                                <option value="@months">@months @(months == 1 ? "mes" : "meses") — @Format.Cop(plan.MonthlyPriceCop * months)</option>
-                            }
-                        </select>
-                    </div>
-                    <button type="submit" class="btn-primary mt-4 w-full" disabled="@Model.HasPendingSubscriptionOrder">Solicitar plan @plan.Name</button>
-                </form>
-            }
-        </div>
-        @if (Model.HasPendingSubscriptionOrder)
+    </div>
+    <ul class="grid gap-2 text-sm sm:grid-cols-2">
+        @foreach (var (on, text) in Features(current.MaxGalleryPhotos, current.MaxServices, current.IncludesAnalytics, current.SearchBoost))
         {
-            <p class="mt-3 text-sm text-amber-700">Tienes una orden de suscripción pendiente de pago. Revísala en <a href="/mis-pagos" class="link">Mis pagos</a>.</p>
+            <li class="flex items-center gap-2 @(on ? "text-white" : "text-gris-400")"><span class="@(on ? "text-amarillo-400" : "text-gris-500")"><partial name="UI/_Icon" model='on ? "check" : "x"' /></span>@text</li>
         }
-    </section>
+    </ul>
+</section>
 
-    <section class="card mt-6 p-6">
-        <h2 class="text-lg font-bold">Destacar el negocio</h2>
-        <p class="mt-1 text-sm text-slate-600">Tu negocio aparece en el bloque «Destacados» de las búsquedas del ámbito contratado.</p>
-        <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            @foreach (var offer in Model.FeaturedOffers)
+@if (Model.HasPendingSubscriptionOrder)
+{
+    <div class="alert-warning mt-4"><span>Tienes una orden de plan pendiente de pago. Revísala en <a href="/mis-pagos" class="link">Pagos y facturación</a>; podrás pedir otro plan cuando se resuelva.</span></div>
+}
+
+<section class="mt-8" aria-labelledby="h-plans">
+    <h2 id="h-plans" class="font-display text-xl font-extrabold">Compara los planes</h2>
+    <p class="mt-1 text-sm text-gris-600">Precios en pesos colombianos. Sin renovación automática: eliges cuántos meses pagar.</p>
+    <div class="mt-5 grid gap-5 md:grid-cols-2 @(plans.Count >= 3 ? "xl:grid-cols-3" : "")">
+        @foreach (var plan in plans)
+        {
+            var isCurrent = plan.Id == current.PlanId;
+            var isRecommended = recommended?.Id == plan.Id && !isCurrent;
+            <article class="plan-card @(isRecommended ? "plan-card-recommended" : "") @(isCurrent ? "plan-card-current" : "")" aria-labelledby="plan-@plan.Id">
+                @if (isRecommended)
+                {
+                    <span class="plan-badge">Recomendado</span>
+                }
+                else if (isCurrent)
+                {
+                    <span class="plan-badge plan-badge-current">Tu plan</span>
+                }
+                <h3 id="plan-@plan.Id" class="font-display text-lg font-bold">@plan.Name</h3>
+                @if (!string.IsNullOrWhiteSpace(plan.Description))
+                {
+                    <p class="mt-1 text-sm text-gris-600">@plan.Description</p>
+                }
+                <p class="mt-4 flex items-baseline gap-1">
+                    <span class="font-display text-3xl font-extrabold tabular-nums">@(plan.IsDefault ? "Gratis" : Format.Cop(plan.MonthlyPriceCop))</span>
+                    @if (!plan.IsDefault)
+                    {
+                        <span class="text-sm font-medium text-gris-600">/ mes</span>
+                    }
+                </p>
+                <ul class="mt-4 grid gap-2.5 text-sm">
+                    @foreach (var (on, text) in Features(plan.MaxGalleryPhotos, plan.MaxServices, plan.IncludesAnalytics, plan.SearchBoost))
+                    {
+                        <li class="flex items-start gap-2 @(on ? "" : "text-gris-500")"><span class="mt-px @(on ? "text-exito-600" : "text-gris-400")"><partial name="UI/_Icon" model='on ? "check" : "x"' /></span>@text</li>
+                    }
+                </ul>
+                @if (!plan.IsDefault)
+                {
+                    <form method="post" action="/mis-negocios/@Model.BusinessId/plan/suscribir" class="mt-auto pt-5">
+                        <input type="hidden" name="planId" value="@plan.Id" />
+                        <fieldset>
+                            <legend class="mb-2 text-sm font-semibold">Duración</legend>
+                            <div class="month-picker">
+                                @foreach (var months in BusinessSubscription.AllowedMonths)
+                                {
+                                    var inputId = $"m-{plan.Id}-{months}";
+                                    <input type="radio" id="@inputId" name="months" value="@months" checked="@(months == BusinessSubscription.AllowedMonths.First())" />
+                                    <label for="@inputId"><span class="font-semibold">@months @(months == 1 ? "mes" : "meses")</span><span class="text-xs tabular-nums opacity-80">@Format.Cop(plan.MonthlyPriceCop * months)</span></label>
+                                }
+                            </div>
+                        </fieldset>
+                        <button type="submit" class="@(isRecommended ? "btn-primary" : "btn-dark") mt-4 w-full" disabled="@(Model.HasPendingSubscriptionOrder || isCurrent)">
+                            @(isCurrent ? "Es tu plan actual" : $"Solicitar plan {plan.Name}")
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <p class="mt-auto pt-5 text-sm text-gris-600">@(isCurrent ? "Es tu plan actual." : "Tu negocio vuelve a este plan cuando vence uno de pago.")</p>
+                }
+            </article>
+        }
+    </div>
+</section>
+
+@if (Model.FeaturedOffers.Any(o => o.IsActive))
+{
+    <section class="mt-10" aria-labelledby="h-featured">
+        <h2 id="h-featured" class="font-display text-xl font-extrabold">Destaca tu negocio</h2>
+        <p class="mt-1 text-sm text-gris-600">Apareces en el bloque «Destacados», arriba de los resultados de búsqueda del lugar que elijas.</p>
+        <div class="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            @foreach (var offer in Model.FeaturedOffers.Where(o => o.IsActive))
             {
-                <form method="post" action="/mis-negocios/@Model.BusinessId/plan/destacar" class="flex flex-col rounded-2xl border border-slate-200 p-4">
+                <form method="post" action="/mis-negocios/@Model.BusinessId/plan/destacar" class="featured-offer">
                     <input type="hidden" name="offerId" value="@offer.Id" />
-                    <span class="badge-brand self-start">@Format.Scope(offer.Scope)</span>
-                    <p class="mt-2 font-semibold">@offer.Name</p>
-                    <p class="text-xl font-display font-extrabold">@Format.Cop(offer.PriceCop)</p>
-                    <button type="submit" class="btn-secondary btn-sm mt-auto">Solicitar</button>
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="badge-featured"><partial name="UI/_Icon" model='"sparkles"' />@Format.Scope(offer.Scope)</span>
+                        <span class="text-xs font-medium text-gris-600">@Format.Plural(offer.DurationDays, "día", "días")</span>
+                    </div>
+                    <p class="mt-3 font-semibold">@offer.Name</p>
+                    <p class="mt-1 font-display text-2xl font-extrabold tabular-nums">@Format.Cop(offer.PriceCop)</p>
+                    <button type="submit" class="btn-secondary btn-sm mt-4 w-full">Solicitar destacado</button>
                 </form>
             }
         </div>
     </section>
+}
 
-    <section class="card mt-6 p-6">
-        <h2 class="text-lg font-bold">Cómo pagar</h2>
-        <p class="mt-2 text-sm text-slate-700">@ViewData["PaymentInstructions"]</p>
-        <p class="mt-1 text-sm text-slate-500">Incluye el número de la orden como referencia. Activamos el servicio cuando confirmamos el pago.</p>
-    </section>
+<section class="mt-10 rounded-2xl border border-gris-200 bg-gris-50 p-5 sm:p-6" aria-labelledby="h-pay">
+    <h2 id="h-pay" class="font-display font-bold">Cómo se paga</h2>
+    <ol class="mt-4 grid gap-4 sm:grid-cols-3">
+        <li class="flex gap-3"><span class="tip-dot">1</span><span class="text-sm"><strong class="block">Solicita el plan o destacado</strong>Generamos una orden con su número.</span></li>
+        <li class="flex gap-3"><span class="tip-dot">2</span><span class="text-sm"><strong class="block">Paga con la referencia</strong>@ViewData["PaymentInstructions"]</span></li>
+        <li class="flex gap-3"><span class="tip-dot">3</span><span class="text-sm"><strong class="block">Lo activamos</strong>Al confirmar tu pago, el servicio queda activo de inmediato.</span></li>
+    </ol>
+</section>
 
-    <div class="mt-6 grid gap-6 lg:grid-cols-2">
-        <section class="card p-6">
-            <h2 class="font-bold">Historial de suscripciones</h2>
-            <ul class="mt-3 divide-y divide-slate-100 text-sm">
+<div class="mt-8 grid gap-6 lg:grid-cols-2">
+    <section class="card overflow-hidden" aria-labelledby="h-subs">
+        <h2 id="h-subs" class="border-b border-gris-200 px-5 py-4 font-display font-bold">Historial de planes</h2>
+        @if (Model.Subscriptions.Count == 0)
+        {
+            <p class="px-5 py-6 text-sm text-gris-600">Todavía no has contratado planes.</p>
+        }
+        else
+        {
+            <ul class="divide-y divide-gris-100 text-sm">
                 @foreach (var s in Model.Subscriptions)
                 {
-                    <li class="flex justify-between gap-2 py-2"><span>@s.PlanName · @s.Months mes(es) · @s.OrderNumber</span><span>@Format.Entitlement(s.Status)@(s.EndsAt is { } e ? $" hasta {Format.Date(e)}" : "")</span></li>
+                    <li class="flex items-center justify-between gap-3 px-5 py-3">
+                        <span class="min-w-0"><strong class="block">@s.PlanName · @Format.Plural(s.Months, "mes", "meses")</strong><span class="text-xs text-gris-600">Orden @s.OrderNumber@(s.EndsAt is { } e ? $" · hasta {Format.Date(e)}" : "")</span></span>
+                        <span class="badge-slate shrink-0">@Format.Entitlement(s.Status)</span>
+                    </li>
                 }
-                @if (Model.Subscriptions.Count == 0) { <li class="py-2 text-slate-500">Sin suscripciones.</li> }
             </ul>
-        </section>
-        <section class="card p-6">
-            <h2 class="font-bold">Historial de destacados</h2>
-            <ul class="mt-3 divide-y divide-slate-100 text-sm">
+        }
+    </section>
+    <section class="card overflow-hidden" aria-labelledby="h-feat-hist">
+        <h2 id="h-feat-hist" class="border-b border-gris-200 px-5 py-4 font-display font-bold">Historial de destacados</h2>
+        @if (Model.Featured.Count == 0)
+        {
+            <p class="px-5 py-6 text-sm text-gris-600">Todavía no has destacado tu negocio.</p>
+        }
+        else
+        {
+            <ul class="divide-y divide-gris-100 text-sm">
                 @foreach (var f in Model.Featured)
                 {
-                    <li class="flex justify-between gap-2 py-2"><span>@f.OfferName · @f.OrderNumber</span><span>@Format.Entitlement(f.Status)@(f.EndsAt is { } e ? $" hasta {Format.Date(e)}" : "")</span></li>
+                    <li class="flex items-center justify-between gap-3 px-5 py-3">
+                        <span class="min-w-0"><strong class="block">@f.OfferName</strong><span class="text-xs text-gris-600">Orden @f.OrderNumber@(f.EndsAt is { } e ? $" · hasta {Format.Date(e)}" : "")</span></span>
+                        <span class="badge-slate shrink-0">@Format.Entitlement(f.Status)</span>
+                    </li>
                 }
-                @if (Model.Featured.Count == 0) { <li class="py-2 text-slate-500">Sin destacados.</li> }
             </ul>
-        </section>
-    </div>
+        }
+    </section>
 </div>

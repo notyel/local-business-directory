@@ -1,0 +1,30 @@
+@model ImageDropzoneModel
+@{
+    // Zona de carga de imágenes. La mejora (arrastrar, vista previa, progreso) está en js/features/uploads.js;
+    // sin JavaScript es un campo de archivo normal dentro del <form> que la contiene.
+    var hintId = Model.Id + "-hint";
+}
+<div class="dropzone dropzone-@Model.Shape" data-dropzone data-max-bytes="@ImageDropzoneModel.MaxBytes" data-max-files="@Model.MaxFiles">
+    <input id="@Model.Id" type="file" name="@Model.Name" accept="@ImageDropzoneModel.Accept" class="dropzone-input" required multiple="@Model.Multiple" aria-describedby="@hintId" />
+    <label for="@Model.Id" class="dropzone-area">
+        @if (Model.Shape != "gallery")
+        {
+            <img class="dropzone-preview" src="@Model.CurrentUrl" alt="" hidden="@(Model.CurrentUrl is null)" />
+        }
+        <span class="dropzone-prompt">
+            <span class="dropzone-icon"><partial name="UI/_Icon" model='"upload"' /></span>
+            <span class="dropzone-title">@Model.Title</span>
+            <span class="dropzone-sub">Arrastra @(Model.Multiple ? "tus fotos" : "la imagen") aquí o <span class="dropzone-link">@(Model.Multiple ? "elígelas" : "elígela") en tu equipo</span></span>
+            <span id="@hintId" class="dropzone-hint">@Model.Hint</span>
+        </span>
+        @if (Model.Shape != "gallery")
+        {
+            <span class="dropzone-change" aria-hidden="true"><partial name="UI/_Icon" model='"camera"' />Cambiar</span>
+        }
+    </label>
+    @if (Model.Multiple)
+    {
+        <ul class="dropzone-queue" aria-label="Fotos por subir" hidden></ul>
+    }
+    <p class="dropzone-error" role="alert" hidden></p>
+</div>

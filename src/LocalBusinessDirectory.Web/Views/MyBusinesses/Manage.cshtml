@@ -1,9 +1,13 @@
 @model LocalBusinessDirectory.Application.Businesses.BusinessEditDto
 @{
+    Layout = "_BusinessLayout";
+    ViewData["Business"] = (Model.Id, Model.Input.Name, Model.Slug);
+    ViewData["AccountHeading"] = "Resumen";
+    ViewData["AccountIntro"] = "Estado, plan y accesos rápidos para mantener tu ficha al día.";
+}
+@{
     var plan = ViewData["Plan"] as LocalBusinessDirectory.Application.Monetization.PlanLimits;
 }
-<div class="container-page max-w-5xl py-10">
-    <partial name="_ManageNav" model="(Model.Id, Model.Input.Name, Model.Slug)" />
 
     <div class="grid gap-6 md:grid-cols-3">
         <section class="card p-5">
@@ -53,4 +57,3 @@
             <li><a href="/mis-negocios/@Model.Id/editar" class="flex items-center gap-3 rounded-xl border border-slate-200 p-4 hover:bg-slate-50"><partial name="UI/_Icon" model='"pencil"' /><span><strong>Información y contacto</strong><span class="block text-sm text-slate-500">Actualiza dirección, teléfonos y redes.</span></span></a></li>
         </ul>
     </section>
-</div>

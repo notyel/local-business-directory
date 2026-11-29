@@ -232,3 +232,51 @@ public sealed class EmailMessageTests
         Assert.Equal(2000, message.LastError!.Length);
     }
 }
+
+public sealed class OpeningHoursNextChangeTests
+{
+    // 2026-11-25 es miércoles.
+    private static readonly DateTime Wednesday = new(2026, 11, 25, 0, 0, 0);
+
+    private static HourInterval Interval(DayOfWeek day, int opens, int closes) => new(day, new TimeOnly(opens, 0), new TimeOnly(closes, 0));
+
+    [Fact]
+    public void Open_reports_todays_closing_time()
+    {
+        var change = OpeningHours.GetNextChange([Interval(DayOfWeek.Wednesday, 8, 18)], [], Wednesday.AddHours(10));
+        Assert.Equal(new OpenChange(true, new TimeOnly(18, 0), 0), change);
+    }
+
+    [Fact]
+    public void Closed_before_opening_reports_today()
+    {
+        var change = OpeningHours.GetNextChange([Interval(DayOfWeek.Wednesday, 8, 18)], [], Wednesday.AddHours(6));
+        Assert.Equal(new OpenChange(false, new TimeOnly(8, 0), 0), change);
+    }
+
+    [Fact]
+    public void Closed_after_hours_skips_to_next_open_day()
+    {
+        var change = OpeningHours.GetNextChange([Interval(DayOfWeek.Wednesday, 8, 18), Interval(DayOfWeek.Friday, 9, 12)], [], Wednesday.AddHours(20));
+        Assert.Equal(new OpenChange(false, new TimeOnly(9, 0), 2), change);
+    }
+
+    [Fact]
+    public void Interval_after_midnight_chains_the_closing_time()
+    {
+        var change = OpeningHours.GetNextChange([Interval(DayOfWeek.Wednesday, 18, 0), Interval(DayOfWeek.Thursday, 0, 2)], [], Wednesday.AddHours(22));
+        Assert.Equal(new OpenChange(true, new TimeOnly(2, 0), 1), change);
+    }
+
+    [Fact]
+    public void Closed_exception_moves_opening_to_next_day()
+    {
+        var weekly = new[] { Interval(DayOfWeek.Wednesday, 8, 18), Interval(DayOfWeek.Thursday, 8, 18) };
+        var change = OpeningHours.GetNextChange(weekly, [new HourExceptionRule(DateOnly.FromDateTime(Wednesday), true, null, null)], Wednesday.AddHours(6));
+        Assert.Equal(new OpenChange(false, new TimeOnly(8, 0), 1), change);
+    }
+
+    [Fact]
+    public void Without_hours_there_is_no_change() =>
+        Assert.Null(OpeningHours.GetNextChange([], [], Wednesday));
+}

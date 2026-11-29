@@ -29,6 +29,15 @@
                 </div>
                 <partial name="UI/_Stars" model="(decimal)r.Rating" />
                 <p class="prose-text mt-1 text-sm">@r.Comment</p>
+                @if (r.Photos.Count > 0)
+                {
+                    <ul class="mt-2 flex flex-wrap gap-2" aria-label="Fotos de la reseña">
+                        @foreach (var photo in r.Photos)
+                        {
+                            <li><a href="@photo.Url" class="review-thumb" target="_blank" rel="noopener"><img src="@photo.Url" alt="Foto de la reseña" loading="lazy" width="88" height="88" /></a></li>
+                        }
+                    </ul>
+                }
                 <form method="post" action="/admin/resenas/@r.Id/visibilidad" class="mt-3 flex flex-wrap gap-2">
                     <input type="hidden" name="returnUrl" value="@returnUrl" />
                     <input type="hidden" name="hidden" value="@(r.Status == ReviewStatus.Published ? "true" : "false")" />

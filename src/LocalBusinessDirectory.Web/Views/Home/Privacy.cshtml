@@ -1,14 +1,141 @@
+@inject IOptions<LegalOptions> LegalConfig
+@inject IOptions<AppOptions> AppConfig
 @{
+    Layout = "_LegalLayout";
     ViewData["Title"] = "Política de tratamiento de datos personales";
+    ViewData["Description"] = "Cómo Nayuba recolecta, usa, protege y comparte tus datos personales, y cómo ejercer tus derechos según la Ley 1581 de 2012.";
     ViewData["Canonical"] = "/privacidad";
+    var l = LegalConfig.Value;
+    var site = AppConfig.Value.SiteName;
+    ViewData["Toc"] = new List<(string, string)>
+    {
+        ("responsable", "1. Responsable"), ("marco", "2. Marco legal y definiciones"), ("principios", "3. Principios"),
+        ("datos", "4. Datos que tratamos"), ("finalidades", "5. Finalidades"), ("autorizacion", "6. Autorización"),
+        ("sensibles", "7. Datos sensibles y menores"), ("publicos", "8. Información pública"), ("cookies", "9. Cookies y almacenamiento local"),
+        ("encargados", "10. Encargados y transferencias"), ("seguridad", "11. Seguridad"), ("conservacion", "12. Conservación"),
+        ("derechos", "13. Tus derechos"), ("procedimiento", "14. Consultas y reclamos"), ("vigencia", "15. Vigencia y cambios")
+    };
 }
-<article class="container-page max-w-3xl py-12">
-    <h1 class="text-3xl font-display font-extrabold">Política de tratamiento de datos personales</h1>
-    <div class="mt-6 space-y-4 text-slate-700">
-        <p>En cumplimiento de la Ley 1581 de 2012 y el Decreto 1377 de 2013, el directorio trata los datos personales de sus usuarios con estas finalidades: crear y administrar la cuenta, permitir el registro y la gestión de negocios, publicar reseñas, enviar comunicaciones transaccionales y elaborar estadísticas agregadas y anónimas de uso.</p>
-        <p><strong>Datos tratados:</strong> nombre, correo electrónico, credenciales protegidas con hash, sesiones (dirección IP y navegador), reseñas, favoritos y la información comercial que publiques de tus negocios.</p>
-        <p><strong>Cookies:</strong> solo usamos cookies esenciales: la de sesión, la de protección contra falsificación de solicitudes y un identificador aleatorio para contar visitas sin almacenar tu dirección IP.</p>
-        <p><strong>Derechos:</strong> puedes conocer, actualizar y rectificar tus datos desde tu perfil, y solicitar su eliminación desde «Eliminar cuenta», que borra o anonimiza tu información de forma irreversible.</p>
-        <p><strong>Seguridad:</strong> las contraseñas se almacenan con PBKDF2 y salt aleatorio; las comunicaciones viajan cifradas mediante HTTPS.</p>
-    </div>
-</article>
+<p class="lead">En @site respetamos tu privacidad. Esta política explica qué datos personales tratamos, para qué, con quién los compartimos y cómo puedes ejercer tus derechos, conforme a la Ley Estatutaria 1581 de 2012, el Decreto 1377 de 2013 (compilado en el Decreto 1074 de 2015) y demás normas aplicables.</p>
+
+<h2 id="responsable">1. Responsable del tratamiento</h2>
+<dl class="legal-card">
+    <div><dt>Responsable</dt><dd>@LegalOptions.OrPending(l.ResponsibleName, "nombre del responsable") (@l.ResponsibleType)</dd></div>
+    <div><dt>Identificación</dt><dd>@LegalOptions.OrPending(l.DocumentId, "documento de identidad o NIT")</dd></div>
+    <div><dt>Domicilio</dt><dd>@LegalOptions.OrPending(l.Address, "dirección"), @LegalOptions.OrPending(l.City, "ciudad"), Colombia</dd></div>
+    <div><dt>Correo para datos personales</dt><dd><a href="mailto:@l.Email">@l.Email</a></dd></div>
+    @if (!string.IsNullOrWhiteSpace(l.Phone))
+    {
+        <div><dt>Teléfono</dt><dd>@l.Phone</dd></div>
+    }
+</dl>
+
+<h2 id="marco">2. Marco legal y definiciones</h2>
+<p>Aplican la Ley 1581 de 2012, el Decreto 1074 de 2015 (Capítulos 25 y 26), la Ley 1480 de 2011 en lo relativo a consumidores y las instrucciones de la Superintendencia de Industria y Comercio (SIC). Para efectos de esta política:</p>
+<ul>
+    <li><strong>Dato personal:</strong> información vinculada o que pueda asociarse a una persona natural determinada o determinable.</li>
+    <li><strong>Titular:</strong> la persona natural cuyos datos son objeto de tratamiento.</li>
+    <li><strong>Tratamiento:</strong> cualquier operación sobre datos personales, como recolección, almacenamiento, uso, circulación o supresión.</li>
+    <li><strong>Responsable:</strong> quien decide sobre la base de datos y el tratamiento. <strong>Encargado:</strong> quien trata datos por cuenta del responsable.</li>
+    <li><strong>Autorización:</strong> consentimiento previo, expreso e informado del titular.</li>
+</ul>
+
+<h2 id="principios">3. Principios</h2>
+<p>Tratamos los datos según los principios de legalidad, finalidad, libertad, veracidad o calidad, transparencia, acceso y circulación restringida, seguridad y confidencialidad (artículo 4 de la Ley 1581 de 2012): solo recolectamos lo necesario para las finalidades informadas, no vendemos tus datos y limitamos su acceso a quienes lo requieren para prestar el servicio.</p>
+
+<h2 id="datos">4. Datos que tratamos</h2>
+<div class="legal-table">
+    <table>
+        <thead><tr><th>Categoría</th><th>Datos</th><th>Origen</th></tr></thead>
+        <tbody>
+            <tr><td>Identificación y contacto</td><td>Nombre visible y correo electrónico</td><td>Registro o proveedor externo (Google, Microsoft, Facebook)</td></tr>
+            <tr><td>Credenciales</td><td>Contraseña cifrada con PBKDF2 y sal aleatoria (nunca en texto plano); identificador de la cuenta externa vinculada</td><td>Registro</td></tr>
+            <tr><td>Seguridad y sesiones</td><td>Dirección IP, navegador y dispositivo de cada sesión, intentos de ingreso y registro de auditoría de acciones administrativas</td><td>Uso del sitio</td></tr>
+            <tr><td>Actividad</td><td>Reseñas, calificaciones, fotos de la experiencia, favoritos, reportes y reclamaciones de propiedad</td><td>Lo que publicas</td></tr>
+            <tr><td>Negocios</td><td>Datos de la ficha (nombre, dirección, coordenadas, teléfono, WhatsApp, correo, redes sociales, horarios, fotos) y la evidencia aportada en reclamaciones</td><td>Propietarios</td></tr>
+            <tr><td>Pagos</td><td>Órdenes, valores, medio y referencia de pago. No almacenamos números de tarjetas ni cuentas bancarias</td><td>Contratación de planes</td></tr>
+            <tr><td>Ubicación</td><td>Ciudad elegida y, solo si das permiso en el navegador, tu ubicación aproximada para mostrar resultados cercanos. No la guardamos en nuestras bases de datos</td><td>Navegador</td></tr>
+            <tr><td>Estadísticas</td><td>Visitas, búsquedas y clics en botones de contacto, asociados a un identificador seudónimo (HMAC) que no permite conocer tu IP</td><td>Uso del sitio</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<h2 id="finalidades">5. Finalidades</h2>
+<ol>
+    <li>Crear, autenticar y administrar tu cuenta, y mantener la seguridad (prevención de fraude, bloqueo por intentos fallidos, cierre de sesiones).</li>
+    <li>Publicar y gestionar fichas de negocios, reseñas, fotos y favoritos, y mostrar resultados según tu ciudad o ubicación.</li>
+    <li>Enviar correos transaccionales: verificación de correo, recuperación de contraseña, avisos de seguridad, reseñas nuevas a propietarios, estado de fichas y reclamaciones, órdenes, pagos y vencimientos.</li>
+    <li>Moderar contenido, atender reportes, verificar reclamaciones de propiedad y cumplir órdenes de autoridades.</li>
+    <li>Gestionar órdenes, pagos y facturación de los servicios contratados.</li>
+    <li>Elaborar estadísticas agregadas para los propietarios (visitas a su ficha y contactos) y para mejorar el servicio.</li>
+    <li>Atender peticiones, quejas, reclamos y solicitudes de ejercicio de derechos.</li>
+</ol>
+<p>No usamos tus datos para enviarte publicidad de terceros. Si en el futuro ofrecemos boletines o comunicaciones comerciales propias, te pediremos una autorización separada y podrás retirarla en cualquier momento.</p>
+
+<h2 id="autorizacion">6. Autorización</h2>
+<p>Al registrarte otorgas tu autorización previa, expresa e informada marcando la casilla de aceptación; conservamos prueba de ella (fecha y cuenta). No se requiere autorización para datos de naturaleza pública, ni en los demás casos del artículo 10 de la Ley 1581 de 2012. Puedes revocarla en cualquier momento eliminando tu cuenta o escribiéndonos, salvo cuando exista un deber legal o contractual de conservar los datos.</p>
+
+<h2 id="sensibles">7. Datos sensibles y menores de edad</h2>
+<p>No solicitamos datos sensibles (origen racial o étnico, salud, orientación sexual, datos biométricos, opiniones políticas o creencias). Te pedimos no incluirlos en reseñas ni fotos; si los publicas voluntariamente, lo haces bajo tu responsabilidad y podremos ocultarlos. Las fotos en las que aparezcan personas solo deben publicarse con su autorización.</p>
+<p>El registro está reservado a mayores de 18 años. No recolectamos intencionalmente datos de niños, niñas y adolescentes; si detectamos que una cuenta pertenece a un menor, la eliminaremos.</p>
+
+<h2 id="publicos">8. Información que se hace pública</h2>
+<p>Tu nombre visible aparece junto a tus reseñas y fotos. Tu correo, contraseña, IP y favoritos nunca se publican. La información de contacto de los negocios es pública porque su propietario la publica para ser contactado; no puede usarse para enviar publicidad no solicitada.</p>
+
+<h2 id="cookies">9. Cookies y almacenamiento local</h2>
+<div class="legal-table">
+    <table>
+        <thead><tr><th>Nombre</th><th>Para qué sirve</th><th>Duración</th></tr></thead>
+        <tbody>
+            <tr><td>Sesión (<code>__Host-</code>)</td><td>Mantener tu sesión iniciada de forma segura</td><td>8 horas, o 30 días si eliges «Recordarme»</td></tr>
+            <tr><td>Protección antifalsificación</td><td>Evitar que otros sitios envíen formularios en tu nombre (CSRF)</td><td>Sesión del navegador</td></tr>
+            <tr><td>Identificador de visitante</td><td>Contar visitas únicas a las fichas sin guardar tu IP</td><td>Hasta 1 año</td></tr>
+            <tr><td><code>nayuba_ubicacion</code></td><td>Recordar la ciudad que elegiste para tus búsquedas</td><td>1 año</td></tr>
+            <tr><td>Almacenamiento local</td><td>Recordar que ya te preguntamos por tu ubicación</td><td>Hasta que lo borres</td></tr>
+        </tbody>
+    </table>
+</div>
+<p>Todas son necesarias para el funcionamiento del sitio; no usamos cookies de publicidad ni de rastreo entre sitios. Los mapas de Google pueden establecer sus propias cookies según la política de Google. Puedes bloquear o borrar cookies desde tu navegador, aunque algunas funciones dejarán de funcionar.</p>
+
+<h2 id="encargados">10. Encargados y transferencias</h2>
+<p>Compartimos datos solo con proveedores que nos ayudan a prestar el servicio, bajo contratos o condiciones que exigen confidencialidad y seguridad:</p>
+<ul>
+    <li>Proveedores de alojamiento (servidores y bases de datos) y de envío de correo electrónico.</li>
+    <li>Google (mapas), y Google, Microsoft o Facebook cuando eliges iniciar sesión con ellos.</li>
+    <li>Autoridades judiciales o administrativas que lo soliciten en ejercicio de sus funciones.</li>
+</ul>
+<p>Algunos de estos proveedores pueden almacenar información fuera de Colombia, en países que ofrecen niveles adecuados de protección o bajo las garantías del artículo 26 de la Ley 1581 de 2012. Al aceptar esta política autorizas dichas transferencias y transmisiones. No vendemos ni alquilamos tus datos.</p>
+
+<h2 id="seguridad">11. Seguridad</h2>
+<p>Aplicamos medidas técnicas y organizativas razonables: cifrado HTTPS en todas las comunicaciones, contraseñas cifradas con PBKDF2, cookies seguras, protección contra falsificación de solicitudes, límites de intentos de ingreso, validación de las imágenes subidas, registros de auditoría y acceso restringido a la información. Ningún sistema es infalible; si ocurre un incidente que afecte tus datos, lo informaremos a la SIC y a los titulares afectados según la ley.</p>
+
+<h2 id="conservacion">12. Conservación</h2>
+<ul>
+    <li>Datos de la cuenta, reseñas y fotos: mientras la cuenta esté activa. Al eliminarla se borran o anonimizan de inmediato.</li>
+    <li>Sesiones expiradas: se eliminan a los 30 días.</li>
+    <li>Estadísticas de uso: hasta 13 meses.</li>
+    <li>Órdenes y pagos: durante el tiempo que exijan las normas contables y tributarias.</li>
+    <li>Registros de seguridad y auditoría: el tiempo necesario para atender incidentes y requerimientos legales.</li>
+</ul>
+
+<h2 id="derechos">13. Tus derechos</h2>
+<p>Como titular tienes derecho a (artículo 8 de la Ley 1581 de 2012):</p>
+<ul>
+    <li>Conocer, actualizar y rectificar tus datos. Puedes hacerlo directamente desde <a href="/perfil">tu perfil</a>.</li>
+    <li>Solicitar prueba de la autorización otorgada.</li>
+    <li>Ser informado sobre el uso que damos a tus datos.</li>
+    <li>Revocar la autorización y solicitar la supresión de tus datos (por ejemplo, desde <a href="/perfil/eliminar">Eliminar cuenta</a>), cuando no exista un deber legal o contractual de conservarlos.</li>
+    <li>Acceder gratuitamente a tus datos personales.</li>
+    <li>Presentar quejas ante la Superintendencia de Industria y Comercio por infracciones a la ley, una vez agotado el trámite de consulta o reclamo ante nosotros.</li>
+</ul>
+
+<h2 id="procedimiento">14. Consultas y reclamos</h2>
+<p>Escríbenos a <a href="mailto:@l.Email">@l.Email</a> indicando tu nombre, el correo de tu cuenta, la solicitud y los documentos que quieras hacer valer. Si actúas en representación del titular, adjunta el soporte de tu representación.</p>
+<ul>
+    <li><strong>Consultas:</strong> respondemos en un máximo de diez (10) días hábiles desde su recibo, prorrogables por cinco (5) días hábiles más informándote el motivo (artículo 14).</li>
+    <li><strong>Reclamos</strong> (corrección, actualización, supresión o incumplimiento): respondemos en un máximo de quince (15) días hábiles, prorrogables por ocho (8) días hábiles más. Si el reclamo está incompleto, te pediremos completarlo dentro de los cinco (5) días siguientes; si no lo haces en dos (2) meses, se entenderá desistido (artículo 15).</li>
+</ul>
+
+<h2 id="vigencia">15. Vigencia y cambios</h2>
+<p>Esta política rige desde su publicación y las bases de datos se mantendrán mientras se presten los servicios. Si hacemos cambios sustanciales (por ejemplo, en las finalidades o en la identificación del responsable), te avisaremos por correo o en el sitio antes de aplicarlos y, cuando la ley lo exija, pediremos una nueva autorización.</p>
+<p>Si el responsable llega a estar obligado, inscribirá sus bases de datos en el Registro Nacional de Bases de Datos administrado por la SIC.</p>

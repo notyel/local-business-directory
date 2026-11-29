@@ -1,0 +1,15 @@
+{
+  "name": "Nayuba",
+  "short_name": "Nayuba",
+  "description": "Directorio comercial de Colombia: negocios, servicios y lugares cerca de ti.",
+  "lang": "es-CO",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#17191D",
+  "icons": [
+    { "src": "/brand/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/brand/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

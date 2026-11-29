@@ -1,7 +1,10 @@
 @model SecurityViewModel
-<div class="container-page max-w-3xl py-10">
-    <h1 class="mb-4 text-3xl font-display font-extrabold">Mi cuenta</h1>
-    <partial name="Navigation/_ProfileNav" />
+@{
+    Layout = "_AccountLayout";
+    ViewData["AccountHeading"] = "Seguridad y sesiones";
+    ViewData["AccountIntro"] = "Cambia tu contraseña, administra los accesos con Google, Microsoft o Facebook y cierra sesiones abiertas.";
+}
+<div class="max-w-3xl">
 
     <section class="card p-6" aria-labelledby="pwd">
         <h2 id="pwd" class="text-lg font-bold">@(Model.Profile.HasPassword ? "Cambiar contraseña" : "Crear una contraseña")</h2>

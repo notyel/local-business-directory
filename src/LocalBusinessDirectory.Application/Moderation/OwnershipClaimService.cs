@@ -196,7 +196,7 @@ public sealed class OwnershipClaimService(
 
         if (claimant is { Status: UserStatus.Active })
         {
-            emailQueue.Enqueue(claimant.Email, EmailTemplates.ClaimResolved(claimant.DisplayName, business.Name, approve, trimmedNote, urls.ManageBusiness(business.Id)));
+            emailQueue.Enqueue(claimant.Email, EmailTemplates.ClaimResolved(claimant.DisplayName, business.Name, approve, trimmedNote, approve ? urls.ManageBusiness(business.Id) : urls.BusinessPage(business.Slug)));
         }
 
         audit.Record(actor, approve ? "claim.approve" : "claim.reject", "OwnershipClaim", claim.Id, new { businessId = business.Id, note = trimmedNote });

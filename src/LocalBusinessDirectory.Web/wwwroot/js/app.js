@@ -4,8 +4,14 @@
 import './core/ui.js';
 import './core/forms.js';
 import './features/favorites.js';
+import './features/card-gallery.js';
+import './features/favorites-fab.js';
 import './features/tracking.js';
 import './features/geolocation.js';
 import './features/location.js';
 import './features/schedule.js';
 import './features/filters.js';
+import './features/review-photos.js';
+import './features/motion.js';
+import './features/combobox.js';
+import './features/uploads.js';

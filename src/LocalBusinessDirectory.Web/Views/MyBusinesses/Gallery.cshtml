@@ -1,77 +1,142 @@
 @model LocalBusinessDirectory.Application.Businesses.GalleryDto
 @using LocalBusinessDirectory.Domain.Businesses
-<div class="container-page max-w-5xl py-10">
-    <partial name="_ManageNav" model="(Model.BusinessId, Model.BusinessName, Model.Slug)" />
-    <p class="mb-4 text-sm text-slate-600">Formatos JPEG, PNG o WebP de hasta 5 MB. Logo recomendado: cuadrado de 400×400. Portada: 1600×600.</p>
-    <div class="grid gap-6 md:grid-cols-2">
-        @foreach (var (kind, title, image) in new[] { (ImageKind.Logo, "Logo", Model.Logo), (ImageKind.Cover, "Portada", Model.Cover) })
-        {
-            <section class="card p-6">
-                <h2 class="text-lg font-bold">@title</h2>
-                <div class="mt-4 flex aspect-[16/9] items-center justify-center overflow-hidden rounded-xl bg-slate-100">
-                    @if (image is not null)
-                    {
-                        <img src="@image.Url" alt="@title actual" class="h-full w-full @(kind == ImageKind.Logo ? "object-contain" : "object-cover")" loading="lazy" />
-                    }
-                    else
-                    {
-                        <span class="text-sm text-slate-400">Sin @title.ToLowerInvariant()</span>
-                    }
+@{
+    Layout = "_BusinessLayout";
+    ViewData["Business"] = (Model.BusinessId, Model.BusinessName, Model.Slug);
+    ViewData["AccountHeading"] = "Fotos";
+    ViewData["AccountIntro"] = "Tu logo, la portada y las fotos de la galería son lo primero que ven tus clientes.";
+    var used = Model.Gallery.Count;
+    var max = Model.MaxGalleryPhotos;
+    var remaining = Math.Max(0, max - used);
+    var percent = max == 0 ? 100 : Math.Min(100, used * 100 / max);
+    var photos = Model.Gallery.OrderBy(p => p.SortOrder).ToList();
+    var brand = new[]
+    {
+        (Kind: ImageKind.Logo, Title: "Logo", Shape: "square", Image: Model.Logo, Hint: "Cuadrado, mínimo 400 × 400 px. JPEG, PNG o WebP hasta 5 MB.", Use: "Aparece en las tarjetas de búsqueda y en tu ficha."),
+        (Kind: ImageKind.Cover, Title: "Portada", Shape: "wide", Image: Model.Cover, Hint: "Horizontal, ideal 1600 × 600 px. JPEG, PNG o WebP hasta 5 MB.", Use: "Es la imagen grande de la parte superior de tu ficha.")
+    };
+}
+<div class="grid gap-6 xl:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+    @foreach (var item in brand)
+    {
+        <section class="card p-5 sm:p-6 @(item.Kind == ImageKind.Cover ? "" : "")" aria-labelledby="h-@item.Kind">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h2 id="h-@item.Kind" class="font-display text-lg font-bold">@item.Title</h2>
+                    <p class="mt-0.5 text-sm text-gris-600">@item.Use</p>
                 </div>
-                <form method="post" action="/mis-negocios/@Model.BusinessId/galeria" enctype="multipart/form-data" class="mt-4 flex flex-wrap items-center gap-2">
-                    <input type="hidden" name="kind" value="@kind" />
-                    <input type="file" name="file" accept="image/jpeg,image/png,image/webp" required class="block text-sm" aria-label="Archivo de @title" />
-                    <button type="submit" class="btn-primary btn-sm">@(image is null ? "Subir" : "Reemplazar")</button>
-                </form>
-                @if (image is not null)
+                @if (item.Image is not null)
                 {
-                    <form method="post" action="/mis-negocios/@Model.BusinessId/galeria/@image.Id/eliminar" class="mt-2">
-                        <button type="submit" class="text-sm text-red-600 hover:underline">Eliminar @title.ToLowerInvariant()</button>
-                    </form>
+                    <span class="badge-green shrink-0"><partial name="UI/_Icon" model='"check"' />Listo</span>
                 }
-            </section>
-        }
+                else
+                {
+                    <span class="badge-slate shrink-0">Pendiente</span>
+                }
+            </div>
+            <form method="post" action="/mis-negocios/@Model.BusinessId/galeria" enctype="multipart/form-data" class="mt-4" data-upload-form>
+                <input type="hidden" name="kind" value="@item.Kind" />
+                <partial name="Forms/_ImageDropzone" model='new ImageDropzoneModel($"upload-{item.Kind}", item.Image is null ? $"Sube tu {item.Title.ToLowerInvariant()}" : $"Cambiar {item.Title.ToLowerInvariant()}", item.Hint, item.Shape, item.Image?.Url)' />
+                <div class="mt-3 flex flex-wrap items-center gap-2">
+                    <button type="submit" class="btn-primary btn-sm" data-label="Guardar @item.Title.ToLowerInvariant()"><partial name="UI/_Icon" model='"upload"' /><span>Guardar @item.Title.ToLowerInvariant()</span></button>
+                </div>
+            </form>
+            @if (item.Image is not null)
+            {
+                <form method="post" action="/mis-negocios/@Model.BusinessId/galeria/@item.Image.Id/eliminar" class="mt-2" data-confirm="¿Eliminar @(item.Kind == ImageKind.Logo ? "el logo" : "la portada")?">
+                    <button type="submit" class="btn-ghost btn-sm text-rojo-700 hover:bg-rojo-50"><partial name="UI/_Icon" model='"trash"' />Eliminar @item.Title.ToLowerInvariant()</button>
+                </form>
+            }
+        </section>
+    }
+</div>
+
+<section class="card mt-6 overflow-hidden" aria-labelledby="h-gallery">
+    <div class="flex flex-col gap-4 border-b border-gris-200 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div>
+            <h2 id="h-gallery" class="font-display text-lg font-bold">Galería</h2>
+            <p class="mt-0.5 text-sm text-gris-600">Muestra tu local, tus productos y tu equipo. La primera foto es la principal.</p>
+        </div>
+        <div class="w-full sm:w-64">
+            <div class="flex items-baseline justify-between text-sm">
+                <span class="font-semibold">@used de @max fotos</span>
+                <span class="text-gris-600">Plan @Model.PlanName</span>
+            </div>
+            <div class="meter mt-2" role="meter" aria-valuemin="0" aria-valuemax="@max" aria-valuenow="@used" aria-label="Fotos usadas"><span style="width: @percent%"></span></div>
+        </div>
     </div>
 
-    <section class="card mt-6 p-6">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-lg font-bold">Galería</h2>
-            <span class="badge-slate">@Model.Gallery.Count de @Model.MaxGalleryPhotos fotos · plan @Model.PlanName</span>
-        </div>
-        @if (Model.Gallery.Count < Model.MaxGalleryPhotos)
+    <div class="p-5 sm:p-6">
+        @if (remaining > 0)
         {
-            <form method="post" action="/mis-negocios/@Model.BusinessId/galeria" enctype="multipart/form-data" class="mt-4 grid gap-3 sm:grid-cols-3 sm:items-end">
+            <form method="post" action="/mis-negocios/@Model.BusinessId/galeria" enctype="multipart/form-data" data-upload-form>
                 <input type="hidden" name="kind" value="@ImageKind.Gallery" />
-                <div>
-                    <label for="gallery-file" class="label">Foto</label>
-                    <input id="gallery-file" type="file" name="file" accept="image/jpeg,image/png,image/webp" required class="block text-sm" />
+                <partial name="Forms/_ImageDropzone" model='new ImageDropzoneModel("upload-gallery", "Agrega fotos a tu galería", $"Puedes subir {Format.Plural(remaining, "foto más", "fotos más")}. JPEG, PNG o WebP hasta 5 MB cada una.", "gallery", null, true, remaining)' />
+                <div class="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+                    <div class="field">
+                        <label for="gallery-caption" class="label">Leyenda <span class="label-optional">(opcional, se aplica a las fotos que subas ahora)</span></label>
+                        <input id="gallery-caption" name="caption" maxlength="150" class="input" placeholder="Ej: Nuestra terraza al atardecer" />
+                    </div>
+                    <button type="submit" class="btn-primary" data-label="Subir foto" data-label-many="Subir {n} fotos"><partial name="UI/_Icon" model='"upload"' /><span>Subir foto</span></button>
                 </div>
-                <div>
-                    <label for="gallery-caption" class="label">Leyenda (opcional)</label>
-                    <input id="gallery-caption" name="caption" maxlength="150" class="input" />
-                </div>
-                <button type="submit" class="btn-primary">Subir foto</button>
             </form>
         }
         else
         {
-            <p class="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Alcanzaste el límite de fotos de tu plan. <a href="/mis-negocios/@Model.BusinessId/plan" class="link">Mejora tu plan</a>.</p>
+            <div class="flex flex-col gap-3 rounded-2xl bg-amarillo-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <p class="text-sm text-amarillo-900"><strong>Llegaste al límite de @max fotos de tu plan.</strong> Elimina alguna o mejora tu plan para mostrar más.</p>
+                <a href="/mis-negocios/@Model.BusinessId/plan" class="btn-dark btn-sm shrink-0"><partial name="UI/_Icon" model='"crown"' />Mejorar plan</a>
+            </div>
         }
-        <ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            @foreach (var image in Model.Gallery)
-            {
-                <li class="rounded-xl border border-slate-200 p-3">
-                    <img src="@image.Url" alt="@(image.Caption ?? "Foto")" class="aspect-[4/3] w-full rounded-lg object-cover" loading="lazy" />
-                    <form method="post" action="/mis-negocios/@Model.BusinessId/galeria/@image.Id" class="mt-2 flex gap-2">
-                        <input name="caption" value="@image.Caption" maxlength="150" placeholder="Leyenda" class="input py-1.5" aria-label="Leyenda" />
-                        <input name="sortOrder" value="@image.SortOrder" type="number" min="0" max="1000" class="input w-20 py-1.5" aria-label="Orden" />
-                        <button type="submit" class="btn-secondary btn-sm">Guardar</button>
-                    </form>
-                    <form method="post" action="/mis-negocios/@Model.BusinessId/galeria/@image.Id/eliminar" class="mt-1">
-                        <button type="submit" class="text-xs text-red-600 hover:underline">Eliminar</button>
-                    </form>
-                </li>
-            }
-        </ul>
-    </section>
-</div>
+
+        @if (photos.Count == 0)
+        {
+            <div class="mt-6">
+                <partial name="Feedback/_EmptyState" model='new EmptyStateModel("photo", "Tu galería está vacía", "Las fichas con al menos 3 fotos reciben más visitas y contactos.")' />
+            </div>
+        }
+        else
+        {
+            <ul class="gallery-grid mt-6" aria-label="Fotos de la galería">
+                @for (var i = 0; i < photos.Count; i++)
+                {
+                    var photo = photos[i];
+                    <li class="gallery-item">
+                        <div class="gallery-thumb">
+                            <img src="@photo.Url" alt="@(photo.Caption ?? $"Foto {i + 1}")" loading="lazy" decoding="async" />
+                            <span class="gallery-position">@(i == 0 ? "Principal" : $"#{i + 1}")</span>
+                            <div class="gallery-tools">
+                                <form method="post" action="/mis-negocios/@Model.BusinessId/galeria/@photo.Id/mover">
+                                    <input type="hidden" name="direction" value="-1" />
+                                    <button type="submit" class="gallery-tool" disabled="@(i == 0)" aria-label="Mover foto @(i + 1) antes" title="Mover antes"><partial name="UI/_Icon" model='"arrow-left"' /></button>
+                                </form>
+                                <form method="post" action="/mis-negocios/@Model.BusinessId/galeria/@photo.Id/mover">
+                                    <input type="hidden" name="direction" value="1" />
+                                    <button type="submit" class="gallery-tool" disabled="@(i == photos.Count - 1)" aria-label="Mover foto @(i + 1) después" title="Mover después"><partial name="UI/_Icon" model='"arrow-right"' /></button>
+                                </form>
+                                <form method="post" action="/mis-negocios/@Model.BusinessId/galeria/@photo.Id/eliminar" class="ml-auto" data-confirm="¿Eliminar esta foto de la galería?">
+                                    <button type="submit" class="gallery-tool gallery-tool-danger" aria-label="Eliminar foto @(i + 1)" title="Eliminar"><partial name="UI/_Icon" model='"trash"' /></button>
+                                </form>
+                            </div>
+                        </div>
+                        <form method="post" action="/mis-negocios/@Model.BusinessId/galeria/@photo.Id" class="gallery-caption">
+                            <input type="hidden" name="sortOrder" value="@photo.SortOrder" />
+                            <label for="caption-@photo.Id" class="sr-only">Leyenda de la foto @(i + 1)</label>
+                            <input id="caption-@photo.Id" name="caption" value="@photo.Caption" maxlength="150" placeholder="Agrega una leyenda…" class="gallery-caption-input" />
+                            <button type="submit" class="gallery-caption-save" aria-label="Guardar leyenda de la foto @(i + 1)" title="Guardar leyenda"><partial name="UI/_Icon" model='"check"' /></button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+</section>
+
+<aside class="mt-6 rounded-2xl border border-gris-200 bg-gris-50 p-5 sm:p-6" aria-labelledby="h-tips">
+    <h2 id="h-tips" class="font-display font-bold">Consejos para fotos que atraen clientes</h2>
+    <ul class="mt-3 grid gap-3 text-sm text-gris-700 sm:grid-cols-3">
+        <li class="flex gap-2.5"><span class="tip-dot">1</span><span>Usa luz natural y fotos horizontales, sin filtros fuertes.</span></li>
+        <li class="flex gap-2.5"><span class="tip-dot">2</span><span>Muestra la fachada para que te reconozcan al llegar.</span></li>
+        <li class="flex gap-2.5"><span class="tip-dot">3</span><span>Incluye tus productos o servicios más pedidos.</span></li>
+    </ul>
+</aside>

@@ -3,7 +3,7 @@
 @if (Model.Count > 0)
 {
     var baseUrl = AppConfig.Value.BaseUrl.TrimEnd('/');
-    var json = System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object?>
+    var jsonLd = new Dictionary<string, object?>
     {
         ["@context"] = "https://schema.org",
         ["@type"] = "BreadcrumbList",
@@ -14,7 +14,7 @@
             ["name"] = b.Name,
             ["item"] = b.Url is null ? null : baseUrl + b.Url
         }).ToList()
-    });
+    };
     <nav aria-label="Migas de pan" class="mb-4 text-sm text-slate-500">
         <ol class="flex flex-wrap items-center gap-1">
             @for (var i = 0; i < Model.Count; i++)
@@ -34,5 +34,5 @@
             }
         </ol>
     </nav>
-    <script type="application/ld+json" nonce="@Context.CspNonce()">@Html.Raw(json)</script>
+    @Html.JsonLdScript(jsonLd)
 }

@@ -1,50 +1,281 @@
 @model IReadOnlyList<LocalBusinessDirectory.Application.Monetization.PlanDto>
+@inject IOptions<AppOptions> AppConfig
+@using System.Globalization
+@using LocalBusinessDirectory.Domain.Monetization
 @{
-    ViewData["Title"] = "Planes para negocios";
-    ViewData["Description"] = "Planes de suscripción y posicionamiento destacado para negocios del directorio.";
-    ViewData["Canonical"] = "/planes";
+    // Página comercial de planes. SEO/GEO: el precio va en el título y la descripción (es lo que se busca:
+    // «cuánto cuesta publicar mi negocio»), los planes se publican como Offer de schema.org y las preguntas
+    // frecuentes, visibles y en FAQPage, responden con los mismos datos que los términos de uso.
     var offers = ViewData["Offers"] as IReadOnlyList<LocalBusinessDirectory.Application.Monetization.FeaturedOfferDto> ?? [];
-}
-<section class="container-page py-12">
-    <h1 class="text-3xl font-display font-extrabold">Planes para tu negocio</h1>
-    <p class="mt-2 max-w-2xl text-slate-600">Registrar tu negocio es gratis. Con un plan pago amplías tu ficha, obtienes estadísticas detalladas y ganas visibilidad en las búsquedas.</p>
-    <div class="mt-8 grid gap-6 md:grid-cols-3">
-        @foreach (var plan in Model)
-        {
-            <div class="card flex flex-col p-6 @(plan.Code == "profesional" ? "ring-2 ring-amarillo-400 border-amarillo-400" : "")">
-                <h2 class="text-xl font-bold">@plan.Name</h2>
-                <p class="mt-1 text-sm text-slate-600">@plan.Description</p>
-                <p class="mt-4 text-3xl font-display font-extrabold">
-                    @(plan.MonthlyPriceCop == 0 ? "Gratis" : Format.Cop(plan.MonthlyPriceCop))
-                    @if (plan.MonthlyPriceCop > 0)
-                    {
-                        <span class="text-sm font-medium text-slate-500">/mes</span>
-                    }
-                </p>
-                <ul class="mt-4 space-y-2 text-sm">
-                    <li>✓ Hasta @plan.MaxGalleryPhotos fotos en la galería</li>
-                    <li>✓ Hasta @plan.MaxServices servicios o productos</li>
-                    <li>@(plan.IncludesAnalytics ? "✓ Estadísticas diarias y por tipo de contacto" : "• Estadísticas básicas de 30 días")</li>
-                    <li>@(plan.SearchBoost > 0 ? $"✓ Impulso x{plan.SearchBoost} en resultados" : "• Posicionamiento estándar")</li>
-                </ul>
-                <a href="/mis-negocios" class="btn-primary mt-auto pt-2.5">Elegir plan</a>
-            </div>
-        }
-    </div>
-    @if (offers.Count > 0)
+    var site = AppConfig.Value.SiteName;
+    var baseUrl = AppConfig.Value.BaseUrl.TrimEnd('/');
+    var pageUrl = baseUrl + "/planes";
+    var co = CultureInfo.GetCultureInfo("es-CO");
+    string Price(long cop) => "$" + cop.ToString("N0", co);
+
+    var plans = Model.OrderBy(p => p.SortOrder).ThenBy(p => p.MonthlyPriceCop).ToList();
+    var free = plans.FirstOrDefault(p => p.MonthlyPriceCop == 0);
+    var paid = plans.Where(p => p.MonthlyPriceCop > 0).ToList();
+    var cheapest = paid.MinBy(p => p.MonthlyPriceCop);
+    var featuredCode = paid.Count > 1 ? paid[0].Code : null; // el plan pago de entrada es el recomendado
+    var months = string.Join(", ", BusinessSubscription.AllowedMonths.SkipLast(1)) + " o " + BusinessSubscription.AllowedMonths[^1];
+    var cheapestOffer = offers.MinBy(o => o.PriceCop);
+
+    ViewData["Title"] = cheapest is null ? "Planes para negocios" : $"Planes y precios para negocios: desde {Price(cheapest.MonthlyPriceCop)} al mes";
+    ViewData["Description"] = cheapest is null
+        ? $"Publica tu negocio gratis en {site}, el directorio comercial de Colombia."
+        : $"Publica tu negocio gratis en {site}. Planes desde {Price(cheapest.MonthlyPriceCop)} al mes con más fotos, estadísticas e impulso en búsquedas, sin renovación automática.";
+    ViewData["Canonical"] = "/planes";
+    ViewData["OgImage"] = "/img/og/planes.png";
+    ViewData["OgImageAlt"] = $"Publica tu negocio gratis en {site} y gana visibilidad";
+
+    string Stats(bool analytics) => analytics ? "Diarias y por tipo de contacto" : "Básicas de 30 días";
+    string Boost(int boost) => boost > 0 ? $"Impulso x{boost}" : "Estándar";
+
+    var faqs = new List<(string Group, string Question, string Answer)>();
+    faqs.Add(("Planes", $"¿Cuánto cuesta publicar mi negocio en {site}?",
+        cheapest is null
+            ? "Registrar y publicar tu negocio es gratis."
+            : $"Registrar y publicar tu negocio es gratis{(free is null ? "" : $": el plan {free.Name} incluye hasta {free.MaxGalleryPhotos} fotos y {free.MaxServices} servicios o productos")}. "
+              + $"Los planes pagos cuestan {string.Join(" y ", paid.Select(p => $"{Price(p.MonthlyPriceCop)} al mes el {p.Name}"))}. Todos los precios están en pesos colombianos (COP)."));
+    faqs.Add(("Planes", "¿Qué cambia entre un plan y otro?",
+        "Todos los planes publican tu ficha completa con dirección, mapa, horarios, WhatsApp y reseñas. Lo que cambia es la cantidad de fotos y de servicios o productos que puedes mostrar, el detalle de las estadísticas y el impulso de tu ficha en los resultados de búsqueda."));
+    faqs.Add(("Planes", "¿El impulso garantiza el primer lugar en las búsquedas?",
+        "No. El impulso mejora la posición de tu ficha frente a otras de relevancia similar, pero no garantiza un lugar, un número de visitas ni de ventas. Para aparecer arriba de los resultados de tu ciudad existe el destacado."));
+    if (cheapestOffer is not null)
     {
-        <h2 class="mt-14 text-2xl font-bold">Destaca tu negocio</h2>
-        <p class="mt-1 text-slate-600">Aparece en el bloque de destacados de las búsquedas de tu municipio, departamento o de todo el país.</p>
-        <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            @foreach (var offer in offers)
+        faqs.Add(("Planes", "¿Qué es un destacado y cuánto cuesta?",
+            $"Un destacado pone tu negocio en el bloque de destacados de las búsquedas de tu municipio, de tu departamento o de todo el país, con la etiqueta «Destacado». Se contrata por días y cuesta desde {Price(cheapestOffer.PriceCop)} ({cheapestOffer.Name.ToLower(co)}). Puedes combinarlo con cualquier plan, también con el gratuito."));
+    }
+    faqs.Add(("Pagos y vigencia", "¿Por cuánto tiempo contrato un plan?",
+        $"Por {months} meses. El valor es el precio mensual por el número de meses y el plan no se renueva automáticamente: antes del vencimiento te enviamos un aviso para que decidas si lo renuevas."));
+    faqs.Add(("Pagos y vigencia", "¿Cómo pago un plan o un destacado?",
+        "Desde el panel de tu negocio solicitas el plan y se genera una orden con un número de referencia e instrucciones de pago. El servicio se activa cuando confirmamos el pago y te avisamos por correo."));
+    faqs.Add(("Pagos y vigencia", "¿Los precios incluyen IVA?",
+        "Los precios están en pesos colombianos (COP) e incluyen los impuestos aplicables cuando corresponda."));
+    faqs.Add(("Pagos y vigencia", "¿Qué pasa cuando vence mi plan?",
+        "Los beneficios del plan terminan al vencer el período pagado y tu ficha vuelve al plan gratuito sin perder su información: dirección, horarios, reseñas y contenido siguen publicados."));
+    faqs.Add(("Pagos y vigencia", "¿Puedo pedir la devolución de mi dinero?",
+        "Sí. Puedes ejercer el derecho de retracto dentro de los cinco días hábiles siguientes a la confirmación del pago, siempre que el servicio no haya comenzado a ejecutarse con tu consentimiento (artículo 47 de la Ley 1480 de 2011). Los detalles están en los términos de uso."));
+
+    var paidOffers = paid.Select(p => (object)new Dictionary<string, object?>
+    {
+        ["@type"] = "Offer",
+        ["name"] = $"Plan {p.Name}",
+        ["description"] = p.Description,
+        ["price"] = p.MonthlyPriceCop,
+        ["priceCurrency"] = "COP",
+        ["availability"] = "https://schema.org/InStock",
+        ["url"] = pageUrl,
+        ["priceSpecification"] = new Dictionary<string, object?>
+        {
+            ["@type"] = "UnitPriceSpecification",
+            ["price"] = p.MonthlyPriceCop,
+            ["priceCurrency"] = "COP",
+            ["unitCode"] = "MON",
+            ["unitText"] = "mes"
+        }
+    });
+    object[] freeOffer = free is null ? [] : new object[]
+    {
+        new Dictionary<string, object?>
+        {
+            ["@type"] = "Offer", ["name"] = $"Plan {free.Name}", ["description"] = free.Description,
+            ["price"] = 0, ["priceCurrency"] = "COP", ["availability"] = "https://schema.org/InStock", ["url"] = pageUrl
+        }
+    };
+    var featuredOffers = offers.Select(o => (object)new Dictionary<string, object?>
+    {
+        ["@type"] = "Offer",
+        ["name"] = o.Name,
+        ["price"] = o.PriceCop,
+        ["priceCurrency"] = "COP",
+        ["availability"] = "https://schema.org/InStock",
+        ["url"] = pageUrl,
+        ["eligibleDuration"] = new Dictionary<string, object?> { ["@type"] = "QuantitativeValue", ["value"] = o.DurationDays, ["unitCode"] = "DAY" }
+    });
+    var jsonLd = new object[]
+    {
+        new Dictionary<string, object?>
+        {
+            ["@context"] = "https://schema.org",
+            ["@type"] = "Service",
+            ["@id"] = pageUrl + "#servicio",
+            ["name"] = $"Publicación de negocios en {site}",
+            ["serviceType"] = "Directorio comercial en línea",
+            ["description"] = $"Ficha de negocio en {site}, el directorio comercial de Colombia, con plan gratuito, planes mensuales y destacados en las búsquedas por municipio, departamento o país.",
+            ["url"] = pageUrl,
+            ["provider"] = new Dictionary<string, object?> { ["@id"] = baseUrl + "/#organization" },
+            ["areaServed"] = new Dictionary<string, object?> { ["@type"] = "Country", ["name"] = "Colombia" },
+            ["audience"] = new Dictionary<string, object?> { ["@type"] = "BusinessAudience", ["name"] = "Negocios, comercios y prestadores de servicios de Colombia" },
+            ["offers"] = cheapest is null ? null : new Dictionary<string, object?>
             {
-                <div class="card p-5">
-                    <p class="badge-brand">@Format.Scope(offer.Scope)</p>
-                    <h3 class="mt-2 font-semibold">@offer.Name</h3>
-                    <p class="mt-2 text-2xl font-display font-extrabold">@Format.Cop(offer.PriceCop)</p>
-                    <p class="text-sm text-slate-500">@offer.DurationDays días</p>
-                </div>
+                ["@type"] = "AggregateOffer",
+                ["priceCurrency"] = "COP",
+                ["lowPrice"] = free is null ? cheapest.MonthlyPriceCop : 0,
+                ["highPrice"] = paid.Max(p => p.MonthlyPriceCop),
+                ["offerCount"] = plans.Count,
+                ["url"] = pageUrl
+            },
+            ["hasOfferCatalog"] = new Dictionary<string, object?>
+            {
+                ["@type"] = "OfferCatalog",
+                ["name"] = $"Planes y destacados de {site}",
+                ["itemListElement"] = freeOffer.Concat(paidOffers).Concat(featuredOffers).ToList()
+            }
+        },
+        new Dictionary<string, object?>
+        {
+            ["@context"] = "https://schema.org",
+            ["@type"] = "FAQPage",
+            ["mainEntity"] = faqs.Select(f => new Dictionary<string, object?>
+            {
+                ["@type"] = "Question",
+                ["name"] = f.Question,
+                ["acceptedAnswer"] = new Dictionary<string, object?> { ["@type"] = "Answer", ["text"] = f.Answer }
+            }).ToList()
+        }
+    };
+    var crumbs = new List<BreadcrumbItem> { new("Inicio", "/"), new("Planes y precios", "/planes") };
+}
+@section Head {
+    @Html.JsonLdScript(jsonLd)
+}
+<div class="container-page py-8 lg:py-12">
+    <partial name="Navigation/_Breadcrumbs" model="crumbs" />
+
+    <header class="max-w-3xl">
+        <h1 class="text-3xl font-display font-extrabold lg:text-4xl">Planes y precios para publicar tu negocio en @site</h1>
+        <p class="mt-3 text-lg text-gris-600">
+            Registrar tu negocio en el directorio comercial de Colombia es <strong>gratis</strong>.
+            @if (cheapest is not null)
+            {
+                <text>Con un plan pago, desde <strong>@Price(cheapest.MonthlyPriceCop) al mes</strong>, muestras más fotos y servicios, ves estadísticas detalladas y ganas visibilidad en las búsquedas de tu ciudad.</text>
+            }
+        </p>
+    </header>
+
+    <section aria-labelledby="planes-titulo" class="mt-10">
+        <h2 id="planes-titulo" class="sr-only">Elige tu plan</h2>
+        <div class="grid gap-6 @(plans.Count >= 3 ? "md:grid-cols-3" : "md:grid-cols-2")">
+            @foreach (var plan in plans)
+            {
+                var recommended = plan.Code == featuredCode;
+                <article class="card flex flex-col p-6 @(recommended ? "ring-2 ring-amarillo-400 border-amarillo-400" : "")" aria-labelledby="plan-@plan.Code">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 id="plan-@plan.Code" class="text-xl font-bold">@plan.Name</h3>
+                        @if (recommended) { <span class="badge-featured">Recomendado</span> }
+                    </div>
+                    <p class="mt-1 text-sm text-gris-600">@plan.Description</p>
+                    <p class="mt-4 text-3xl font-display font-extrabold">
+                        @(plan.MonthlyPriceCop == 0 ? "Gratis" : Price(plan.MonthlyPriceCop))
+                        @if (plan.MonthlyPriceCop > 0) { <span class="text-sm font-medium text-gris-500">/mes</span> }
+                    </p>
+                    <ul class="mt-4 mb-6 space-y-2 text-sm">
+                        <li>✓ Hasta @plan.MaxGalleryPhotos fotos en la galería</li>
+                        <li>✓ Hasta @plan.MaxServices servicios o productos</li>
+                        <li>@(plan.IncludesAnalytics ? "✓ Estadísticas diarias y por tipo de contacto" : "• Estadísticas básicas de 30 días")</li>
+                        <li>@(plan.SearchBoost > 0 ? $"✓ Impulso x{plan.SearchBoost} en resultados" : "• Posicionamiento estándar")</li>
+                    </ul>
+                    <a href="/mis-negocios" class="@(recommended ? "btn-primary" : "btn-secondary") mt-auto">@(plan.MonthlyPriceCop == 0 ? "Publicar gratis" : $"Elegir {plan.Name}")</a>
+                </article>
             }
         </div>
+        @if (cheapest is not null)
+        {
+            <p class="mt-4 text-sm text-gris-500">Precios en pesos colombianos (COP). Se contratan por @months meses y no se renuevan automáticamente.</p>
+        }
+    </section>
+
+    @if (cheapest is not null)
+    {
+        <section class="mt-14 rounded-3xl bg-carbon px-6 py-8 text-white lg:px-10">
+            <h2 class="text-2xl font-display font-extrabold">Desde @Price((long)Math.Ceiling(cheapest.MonthlyPriceCop / 30d)) al día por darle más visibilidad a tu negocio</h2>
+            <p class="mt-2 max-w-2xl text-gris-300">El plan @cheapest.Name cuesta @Price(cheapest.MonthlyPriceCop) al mes: hasta @cheapest.MaxGalleryPhotos fotos, @cheapest.MaxServices servicios y estadísticas para saber cuántas personas te llaman, te escriben por WhatsApp o piden cómo llegar.</p>
+        </section>
+
+        <section aria-labelledby="comparativa" class="mt-14">
+            <h2 id="comparativa" class="text-2xl font-bold">Compara los planes de @site</h2>
+            <div class="card mt-6 overflow-x-auto p-0">
+                <table class="table">
+                    <caption class="sr-only">Comparativa de los planes de @site: precio, fotos, servicios, estadísticas e impulso en búsquedas</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Incluye</th>
+                            @foreach (var plan in plans) { <th scope="col">@plan.Name</th> }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><th scope="row" class="bg-white text-sm font-medium tracking-normal normal-case text-gris-800">Precio mensual</th>@foreach (var plan in plans) { <td>@(plan.MonthlyPriceCop == 0 ? "Gratis" : Price(plan.MonthlyPriceCop))</td> }</tr>
+                        <tr><th scope="row" class="bg-white text-sm font-medium tracking-normal normal-case text-gris-800">Fotos en la galería</th>@foreach (var plan in plans) { <td>Hasta @plan.MaxGalleryPhotos</td> }</tr>
+                        <tr><th scope="row" class="bg-white text-sm font-medium tracking-normal normal-case text-gris-800">Servicios o productos</th>@foreach (var plan in plans) { <td>Hasta @plan.MaxServices</td> }</tr>
+                        <tr><th scope="row" class="bg-white text-sm font-medium tracking-normal normal-case text-gris-800">Estadísticas</th>@foreach (var plan in plans) { <td>@Stats(plan.IncludesAnalytics)</td> }</tr>
+                        <tr><th scope="row" class="bg-white text-sm font-medium tracking-normal normal-case text-gris-800">Posición en búsquedas</th>@foreach (var plan in plans) { <td>@Boost(plan.SearchBoost)</td> }</tr>
+                        <tr><th scope="row" class="bg-white text-sm font-medium tracking-normal normal-case text-gris-800">Ficha con mapa, horarios, WhatsApp y reseñas</th>@foreach (var plan in plans) { <td>Sí</td> }</tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
     }
-</section>
+
+    <section aria-labelledby="incluido" class="mt-14">
+        <h2 id="incluido" class="text-2xl font-bold">Incluido en todos los planes</h2>
+        <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div class="card p-5"><h3 class="font-semibold">Ficha pública de tu negocio</h3><p class="mt-1 text-sm text-gris-600">Dirección, ubicación en el mapa, horarios, teléfono, sitio web y redes sociales en una página propia.</p></div>
+            <div class="card p-5"><h3 class="font-semibold">Contacto directo</h3><p class="mt-1 text-sm text-gris-600">Botones para llamarte, escribirte por WhatsApp o pedir cómo llegar, sin intermediarios ni comisiones.</p></div>
+            <div class="card p-5"><h3 class="font-semibold">Reseñas de clientes</h3><p class="mt-1 text-sm text-gris-600">Calificaciones y opiniones de quienes te visitan, que también ayudan a que te encuentren.</p></div>
+            <div class="card p-5"><h3 class="font-semibold">Visible en búsquedas locales</h3><p class="mt-1 text-sm text-gris-600">Apareces en las búsquedas por ciudad, categoría y cercanía, y en el directorio de tu municipio.</p></div>
+            <div class="card p-5"><h3 class="font-semibold">Datos listos para Google</h3><p class="mt-1 text-sm text-gris-600">Tu ficha publica datos estructurados (schema.org) para que buscadores y asistentes de IA entiendan tu negocio.</p></div>
+            <div class="card p-5"><h3 class="font-semibold">Sin renovación automática</h3><p class="mt-1 text-sm text-gris-600">Pagas solo el período que eliges. Al vencer, tu ficha sigue publicada en el plan gratuito.</p></div>
+        </div>
+    </section>
+
+    @if (offers.Count > 0)
+    {
+        <section aria-labelledby="destacados" class="mt-14">
+            <h2 id="destacados" class="text-2xl font-bold">Destaca tu negocio en las búsquedas</h2>
+            <p class="mt-1 max-w-2xl text-gris-600">Aparece en el bloque de destacados de las búsquedas de tu municipio, de tu departamento o de todo el país. Se combina con cualquier plan, también con el gratuito.</p>
+            <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                @foreach (var offer in offers.OrderBy(o => o.Scope).ThenBy(o => o.DurationDays))
+                {
+                    <article class="card p-5">
+                        <p class="badge-brand">@Format.Scope(offer.Scope)</p>
+                        <h3 class="mt-2 font-semibold">@offer.Name</h3>
+                        <p class="mt-2 text-2xl font-display font-extrabold">@Price(offer.PriceCop)</p>
+                        <p class="text-sm text-gris-500">Por @offer.DurationDays días</p>
+                    </article>
+                }
+            </div>
+        </section>
+    }
+
+    <section aria-labelledby="empezar" class="mt-14">
+        <h2 id="empezar" class="text-2xl font-bold">Cómo publicar tu negocio en @site</h2>
+        <ol class="mt-6 grid gap-4 md:grid-cols-3">
+            <li class="card p-5"><p class="text-sm font-semibold text-gris-500">Paso 1</p><h3 class="mt-1 font-semibold">Crea tu cuenta y registra tu negocio</h3><p class="mt-1 text-sm text-gris-600">Es gratis. Ingresa el nombre, la categoría, la dirección y los datos de contacto.</p></li>
+            <li class="card p-5"><p class="text-sm font-semibold text-gris-500">Paso 2</p><h3 class="mt-1 font-semibold">Completa tu ficha</h3><p class="mt-1 text-sm text-gris-600">Agrega fotos, horarios y servicios para que tus clientes sepan qué ofreces y cuándo atiendes.</p></li>
+            <li class="card p-5"><p class="text-sm font-semibold text-gris-500">Paso 3</p><h3 class="mt-1 font-semibold">Elige un plan o un destacado</h3><p class="mt-1 text-sm text-gris-600">Desde «Plan y destacados» en el panel de tu negocio, cuando quieras más visibilidad.</p></li>
+        </ol>
+        <a href="/mis-negocios" class="btn-primary btn-lg mt-6">Publicar mi negocio gratis</a>
+    </section>
+
+    <section aria-labelledby="preguntas" class="mt-14 max-w-3xl">
+        <h2 id="preguntas" class="text-2xl font-bold">Preguntas frecuentes sobre los planes de @site</h2>
+        @foreach (var group in faqs.GroupBy(f => f.Group))
+        {
+            <h3 class="mt-8 text-sm font-semibold tracking-wide text-gris-500 uppercase">@group.Key</h3>
+            <div class="mt-3 divide-y divide-gris-200 border-y border-gris-200">
+                @foreach (var faq in group)
+                {
+                    <details class="group py-4">
+                        <summary class="cursor-pointer list-none font-semibold marker:hidden">
+                            <h4 class="inline">@faq.Question</h4>
+                        </summary>
+                        <p class="mt-2 text-gris-700">@faq.Answer</p>
+                    </details>
+                }
+            </div>
+        }
+        <p class="mt-6 text-sm text-gris-600">Consulta las condiciones completas en los <a href="/terminos#pagos" class="link">términos de uso</a>.</p>
+    </section>
+</div>

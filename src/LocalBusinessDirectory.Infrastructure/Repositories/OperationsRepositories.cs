@@ -14,9 +14,26 @@ namespace LocalBusinessDirectory.Infrastructure.Repositories;
 
 public sealed class EmailRepository(AppDbContext db) : EfRepository<EmailMessage>(db), IEmailRepository
 {
-    public async Task<IReadOnlyList<EmailMessage>> GetDueAsync(DateTime utcNow, int take, CancellationToken cancellationToken = default) =>
-        await Db.EmailMessages.Where(m => m.Status == EmailStatus.Pending && m.NextAttemptAt <= utcNow)
-            .OrderBy(m => m.CreatedAt).Take(take).ToListAsync(cancellationToken);
+    /// <summary>Plazo de la reserva: si la instancia cae a mitad del envío, el correo vuelve a estar disponible después.</summary>
+    public static readonly TimeSpan LeaseDuration = TimeSpan.FromMinutes(5);
+
+    public async Task<IReadOnlyList<EmailMessage>> ClaimDueAsync(DateTime utcNow, int take, CancellationToken cancellationToken = default)
+    {
+        // Reserva atómica: las filas bloqueadas por otro despachador se saltan (SKIP LOCKED) y las reservadas aquí
+        // corren su próximo intento al final del plazo, de modo que ninguna otra ejecución las toma mientras se envían.
+        var leaseUntil = utcNow.Add(LeaseDuration);
+        var pending = (int)EmailStatus.Pending;
+        return await Db.EmailMessages.FromSqlInterpolated($"""
+            UPDATE email_messages SET next_attempt_at = {leaseUntil}
+            WHERE id IN (
+                SELECT id FROM email_messages
+                WHERE status = {pending} AND next_attempt_at <= {utcNow}
+                ORDER BY created_at
+                LIMIT {take}
+                FOR UPDATE SKIP LOCKED)
+            RETURNING *
+            """).ToListAsync(cancellationToken);
+    }
 }
 
 public sealed class AnalyticsRepository(AppDbContext db) : IAnalyticsRepository

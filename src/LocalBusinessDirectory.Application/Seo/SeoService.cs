@@ -46,7 +46,12 @@ public sealed class SeoService(ISeoRepository repository) : ISeoService
 
     public async Task<IReadOnlyList<SitemapUrl>> GetDirectoryUrlsAsync(CancellationToken cancellationToken = default)
     {
-        var urls = new List<SitemapUrl> { new("/", null), new("/categorias", null) };
+        // Páginas fijas indexables (las de cuenta y la búsqueda llevan noindex y no van aquí).
+        var urls = new List<SitemapUrl>
+        {
+            new("/", null), new("/categorias", null), new("/lugares", null), new("/directorio", null),
+            new("/planes", null), new("/terminos", null), new("/privacidad", null)
+        };
         urls.AddRange((await repository.GetCategoriesAsync(cancellationToken)).Select(c => new SitemapUrl($"/categorias/{c.Slug}", c.LastModified)));
         urls.AddRange((await repository.GetLocationsAsync(cancellationToken)).Select(l =>
             new SitemapUrl(l.MunicipalitySlug is null ? $"/directorio/{l.DepartmentSlug}" : $"/directorio/{l.DepartmentSlug}/{l.MunicipalitySlug}", l.LastModified)));

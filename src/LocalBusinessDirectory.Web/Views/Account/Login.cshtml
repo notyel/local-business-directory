@@ -11,11 +11,9 @@
 
 <form method="post" action="/cuenta/ingresar@(query)" class="form-stack mt-6" novalidate>
     <partial name="Feedback/_ValidationSummary" />
-    <div class="field">
-        <label asp-for="Email" class="label"></label>
+    <form-field asp-for="Email">
         <input asp-for="Email" class="input" autocomplete="username" type="email" inputmode="email" />
-        <span asp-validation-for="Email" class="input-error"></span>
-    </div>
+    </form-field>
     <div class="field">
         <div class="flex items-baseline justify-between gap-3">
             <label asp-for="Password" class="label"></label>

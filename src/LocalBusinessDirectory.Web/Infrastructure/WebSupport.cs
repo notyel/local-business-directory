@@ -1,6 +1,8 @@
 using LocalBusinessDirectory.Application.Common;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 
 namespace LocalBusinessDirectory.Web.Infrastructure;
 
@@ -56,5 +58,39 @@ public abstract class AppController : Controller
         {
             modelState.Remove(key);
         }
+    }
+}
+
+/// <summary>
+/// Red de seguridad para carreras entre peticiones concurrentes que un caso de uso no resolvió por sí mismo
+/// (<see cref="ConcurrencyConflictException"/> o <see cref="UniqueConstraintException"/>): en lugar de un error 500,
+/// responde 409 a las peticiones fetch y, en formularios, vuelve a la página anterior con un aviso.
+/// </summary>
+public sealed class ConcurrencyConflictFilter(ITempDataDictionaryFactory tempDataFactory, ILogger<ConcurrencyConflictFilter> logger) : IExceptionFilter
+{
+    public const string Message = "Otra operación modificó esta información al mismo tiempo. Revisa los datos e inténtalo de nuevo.";
+
+    public void OnException(ExceptionContext context)
+    {
+        if (context.Exception is not (ConcurrencyConflictException or UniqueConstraintException))
+        {
+            return;
+        }
+
+        logger.LogWarning(context.Exception, "Conflicto de concurrencia en {Method} {Path}.", context.HttpContext.Request.Method, context.HttpContext.Request.Path);
+        var request = context.HttpContext.Request;
+        if (request.Headers.XRequestedWith == "fetch" || HttpMethods.IsGet(request.Method))
+        {
+            context.Result = new ObjectResult(new { error = Message }) { StatusCode = StatusCodes.Status409Conflict };
+        }
+        else
+        {
+            tempDataFactory.GetTempData(context.HttpContext)[FlashMessages.Error] = Message;
+            var referer = request.Headers.Referer.ToString();
+            var back = Uri.TryCreate(referer, UriKind.Absolute, out var uri) && uri.Host == request.Host.Host ? uri.PathAndQuery : "/";
+            context.Result = new LocalRedirectResult(back);
+        }
+
+        context.ExceptionHandled = true;
     }
 }

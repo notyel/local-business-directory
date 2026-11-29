@@ -61,10 +61,12 @@ public class TestApp : WebApplicationFactory<Program>, IAsyncLifetime
             ["App:BaseUrl"] = "https://localhost",
             ["Email:DispatcherEnabled"] = "false",
             ["Email:PickupDirectory"] = MailRoot,
+            ["SmtpSettings:Host"] = "", // las pruebas nunca envían correos reales: se escriben como .eml
             ["Maintenance:Enabled"] = "false",
             ["Storage:RootPath"] = StorageRoot,
             ["Analytics:VisitorHashKey"] = "clave-de-pruebas-para-hmac-0123456789",
             ["Security:AuthRequestsPerMinute"] = "10000",
+            ["Security:WritesPerMinute"] = "10000",
             ["Security:SessionValidationCacheSeconds"] = "30",
             ["Bootstrap:AdminEmails:0"] = AdminEmail,
             ["GoogleMaps:ApiKey"] = ""

@@ -1,3 +1,4 @@
+using LocalBusinessDirectory.Domain.Businesses;
 using LocalBusinessDirectory.Application.Administration;
 using LocalBusinessDirectory.Application.Common;
 using LocalBusinessDirectory.Application.Identity;
@@ -157,7 +158,7 @@ public sealed class AuditLogRepository(AppDbContext db) : EfRepository<AuditLog>
 }
 
 /// <summary>Elimina y anonimiza los datos de un usuario en una sola transacción (Ley 1581 de 2012).</summary>
-public sealed class UserDataEraser(AppDbContext db) : IUserDataEraser
+public sealed class UserDataEraser(AppDbContext db, IFileStorage storage) : IUserDataEraser
 {
     public async Task EraseAsync(Guid userId, DateTime utcNow, CancellationToken cancellationToken = default)
     {
@@ -165,6 +166,7 @@ public sealed class UserDataEraser(AppDbContext db) : IUserDataEraser
 
         var reviewedBusinessIds = await db.Reviews.Where(r => r.UserId == userId).Select(r => r.BusinessId).Distinct().ToListAsync(cancellationToken);
         var favoriteBusinessIds = await db.Favorites.Where(f => f.UserId == userId).Select(f => f.BusinessId).Distinct().ToListAsync(cancellationToken);
+        var photoKeys = await db.ReviewPhotos.Where(p => p.Review.UserId == userId).Select(p => p.StorageKey).ToListAsync(cancellationToken);
 
         await db.Reviews.Where(r => r.UserId == userId).ExecuteDeleteAsync(cancellationToken);
         await db.Favorites.Where(f => f.UserId == userId).ExecuteDeleteAsync(cancellationToken);
@@ -203,26 +205,69 @@ public sealed class UserDataEraser(AppDbContext db) : IUserDataEraser
         }
 
         await transaction.CommitAsync(cancellationToken);
+
+        // Las fotos de las reseñas borradas (en cascada) se eliminan del almacenamiento después de confirmar.
+        foreach (var key in photoKeys)
+        {
+            await storage.DeleteAsync(key, CancellationToken.None);
+        }
     }
 }
 
 internal static class BusinessStats
 {
-    public static Task RecalculateRatingAsync(AppDbContext db, Guid businessId, CancellationToken cancellationToken) =>
-        db.Database.ExecuteSqlInterpolatedAsync($"""
+    // Ambos recálculos bloquean primero la fila del negocio (FOR UPDATE) y cuentan en una sentencia posterior del
+    // mismo lote (Npgsql lo envía como una sola transacción implícita). En READ COMMITTED cada sentencia toma una foto
+    // nueva al empezar, así que el conteo se hace después de obtener el bloqueo y ve todas las reseñas o favoritos
+    // confirmados por quien lo tenía antes: dos recálculos simultáneos nunca dejan un valor desactualizado.
+
+    public static async Task RecalculateRatingAsync(AppDbContext db, Guid businessId, CancellationToken cancellationToken)
+    {
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            SELECT 1 FROM businesses WHERE id = {businessId} FOR UPDATE;
             UPDATE businesses b SET
               review_count = s.cnt,
               rating_average = s.avg
             FROM (SELECT count(*)::int AS cnt, coalesce(round(avg(rating)::numeric, 2), 0) AS avg
                   FROM reviews WHERE business_id = {businessId} AND status = 1) s
-            WHERE b.id = {businessId}
+            WHERE b.id = {businessId};
             """, cancellationToken);
+        await SyncTrackedAsync(db, businessId, cancellationToken);
+    }
 
     public static async Task<int> RecalculateFavoritesAsync(AppDbContext db, Guid businessId, CancellationToken cancellationToken)
     {
-        var count = await db.Favorites.CountAsync(f => f.BusinessId == businessId, cancellationToken);
-        await db.Businesses.IgnoreQueryFilters().Where(b => b.Id == businessId)
-            .ExecuteUpdateAsync(s => s.SetProperty(x => x.FavoriteCount, count), cancellationToken);
-        return count;
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            SELECT 1 FROM businesses WHERE id = {businessId} FOR UPDATE;
+            UPDATE businesses SET favorite_count = (SELECT count(*)::int FROM favorites WHERE business_id = {businessId})
+            WHERE id = {businessId};
+            """, cancellationToken);
+        return (await SyncTrackedAsync(db, businessId, cancellationToken))?.FavoriteCount ?? 0;
+    }
+
+    private sealed record Stats(uint RowVersion, decimal RatingAverage, int ReviewCount, int FavoriteCount);
+
+    /// <summary>Lleva los valores recalculados y la nueva versión de la fila a la entidad rastreada, si la hay.</summary>
+    private static async Task<Stats?> SyncTrackedAsync(AppDbContext db, Guid businessId, CancellationToken cancellationToken)
+    {
+        var stats = await db.Businesses.IgnoreQueryFilters().AsNoTracking().Where(b => b.Id == businessId)
+            .Select(b => new Stats(b.RowVersion, b.RatingAverage, b.ReviewCount, b.FavoriteCount))
+            .FirstOrDefaultAsync(cancellationToken);
+        var entry = db.ChangeTracker.Entries<Business>().FirstOrDefault(e => e.Entity.Id == businessId);
+        if (stats is null || entry is null)
+        {
+            return stats;
+        }
+
+        entry.Property(b => b.RowVersion).OriginalValue = stats.RowVersion;
+        entry.Entity.RowVersion = stats.RowVersion;
+        foreach (var (name, value) in new (string, object)[] { (nameof(Business.RatingAverage), stats.RatingAverage), (nameof(Business.ReviewCount), stats.ReviewCount), (nameof(Business.FavoriteCount), stats.FavoriteCount) })
+        {
+            var property = entry.Property(name);
+            property.CurrentValue = value;
+            property.OriginalValue = value;
+        }
+
+        return stats;
     }
 }

@@ -32,6 +32,17 @@ public sealed class SearchPageViewModel
     public bool MapView { get; init; }
 }
 
+/// <summary>Formulario de búsqueda avanzada (vista propia en /buscar/avanzada; los resultados se muestran en /buscar).</summary>
+public sealed class AdvancedSearchViewModel
+{
+    public required SearchCriteria Criteria { get; init; }
+    public required IReadOnlyList<CategoryDto> Categories { get; init; }
+    public required IReadOnlyList<DepartmentDto> Departments { get; init; }
+    public required IReadOnlyList<MunicipalityDto> Municipalities { get; init; }
+    public string? DepartmentCode { get; init; }
+    public int ActiveFilters { get; init; }
+}
+
 public sealed class BusinessPageViewModel
 {
     public required BusinessDetailDto Detail { get; init; }
@@ -47,8 +58,12 @@ public sealed class BusinessPageViewModel
     /// <summary>Lugares de interés cercanos (perfil de lugar y de negocio).</summary>
     public IReadOnlyList<BusinessCardDto> NearbyPlaces { get; init; } = [];
 
-    /// <summary>Negocios alrededor (solo en el perfil de un lugar de interés).</summary>
+    /// <summary>Negocios alrededor (perfil de negocio y de lugar de interés), del más cercano al más lejano.</summary>
     public IReadOnlyList<BusinessCardDto> NearbyBusinesses { get; init; } = [];
+
+    /// <summary>Búsqueda en el mapa alrededor de la ficha, ordenada por distancia.</summary>
+    public string NearbySearchUrl(string? kind = null) => string.Create(CultureInfo.InvariantCulture,
+        $"/buscar?lat={Detail.Data.Latitude:0.######}&lng={Detail.Data.Longitude:0.######}&radio=1&orden=Distance&vista=mapa{(kind is null ? "" : "&tipo=" + kind)}");
 }
 
 public sealed class BusinessFormViewModel
@@ -125,6 +140,50 @@ public static class Format
     public static string Distance(double meters) => meters < 1000 ? $"{meters:0} m" : $"{(meters / 1000).ToString("0.0", Co)} km";
 
     public static string Interval(TimeOnly opens, TimeOnly closes) => $"{Time(opens)} – {Time(closes)}";
+
+    /// <summary>«cierra a las 11:00 p. m.», «abre mañana a las 7:00 a. m.», «abre el lunes a las…».</summary>
+    public static string NextChange(OpenChange change)
+    {
+        var at = (change.Time.Hour is 1 or 13 ? "a la " : "a las ") + Time(change.Time);
+        if (change.Closes)
+        {
+            return change.DaysAhead <= 0 || change.Time.Hour < 6 ? $"cierra {at}" : $"cierra mañana {at}";
+        }
+
+        return change.DaysAhead switch
+        {
+            <= 0 => $"abre hoy {at}",
+            1 => $"abre mañana {at}",
+            _ => $"abre el {OpeningHours.DayName(DateOnly.FromDateTime(OpeningHours.ToColombiaTime(System.DateTime.UtcNow)).AddDays(change.DaysAhead).DayOfWeek).ToLowerInvariant()} {at}"
+        };
+    }
+
+    /// <summary>Nombre público abreviado del autor de una reseña: «Laura Martínez» → «Laura M.».</summary>
+    public static string ShortName(string displayName)
+    {
+        var parts = displayName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length switch
+        {
+            0 => "Usuario de Nayuba",
+            1 => parts[0],
+            _ => $"{parts[0]} {char.ToUpper(parts[^1][0], Co)}."
+        };
+    }
+
+    public static string PriceFrom(long amount) => "Desde " + Cop(amount);
+
+    /// <summary>Recorta un texto a una frase corta para citarla, sin partir palabras.</summary>
+    public static string Excerpt(string text, int max = 140)
+    {
+        var clean = string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        if (clean.Length <= max)
+        {
+            return clean;
+        }
+
+        var cut = clean.LastIndexOf(' ', max);
+        return clean[..(cut > max / 2 ? cut : max)].TrimEnd(',', '.', ';', ':') + "…";
+    }
 
     public static string Status(BusinessStatus status) => status switch
     {
@@ -219,6 +278,36 @@ public sealed record StatsChartModel(string Title, IReadOnlyList<DailyCount> Dat
 /// <summary>Estado vacío reutilizable: icono, título, explicación y una acción opcional (docs/design/04-sistema-diseno.md §15).</summary>
 public sealed record EmptyStateModel(string Icon, string Title, string Message, string? ActionText = null, string? ActionUrl = null);
 
+/// <summary>Una reseña en la lista o en las opiniones destacadas (<c>Reviews/_ReviewItem</c>).</summary>
+public sealed record ReviewItemModel(ReviewDto Review, string? ReportUrl, bool Compact = false);
+
 /// <summary>Barra de búsqueda principal: país, ciudad y texto libre (Views/Shared/Search/_SearchBar).</summary>
 /// <param name="Variant">"hero" (inicio) o "page" (cabecera de resultados).</param>
 public sealed record SearchBarModel(string? Query, MunicipalityDto? City, string Variant = "hero", string Action = "/buscar", string? Kind = null);
+
+/// <summary>
+/// Cargador de imágenes (Shared/Forms/_ImageDropzone): zona para arrastrar o elegir, vista previa y validación.
+/// <paramref name="Shape"/>: "square" (logo), "wide" (portada) o "gallery" (varias fotos, con lista de progreso).
+/// </summary>
+public sealed record ImageDropzoneModel(
+    string Id,
+    string Title,
+    string Hint,
+    string Shape = "gallery",
+    string? CurrentUrl = null,
+    bool Multiple = false,
+    int MaxFiles = 1,
+    string Name = "file")
+{
+    public const string Accept = "image/jpeg,image/png,image/webp";
+    public static long MaxBytes => LocalBusinessDirectory.Application.Businesses.ImageSignature.MaxBytes;
+}
+
+/// <summary>Serie de una gráfica de tendencia (UI/_TrendChart).</summary>
+public sealed record TrendSeries(string Name, string Color, IReadOnlyList<DailyCount> Data, bool Filled = false);
+
+/// <summary>Gráfica de líneas por día con ejes y cuadrícula (UI/_TrendChart).</summary>
+public sealed record TrendChartModel(string Title, IReadOnlyList<TrendSeries> Series, string? Subtitle = null);
+
+/// <summary>Botón flotante de favoritos con su lengüeta de accesos rápidos (UI/_FavoritesFab).</summary>
+public sealed record FavoritesFabModel(string? FirstName, string? CityName, string? CityCode);

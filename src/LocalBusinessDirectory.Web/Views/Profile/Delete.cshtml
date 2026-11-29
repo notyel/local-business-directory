@@ -1,7 +1,9 @@
 @model LocalBusinessDirectory.Application.Identity.ProfileDto?
-<div class="container-page max-w-3xl py-10">
-    <h1 class="mb-4 text-3xl font-display font-extrabold">Mi cuenta</h1>
-    <partial name="Navigation/_ProfileNav" />
+@{
+    Layout = "_AccountLayout";
+    ViewData["AccountHeading"] = "Eliminar cuenta";
+}
+<div class="max-w-3xl">
     <section class="card border-red-200 p-6">
         <h2 class="text-lg font-bold text-red-700">Eliminar mi cuenta</h2>
         <p class="mt-2 text-sm text-slate-700">Esta acción es <strong>irreversible</strong>. Se eliminarán tus reseñas, favoritos, credenciales y cuentas vinculadas, y se anonimizarán tu nombre y correo. Tus negocios quedarán sin propietario y despublicados (podrán reclamarse).</p>

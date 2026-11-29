@@ -29,6 +29,27 @@ public class Review : Entity, IAuditable
 
     public Business Business { get; set; } = null!;
     public User User { get; set; } = null!;
+    public ICollection<ReviewPhoto> Photos { get; set; } = new List<ReviewPhoto>();
+}
+
+/// <summary>Foto de la experiencia de una persona en el negocio o lugar, adjunta a su reseña.</summary>
+public class ReviewPhoto : Entity
+{
+    public const int MaxPerReview = 4;
+    public const int MaxCaptionLength = 150;
+
+    public Guid ReviewId { get; set; }
+
+    /// <summary>Desnormalizado para listar las fotos de clientes de una ficha sin pasar por las reseñas.</summary>
+    public Guid BusinessId { get; set; }
+
+    public string StorageKey { get; set; } = string.Empty;
+    public string ContentType { get; set; } = string.Empty;
+    public long SizeBytes { get; set; }
+    public int SortOrder { get; set; }
+    public DateTime CreatedAt { get; set; }
+
+    public Review Review { get; set; } = null!;
 }
 
 public class Favorite

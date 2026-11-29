@@ -1,5 +1,6 @@
 using System.Text;
 using System.Xml;
+using LocalBusinessDirectory.Application.Monetization;
 using LocalBusinessDirectory.Application.Seo;
 using LocalBusinessDirectory.Web.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
@@ -34,6 +35,70 @@ public sealed class SeoController(ISeoService seo, IOptions<AppOptions> options,
             .AppendLine($"Sitemap: {BaseUrl}/sitemap.xml")
             .ToString();
         return Content(text, "text/plain", Encoding.UTF8);
+    }
+
+    /// <summary>
+    /// Resumen del sitio para asistentes de IA y motores generativos (convención llms.txt): qué es el directorio,
+    /// sus secciones y los precios vigentes de los planes, para que respondan con datos correctos y citen la fuente.
+    /// </summary>
+    [HttpGet("llms.txt")]
+    public async Task<IActionResult> Llms([FromServices] IPlanAdminService plans, [FromServices] IOptions<LegalOptions> legal, CancellationToken cancellationToken)
+    {
+        var text = await cache.GetOrCreateAsync("seo:llms", async entry =>
+        {
+            entry.AbsoluteExpirationRelativeToNow = CacheDuration;
+            var site = options.Value.SiteName;
+            var activePlans = (await plans.ListPlansAsync(cancellationToken)).Where(p => p.IsActive).OrderBy(p => p.SortOrder).ToList();
+            var offers = (await plans.ListOffersAsync(cancellationToken)).Where(o => o.IsActive).OrderBy(o => o.PriceCop).ToList();
+            var paid = activePlans.Where(p => p.MonthlyPriceCop > 0).ToList();
+
+            var sb = new StringBuilder()
+                .AppendLine($"# {site}")
+                .AppendLine()
+                .AppendLine($"> {site} es un directorio comercial de Colombia para encontrar negocios, servicios y lugares de interés cerca de ti: dirección, horarios, teléfono, WhatsApp, ubicación en el mapa y reseñas de otros usuarios. Es un producto de Nakanaba (https://nakanaba.com).")
+                .AppendLine()
+                .AppendLine("- Idioma del sitio: español (Colombia). Cobertura: los 32 departamentos de Colombia y Bogotá D.C. Precios en pesos colombianos (COP).")
+                .AppendLine("- Registrar y publicar un negocio es gratis. Los planes pagos amplían la ficha y dan visibilidad en las búsquedas.");
+            if (paid.Count > 0)
+            {
+                sb.AppendLine($"- Planes para negocios: {string.Join(", ", activePlans.Select(p => p.MonthlyPriceCop == 0 ? (p.Name.Equals("Gratis", StringComparison.OrdinalIgnoreCase) ? p.Name : $"{p.Name} (gratis)") :$"{p.Name} ({Price(p.MonthlyPriceCop)} COP/mes)"))}. Se pagan por 1, 3, 6 o 12 meses y no se renuevan automáticamente.");
+            }
+
+            if (offers.Count > 0)
+            {
+                sb.AppendLine($"- Destacados en búsquedas: desde {Price(offers[0].PriceCop)} COP ({offers[0].Name}). Ubican el negocio en el bloque de destacados de las búsquedas de su municipio, departamento o de todo el país.");
+            }
+
+            if (!string.IsNullOrWhiteSpace(legal.Value.Email))
+            {
+                sb.AppendLine($"- Contacto: {legal.Value.Email}.");
+            }
+
+            sb.AppendLine()
+                .AppendLine("## Directorio")
+                .AppendLine()
+                .AppendLine($"- [Inicio]({BaseUrl}/): Buscador de negocios, servicios y lugares cerca de ti.")
+                .AppendLine($"- [Categorías]({BaseUrl}/categorias): Negocios por categoría: restaurantes, salud, belleza, hogar, tecnología y más.")
+                .AppendLine($"- [Directorio por departamento]({BaseUrl}/directorio): Negocios por departamento, municipio y categoría (por ejemplo /directorio/bolivar/cartagena-de-indias).")
+                .AppendLine($"- [Lugares de interés]({BaseUrl}/lugares): Monumentos, sitios históricos, plazas, parques, playas y museos con historia, horarios y cómo llegar.")
+                .AppendLine()
+                .AppendLine("## Para negocios")
+                .AppendLine()
+                .AppendLine($"- [Planes y precios]({BaseUrl}/planes): Plan gratis y planes pagos con precio mensual, comparativa, destacados por municipio, departamento o país y preguntas frecuentes.")
+                .AppendLine()
+                .AppendLine("## Legal")
+                .AppendLine()
+                .AppendLine($"- [Términos y condiciones]({BaseUrl}/terminos): Condiciones de uso, planes y pagos, retracto y reembolsos.")
+                .AppendLine($"- [Política de datos personales]({BaseUrl}/privacidad): Tratamiento de datos según la Ley 1581 de 2012.")
+                .AppendLine()
+                .AppendLine("## Datos estructurados")
+                .AppendLine()
+                .AppendLine($"- [Sitemap]({BaseUrl}/sitemap.xml): Todas las fichas públicas de negocios y lugares. Cada ficha publica JSON-LD de schema.org (LocalBusiness o TouristAttraction) con dirección, coordenadas, horarios y calificación.");
+            return sb.ToString();
+        });
+        return Content(text!, "text/plain", Encoding.UTF8);
+
+        static string Price(long cop) => "$" + cop.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("es-CO"));
     }
 
     [HttpGet("sitemap.xml")]

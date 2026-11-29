@@ -8,6 +8,9 @@ public readonly record struct HourInterval(DayOfWeek Day, TimeOnly OpensAt, Time
 
 public readonly record struct HourExceptionRule(DateOnly Date, bool IsClosed, TimeOnly? OpensAt, TimeOnly? ClosesAt);
 
+/// <summary>Próximo cambio de horario: si cierra (<see cref="Closes"/>) o abre, a qué hora y en cuántos días desde hoy.</summary>
+public readonly record struct OpenChange(bool Closes, TimeOnly Time, int DaysAhead);
+
 public enum OpenState
 {
     Unknown = 0,
@@ -59,6 +62,50 @@ public static class OpeningHours
             (h.Day == yesterday && h.CrossesMidnight && time < h.ClosesAt));
 
         return open ? OpenState.Open : OpenState.Closed;
+    }
+
+    /// <summary>
+    /// Próximo cambio de estado: la hora de cierre si está abierto, o la próxima apertura (hasta 7 días) si está cerrado.
+    /// Cada fecha usa su excepción si existe y, si no, el horario semanal; los intervalos contiguos se encadenan.
+    /// </summary>
+    public static OpenChange? GetNextChange(IReadOnlyCollection<HourInterval> weekly, IReadOnlyCollection<HourExceptionRule> exceptions, DateTime localNow)
+    {
+        var today = DateOnly.FromDateTime(localNow);
+        var periods = new List<(DateTime Start, DateTime End)>();
+        for (var offset = -1; offset <= 7; offset++)
+        {
+            var date = today.AddDays(offset);
+            var exception = exceptions.Where(e => e.Date == date).Cast<HourExceptionRule?>().FirstOrDefault();
+            IEnumerable<(TimeOnly Opens, TimeOnly Closes)> intervals = exception is { } ex
+                ? ex.IsClosed || ex.OpensAt is null || ex.ClosesAt is null ? [] : [(ex.OpensAt.Value, ex.ClosesAt.Value)]
+                : weekly.Where(h => h.Day == date.DayOfWeek).Select(h => (h.OpensAt, h.ClosesAt));
+            foreach (var (opens, closes) in intervals)
+            {
+                var start = date.ToDateTime(opens);
+                var end = closes > opens ? date.ToDateTime(closes) : date.AddDays(1).ToDateTime(closes);
+                periods.Add((start, end));
+            }
+        }
+
+        if (periods.Count == 0)
+        {
+            return null;
+        }
+
+        var current = periods.Where(p => p.Start <= localNow && p.End > localNow).Select(p => (DateTime?)p.End).Max();
+        if (current is { } closing)
+        {
+            // Un intervalo que empieza justo cuando termina el actual alarga el cierre (p. ej., 18:00–00:00 y 00:00–02:00).
+            while (periods.Where(p => p.Start <= closing && p.End > closing).Select(p => (DateTime?)p.End).Max() is { } next)
+            {
+                closing = next;
+            }
+
+            return new OpenChange(true, TimeOnly.FromDateTime(closing), DateOnly.FromDateTime(closing).DayNumber - today.DayNumber);
+        }
+
+        var opening = periods.Where(p => p.Start > localNow).Select(p => (DateTime?)p.Start).Min();
+        return opening is { } o ? new OpenChange(false, TimeOnly.FromDateTime(o), DateOnly.FromDateTime(o).DayNumber - today.DayNumber) : null;
     }
 
     private static bool IsWithinSameDayPart(TimeOnly opens, TimeOnly closes, TimeOnly time) =>

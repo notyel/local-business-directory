@@ -171,6 +171,7 @@ function applyCity(city) {
   });
   document.querySelectorAll('[data-city-label]').forEach((el) => { el.textContent = city.name; });
   document.querySelectorAll('[data-city-eyebrow]').forEach((el) => { el.textContent = `Explorando ${city.fullName}`; });
+  document.dispatchEvent(new CustomEvent('nayuba:city', { detail: city }));
 }
 
 function autoLocate() {

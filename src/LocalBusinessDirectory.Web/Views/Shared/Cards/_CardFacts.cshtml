@@ -1,0 +1,87 @@
+@model BusinessCardDto
+@{
+    // Datos de decisión comunes a la tarjeta y a la fila: calificación, línea de contexto, horario, reseña citada y
+    // servicios destacados. ViewData["Row"] = true usa la variante ancha (fila de resultados).
+    var row = ViewData["Row"] is true;
+    var x = Model.Extras;
+    var price = Model.IsPlace
+        ? (x.Admission is { Length: > 0 } a ? Format.Excerpt(a, 32) : null)
+        : (x.PriceFrom is { } p ? Format.PriceFrom(p) : null);
+    var area = x.Neighborhood is { Length: > 0 } n ? n : Model.MunicipalityName;
+    var meta = new List<string> { Model.CategoryName };
+    if (price is not null) { meta.Add(price); }
+    meta.Add(area);
+    var quote = x.TopReview;
+}
+<div class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
+    @if (Model.ReviewCount > 0)
+    {
+        <span class="inline-flex items-center gap-1.5 text-carbon">
+            <partial name="UI/_Stars" model="Model.RatingAverage" />
+            <strong class="font-semibold">@Format.Rating(Model.RatingAverage)</strong>
+            <span class="text-gris-500">(@Format.Plural(Model.ReviewCount, "reseña", "reseñas"))</span>
+        </span>
+    }
+    else
+    {
+        <span class="text-gris-600">Sin reseñas aún@(row ? " · " : "")@if (row) { <span class="font-medium text-carbon">sé el primero en opinar</span> }</span>
+    }
+</div>
+
+<p class="flex flex-wrap items-center gap-x-1.5 text-sm text-gris-700">
+    @for (var i = 0; i < meta.Count; i++)
+    {
+        if (i > 0) { <span aria-hidden="true" class="text-gris-300">·</span> }
+        <span>@meta[i]</span>
+    }
+    @if (Model.DistanceMeters is { } d)
+    {
+        <span aria-hidden="true" class="text-gris-300">·</span>
+        <span class="inline-flex items-center gap-1 font-medium text-carbon tabular-nums"><span class="text-rojo-500 [&>svg]:h-4 [&>svg]:w-4"><partial name="UI/_Icon" model='"map-pin"' /></span>@Format.Distance(d)</span>
+    }
+</p>
+
+@if (Model.OpenState != OpenState.Unknown || (Model.IsPlace && x.SuggestedDuration is { Length: > 0 }))
+{
+    <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+        @if (Model.OpenState != OpenState.Unknown)
+        {
+            var open = Model.OpenState == OpenState.Open;
+            var closingSoon = open && Model.NextChange is { DaysAhead: 0 } c && c.Time.ToTimeSpan() - TimeOnly.FromDateTime(OpeningHours.ToColombiaTime(DateTime.UtcNow)).ToTimeSpan() < TimeSpan.FromHours(1);
+            <span class="inline-flex items-center gap-1.5 font-semibold @(closingSoon ? "text-amarillo-800" : open ? "text-exito-700" : "text-rojo-700")">
+                <span class="h-2 w-2 rounded-full @(closingSoon ? "bg-amarillo-500" : open ? "bg-exito-600" : "bg-rojo-600")" aria-hidden="true"></span>
+                @(closingSoon ? "Cierra pronto" : open ? "Abierto" : "Cerrado")
+            </span>
+            @if (Model.NextChange is { } change)
+            {
+                <span class="text-gris-600">@Format.NextChange(change)</span>
+            }
+        }
+        @if (Model.IsPlace && x.SuggestedDuration is { Length: > 0 } duration)
+        {
+            <span class="inline-flex items-center gap-1 text-gris-600"><span class="[&>svg]:h-4 [&>svg]:w-4"><partial name="UI/_Icon" model='"hourglass"' /></span>Visita: @Format.Excerpt(duration, 30)</span>
+        }
+    </p>
+}
+
+@if (quote is not null)
+{
+    <figure class="card-quote">
+        <blockquote class="@(row ? "line-clamp-2" : "line-clamp-3")">“@Format.Excerpt(quote.Comment, row ? 180 : 130)”</blockquote>
+        <figcaption>@Format.ShortName(quote.AuthorName) · @quote.Rating de 5</figcaption>
+    </figure>
+}
+else if (!string.IsNullOrWhiteSpace(Model.ShortDescription))
+{
+    <p class="line-clamp-2 text-sm leading-relaxed text-gris-600">@Model.ShortDescription</p>
+}
+
+@if (x.Highlights.Count > 0)
+{
+    <ul class="flex flex-wrap gap-1.5" aria-label="Servicios destacados">
+        @foreach (var h in x.Highlights)
+        {
+            <li class="card-chip">@Format.Excerpt(h, 28)</li>
+        }
+    </ul>
+}

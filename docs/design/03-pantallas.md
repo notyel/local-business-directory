@@ -288,7 +288,7 @@ reseñas → invitación a escribir la primera; no publicado → aviso visible s
 
 Aplica a `/buscar`, `/lugares`, `/categorias/{slug}` y `/directorio/…` (`Views/Search/Index.cshtml`).
 
-- **Escritorio (≥1024 px):** columna izquierda fija de 17 rem con los filtros por grupos (Mostrar, Categoría o
+- **Escritorio (≥1024 px):** columna izquierda de 17 rem que crece con la página (sin scroll propio) con los filtros por grupos (Mostrar, Categoría o
   subcategorías como enlaces, Disponibilidad, Calificación con estrellas, Distancia, Ubicación). Cada cambio se aplica
   al instante. A la derecha: "Ordenar por", Lista/Mapa, chips de filtros activos con ✕ y "Limpiar todo", y resultados
   en filas numeradas (`Cards/_ListingRow`: foto a la izquierda, calificación, tipo, categoría, ciudad, distancia,

@@ -235,7 +235,7 @@ public sealed class BusinessTests(TestApp app)
             app.Clock.Fixed = today.AddHours(15);
             Assert.Contains("Abierto ahora", await app.CreateBrowser().GetStringAsync($"/negocios/{business.Slug}"));
             app.Clock.Fixed = today.AddDays(1).AddHours(1);
-            var closed = await app.CreateBrowser().GetStringAsync($"/negocios/{business.Slug}");
+            var closed = MainContent(await app.CreateBrowser().GetStringAsync($"/negocios/{business.Slug}"));
             Assert.DoesNotContain("Abierto ahora", closed);
             Assert.Contains(">Cerrado<", closed);
 
@@ -244,7 +244,7 @@ public sealed class BusinessTests(TestApp app)
             var localDate = DateOnly.FromDateTime(today.AddHours(15).AddHours(-5));
             var exception = await service.AddExceptionAsync(actor, business.Id, new HourExceptionInput { Date = localDate, IsClosed = true, Note = "Festivo" });
             Assert.True(exception.Succeeded, exception.FirstError);
-            var holiday = await app.CreateBrowser().GetStringAsync($"/negocios/{business.Slug}");
+            var holiday = MainContent(await app.CreateBrowser().GetStringAsync($"/negocios/{business.Slug}"));
             Assert.DoesNotContain("Abierto ahora", holiday);
             Assert.Contains("Horarios especiales", holiday);
         }
@@ -318,7 +318,10 @@ public sealed class BusinessTests(TestApp app)
         var ownerId = await app.CreateUserAsync(Samples.Email("public"));
         var business = await app.CreateBusinessAsync(ownerId, b => { b.WhatsApp = $"31{Random.Shared.Next(10000000, 99999999)}"; b.Phone = $"605{Random.Shared.Next(1000000, 9999999)}"; });
         var html = await app.CreateBrowser().GetStringAsync($"/negocios/{business.Slug}");
-        Assert.Contains("\"@type\":\"LocalBusiness\"", html);
+        // Tipo schema.org específico de la categoría (restaurantes → Restaurant), sin propiedades nulas.
+        Assert.Contains("\"@type\":\"Restaurant\"", html);
+        Assert.Contains("type=\"application/ld+json\"", html);
+        Assert.DoesNotContain(":null", html);
         Assert.Contains("https://wa.me/573", html);
         Assert.Contains("href=\"tel:", html);
         Assert.Contains("data-track=\"PhoneClick\"", html);
@@ -335,6 +338,9 @@ public sealed class BusinessTests(TestApp app)
         Assert.Equal(HttpStatusCode.NotFound, (await app.CreateBrowser().GetAsync($"/negocios/{business.Slug}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await app.CreateBrowser().GetAsync("/negocios/no-existe-este-negocio")).StatusCode);
     }
+
+    /// <summary>La ficha sin la sección "Cerca" (las tarjetas de negocios vecinos muestran su propio estado de horario).</summary>
+    private static string MainContent(string html) => html.IndexOf("id=\"cerca\"", StringComparison.Ordinal) is var i and >= 0 ? html[..i] : html;
 
     internal static readonly byte[] TinyPng = Convert.FromBase64String(
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");

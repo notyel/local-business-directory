@@ -1,0 +1,43 @@
+@model LocalPicksDto
+@{
+    // Recomendaciones de la ciudad del visitante en la portada: pestañas + carrusel deslizable.
+    var tabs = new List<(string Id, string Label, string Icon, IReadOnlyList<BusinessCardDto> Cards)>();
+    if (Model.TopRated.Count > 0) { tabs.Add(("mejores", "Mejor calificados", "star", Model.TopRated)); }
+    if (Model.OpenNow.Count > 0) { tabs.Add(("abiertos", "Abiertos ahora", "clock", Model.OpenNow)); }
+    if (Model.Places.Count > 0) { tabs.Add(("visitar", "Para visitar", "landmark", Model.Places)); }
+    var allUrl = Model.IsDepartmentFallback ? $"/buscar?departamento={Model.MunicipalityCode}" : $"/buscar?municipio={Model.MunicipalityCode}";
+}
+<section class="local-picks" aria-labelledby="local-picks-title" data-tabs>
+    <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <p class="eyebrow inline-flex items-center gap-1.5"><span class="pulse-dot" aria-hidden="true"></span>Recomendados para ti</p>
+            <h2 id="local-picks-title" class="section-title mt-1">Lo mejor de @Model.CityName</h2>
+            @if (Model.IsDepartmentFallback)
+            {
+                <p class="mt-1 text-sm text-gris-600">Todavía hay pocas fichas en @Model.CityName: te mostramos lo mejor de @Model.AreaName.</p>
+            }
+        </div>
+        <a href="@allUrl" class="link text-sm">Ver todo en @Model.AreaName</a>
+    </div>
+
+    <div class="mt-5 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Tipo de recomendación">
+        @foreach (var (tab, i) in tabs.Select((t, i) => (t, i)))
+        {
+            <button type="button" role="tab" id="tab-@tab.Id" aria-controls="panel-@tab.Id" aria-selected="@(i == 0 ? "true" : "false")" tabindex="@(i == 0 ? 0 : -1)" class="pick-tab" data-tab>
+                <partial name="UI/_Icon" model="tab.Icon" />@tab.Label<span class="pick-tab-count">@tab.Cards.Count</span>
+            </button>
+        }
+    </div>
+
+    @foreach (var (tab, i) in tabs.Select((t, i) => (t, i)))
+    {
+        <div id="panel-@tab.Id" role="tabpanel" aria-labelledby="tab-@tab.Id" class="pick-panel" hidden="@(i != 0)" data-tab-panel>
+            <ul class="pick-row" aria-label="@tab.Label en @Model.AreaName">
+                @foreach (var (card, n) in tab.Cards.Select((c, n) => (c, n)))
+                {
+                    <li class="pick-item" style="--i:@n"><partial name="Cards/_ListingCard" model="card" /></li>
+                }
+            </ul>
+        </div>
+    }
+</section>

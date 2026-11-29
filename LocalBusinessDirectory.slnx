@@ -3,6 +3,7 @@
     <Project Path="src/LocalBusinessDirectory.Application/LocalBusinessDirectory.Application.csproj" />
     <Project Path="src/LocalBusinessDirectory.Domain/LocalBusinessDirectory.Domain.csproj" />
     <Project Path="src/LocalBusinessDirectory.Infrastructure/LocalBusinessDirectory.Infrastructure.csproj" />
+    <Project Path="src/LocalBusinessDirectory.Mailing/LocalBusinessDirectory.Mailing.csproj" />
     <Project Path="src/LocalBusinessDirectory.Web/LocalBusinessDirectory.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">

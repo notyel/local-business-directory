@@ -60,6 +60,7 @@ internal sealed class BusinessConfiguration : IEntityTypeConfiguration<Business>
 
     public void Configure(EntityTypeBuilder<Business> b)
     {
+        b.Property(x => x.RowVersion).IsRowVersion();
         b.ToTable("businesses", t => t.HasCheckConstraint("ck_businesses_rating", "rating_average >= 0 AND rating_average <= 5"));
         b.HasQueryFilter(x => !x.IsDeleted);
 

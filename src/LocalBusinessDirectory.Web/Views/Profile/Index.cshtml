@@ -1,7 +1,10 @@
 @model LocalBusinessDirectory.Application.Identity.ProfileDto
-<div class="container-page max-w-3xl py-10">
-    <h1 class="mb-4 text-3xl font-display font-extrabold">Mi cuenta</h1>
-    <partial name="Navigation/_ProfileNav" />
+@{
+    Layout = "_AccountLayout";
+    ViewData["AccountHeading"] = "Datos personales";
+    ViewData["AccountIntro"] = "Tu nombre visible aparece junto a tus reseñas y fotos.";
+}
+<div class="max-w-3xl">
     <div class="card p-6">
         <dl class="grid gap-4 sm:grid-cols-2">
             <div>
@@ -31,3 +34,4 @@
         </form>
     </div>
 </div>
+<partial name="Billing/_PlansInvite" />

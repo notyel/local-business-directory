@@ -1,0 +1,78 @@
+@model TrendChartModel
+@{
+    // Gráfica de líneas por día, dibujada en el servidor (SVG sin JavaScript). Cuadrícula de 4 líneas con valores
+    // redondeados, fechas de inicio, mitad y fin, y un punto con su valor (<title>) por día para el lector de pantalla.
+    var culture = System.Globalization.CultureInfo.InvariantCulture;
+    const double width = 640, height = 220, left = 36, right = 8, top = 12, bottom = 28;
+    var plotW = width - left - right;
+    var plotH = height - top - bottom;
+    var points = Model.Series.FirstOrDefault()?.Data ?? [];
+    var rawMax = Model.Series.SelectMany(s => s.Data).Select(d => d.Count).DefaultIfEmpty(0).Max();
+    // Escala "bonita": 4 divisiones enteras.
+    var step = Math.Max(1, (int)Math.Ceiling(Math.Max(rawMax, 4) / 4.0));
+    var magnitude = (int)Math.Pow(10, Math.Max(0, (int)Math.Floor(Math.Log10(step))));
+    step = (int)(Math.Ceiling(step / (double)magnitude) * magnitude);
+    var yMax = step * 4;
+    string X(int i) => (left + (points.Count <= 1 ? plotW / 2 : i * plotW / (points.Count - 1))).ToString("0.##", culture);
+    string Y(int v) => (top + plotH - v * plotH / yMax).ToString("0.##", culture);
+    var summary = string.Join("; ", Model.Series.Select(s => $"{s.Name}: {Format.Number(s.Data.Sum(d => d.Count))}"));
+}
+<figure class="card p-5 sm:p-6">
+    <figcaption class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+            <p class="font-display font-bold">@Model.Title</p>
+            @if (Model.Subtitle is not null)
+            {
+                <p class="text-sm text-gris-600">@Model.Subtitle</p>
+            }
+        </div>
+        <ul class="flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label="Leyenda">
+            @foreach (var series in Model.Series)
+            {
+                <li class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full" style="background:@series.Color" aria-hidden="true"></span>@series.Name <strong class="tabular-nums">@Format.Number(series.Data.Sum(d => d.Count))</strong></li>
+            }
+        </ul>
+    </figcaption>
+    <svg viewBox="0 0 @width.ToString(culture) @height.ToString(culture)" class="mt-4 h-auto w-full" role="img" aria-label="@Model.Title. @summary">
+        @for (var g = 0; g <= 4; g++)
+        {
+            var value = step * g;
+            <line x1="@left.ToString(culture)" x2="@((width - right).ToString(culture))" y1="@Y(value)" y2="@Y(value)" stroke="#EEEFF1" stroke-width="1" />
+            @Html.Raw($"<text x=\"{(left - 8).ToString(culture)}\" y=\"{Y(value)}\" dy=\"4\" text-anchor=\"end\" font-size=\"11\" fill=\"#6B7078\">{Format.Number(value)}</text>")
+        }
+        @if (points.Count > 0)
+        {
+            foreach (var index in new[] { 0, points.Count / 2, points.Count - 1 }.Distinct())
+            {
+                var anchor = index == 0 ? "start" : index == points.Count - 1 ? "end" : "middle";
+                var dateLabel = System.Net.WebUtility.HtmlEncode(points[index].Date.ToString("d MMM", new System.Globalization.CultureInfo("es-CO")).Replace(".", ""));
+                @Html.Raw($"<text x=\"{X(index)}\" y=\"{(height - 8).ToString(culture)}\" text-anchor=\"{anchor}\" font-size=\"11\" fill=\"#6B7078\">{dateLabel}</text>")
+            }
+        }
+        @foreach (var series in Model.Series)
+        {
+            if (series.Data.Count == 0)
+            {
+                continue;
+            }
+            var line = string.Join(" ", series.Data.Select((d, i) => $"{(i == 0 ? "M" : "L")}{X(i)},{Y(d.Count)}"));
+            if (series.Filled)
+            {
+                var gradientId = "g" + Math.Abs(series.Name.GetHashCode());
+                <defs>
+                    <linearGradient id="@gradientId" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="@series.Color" stop-opacity="0.28" />
+                        <stop offset="1" stop-color="@series.Color" stop-opacity="0" />
+                    </linearGradient>
+                </defs>
+                <path d="@line L@X(series.Data.Count - 1),@Y(0) L@X(0),@Y(0) Z" fill="url(#@gradientId)" />
+            }
+            <path d="@line" fill="none" stroke="@series.Color" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+            @for (var i = 0; i < series.Data.Count; i++)
+            {
+                var d = series.Data[i];
+                <circle cx="@X(i)" cy="@Y(d.Count)" r="@(series.Data.Count > 40 ? "2" : "3")" fill="#FFFFFF" stroke="@series.Color" stroke-width="2"><title>@d.Date.ToString("dd/MM"): @series.Name.ToLowerInvariant() @d.Count</title></circle>
+            }
+        }
+    </svg>
+</figure>

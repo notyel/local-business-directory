@@ -1,5 +1,7 @@
 @inject IOptions<AppOptions> AppConfig
+@inject IOptions<LegalOptions> Legal
 @inject UserLocation Location
+@inject ScriptImportMap ImportMap
 @{
     var siteName = AppConfig.Value.SiteName;
     var title = ViewData["Title"] as string;
@@ -7,7 +9,10 @@
     var description = ViewData["Description"] as string ?? "Encuentra negocios, servicios y comercios cerca de ti en toda Colombia: horarios, contacto, ubicación y reseñas.";
     var canonical = ViewData["Canonical"] as string;
     var robots = ViewData["Robots"] as string ?? "index,follow";
-    var ogImage = ViewData["OgImage"] as string;
+    // Sin imagen propia (ficha sin fotos, páginas generales) se comparte la imagen de marca de 1200×630.
+    var customOgImage = ViewData["OgImage"] as string;
+    var ogImage = string.IsNullOrEmpty(customOgImage) ? "/img/og/nayuba.png" : customOgImage;
+    var ogImageIsBrand = ogImage.StartsWith("/img/og/");
     var baseUrl = AppConfig.Value.BaseUrl.TrimEnd('/');
     var nonce = Context.CspNonce();
     var isAuthenticated = User.Identity?.IsAuthenticated == true;
@@ -17,6 +22,14 @@
     string? Current(string prefix) => (prefix == "/" ? path == "/" : path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) ? "page" : null;
     var city = await Location.GetCityAsync();
     var initial = isAuthenticated && User.DisplayName().Length > 0 ? User.DisplayName()[..1].ToUpperInvariant() : "?";
+    // Botón flotante de favoritos: solo en páginas de exploración. No aparece en flujos de cuenta, gestión de negocios,
+    // pagos, administración, páginas legales ni en el mapa a pantalla completa; una vista puede ocultarlo con
+    // ViewData["HideFavoritesFab"] = true.
+    string[] fabExcluded = ["/cuenta", "/perfil", "/favoritos", "/mis-negocios", "/mis-pagos", "/planes", "/admin", "/terminos", "/privacidad", "/buscar/avanzada"];
+    var showFavoritesFab = !hideBottomNav
+        && ViewData["HideFavoritesFab"] as bool? != true
+        && Context.Request.Query["vista"] != "mapa"
+        && !fabExcluded.Any(p => path.StartsWith(p, StringComparison.OrdinalIgnoreCase));
 }
 <!DOCTYPE html>
 <html lang="es-CO" class="h-full">
@@ -38,16 +51,69 @@
     <meta property="og:locale" content="es_CO" />
     @if (!string.IsNullOrEmpty(ogImage))
     {
-        <meta property="og:image" content="@(ogImage.StartsWith("http") ? ogImage : baseUrl + ogImage)" />
+        var ogImageUrl = ogImage.StartsWith("http") ? ogImage : baseUrl + ogImage;
+        <meta property="og:image" content="@ogImageUrl" />
+        @if (ogImageIsBrand)
+        {
+            <meta property="og:image:width" content="1200" />
+            <meta property="og:image:height" content="630" />
+            <meta property="og:image:type" content="image/png" />
+        }
+        <meta property="og:image:alt" content="@(ViewData["OgImageAlt"] as string ?? fullTitle)" />
+        <meta name="twitter:image" content="@ogImageUrl" />
     }
-    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:card" content="@(string.IsNullOrEmpty(ogImage) ? "summary" : "summary_large_image")" />
     <meta name="twitter:title" content="@fullTitle" />
     <meta name="twitter:description" content="@description" />
+    @* Entidad del sitio (Organization + WebSite) en todas las páginas: los buscadores y los asistentes de IA la usan
+       para saber quién publica el directorio. Las páginas la referencian por su @id (#organization, #website). *@
+    @if (robots.StartsWith("index"))
+    {
+        @Html.JsonLdScript(new object[]
+        {
+            new Dictionary<string, object?>
+            {
+                ["@context"] = "https://schema.org",
+                ["@type"] = "Organization",
+                ["@id"] = baseUrl + "/#organization",
+                ["name"] = siteName,
+                ["url"] = baseUrl + "/",
+                ["logo"] = baseUrl + "/brand/icon-512.png",
+                ["description"] = $"{siteName} es un directorio comercial de Colombia para encontrar negocios, servicios y lugares de interés cerca de ti, con horarios, contacto, ubicación y reseñas.",
+                ["email"] = Legal.Value.Email,
+                ["areaServed"] = new Dictionary<string, object?> { ["@type"] = "Country", ["name"] = "Colombia" },
+                ["parentOrganization"] = new Dictionary<string, object?> { ["@type"] = "Organization", ["name"] = "Nakanaba", ["url"] = "https://nakanaba.com/" }
+            },
+            new Dictionary<string, object?>
+            {
+                ["@context"] = "https://schema.org",
+                ["@type"] = "WebSite",
+                ["@id"] = baseUrl + "/#website",
+                ["name"] = siteName,
+                ["url"] = baseUrl + "/",
+                ["inLanguage"] = "es-CO",
+                ["publisher"] = new Dictionary<string, object?> { ["@id"] = baseUrl + "/#organization" },
+                ["potentialAction"] = new Dictionary<string, object?>
+                {
+                    ["@type"] = "SearchAction",
+                    ["target"] = new Dictionary<string, object?> { ["@type"] = "EntryPoint", ["urlTemplate"] = baseUrl + "/buscar?q={search_term_string}" },
+                    ["query-input"] = "required name=search_term_string"
+                }
+            }
+        })
+    }
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="Resumen del sitio para asistentes de IA" />
     <meta name="theme-color" content="#17191D" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <link rel="preload" href="/fonts/inter-var-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/plus-jakarta-sans-var-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @* Versiona los módulos que importa app.js (./core/ui.js…) para que un cambio no quede oculto por la caché.
+       «<!script>» desactiva el tag helper de importmap de ASP.NET (requiere MapStaticAssets y quitaba el type). *@
+    <!script type="importmap" nonce="@nonce">@Html.Raw(ImportMap.Build(Context.Request.PathBase))</!script>
     @await RenderSectionAsync("Head", required: false)
 </head>
 <body class="flex min-h-full flex-col">
@@ -78,16 +144,13 @@
                 </form>
             }
             <nav class="ml-auto hidden h-full items-center gap-1 lg:flex" aria-label="Principal">
-                <a href="/buscar" class="nav-link" aria-current="@Current("/buscar")">Explorar</a>
-                <a href="/lugares" class="nav-link" aria-current="@Current("/lugares")">Lugares</a>
+                <a href="/buscar" class="nav-link" aria-current="@(Current("/buscar") ?? Current("/lugares"))">Explorar</a>
                 <a href="/categorias" class="nav-link" aria-current="@Current("/categorias")">Categorías</a>
-                <a href="/mis-negocios/registrar" class="btn-accent btn-sm ml-2">Registra tu negocio</a>
             </nav>
             <button type="button" class="btn-ghost btn-icon ml-auto sm:hidden" data-dialog-open="#location-dialog" aria-label="Cambiar ubicación: @(city?.Name ?? "sin ciudad")"><span class="text-rojo-500"><partial name="UI/_Icon" model='"map-pin"' /></span></button>
             <a href="/buscar" class="btn-ghost btn-icon md:hidden" aria-label="Buscar"><partial name="UI/_Icon" model='"search"' /></a>
             @if (isAuthenticated)
             {
-                <a href="/favoritos" class="btn-ghost btn-icon hidden lg:inline-flex" aria-label="Mis favoritos"><partial name="UI/_Icon" model='"heart"' /></a>
                 <details class="relative md:ml-auto lg:ml-0">
                     <summary class="btn-ghost cursor-pointer list-none px-1.5 [&::-webkit-details-marker]:hidden" aria-label="Menú de usuario">
                         <span class="avatar">@initial</span>
@@ -192,6 +255,12 @@
             <a href="/favoritos" class="bottom-nav-item" aria-current="@Current("/favoritos")"><partial name="UI/_Icon" model='"heart"' />Favoritos</a>
             <a href="@(isAuthenticated ? "/perfil" : "/cuenta/ingresar")" class="bottom-nav-item" aria-current="@(Current("/perfil") ?? Current("/cuenta"))"><partial name="UI/_Icon" model='"user"' />Cuenta</a>
         </nav>
+    }
+
+    @if (showFavoritesFab)
+    {
+        var firstName = isAuthenticated ? User.DisplayName().Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() : null;
+        <partial name="UI/_FavoritesFab" model="new FavoritesFabModel(firstName, city?.Name, city?.Code)" />
     }
 
     <script type="module" src="~/js/app.js" asp-append-version="true" nonce="@nonce"></script>

@@ -77,3 +77,22 @@ document.querySelectorAll('[data-section-nav]').forEach((nav) => {
   }, { rootMargin: '-35% 0px -60% 0px' });
   sections.forEach((s) => observer.observe(s));
 });
+
+// Área de usuario en móvil: el menú es una barra deslizable; se centra la sección actual para que se vea.
+const accountCurrent = document.querySelector('.account-nav [aria-current="page"]');
+if (accountCurrent && accountCurrent.parentElement.scrollWidth > accountCurrent.parentElement.clientWidth) {
+  const nav = accountCurrent.parentElement;
+  nav.scrollLeft += accountCurrent.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - accountCurrent.offsetWidth) / 2;
+}
+
+// Mensaje de resultado (Feedback/_Flash): se abre como ventana modal; se cierra con el botón, Esc o clic fuera.
+const flash = document.querySelector('dialog[data-flash]');
+if (flash) {
+  // Llega con [open] para verse sin JavaScript. Se quita el atributo (no close(): su evento «close» llegaría
+  // después y borraría la ventana recién abierta) y se vuelve a abrir como modal.
+  flash.removeAttribute('open');
+  flash.showModal();
+  flash.querySelector('[data-flash-close]')?.addEventListener('click', () => flash.close());
+  flash.addEventListener('click', (event) => { if (event.target === flash) { flash.close(); } });
+  flash.addEventListener('close', () => flash.remove());
+}
