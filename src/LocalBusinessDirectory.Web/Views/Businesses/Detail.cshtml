@@ -97,7 +97,7 @@
     }
 
     @* El logo sube la mitad sobre la portada; los textos arrancan debajo de ella con aire (sm:pt-5), nunca pegados. *@
-    <div class="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
+    <div class="relative z-10 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:gap-6 lg:flex-nowrap">
         <div class="-mt-16 flex h-32 w-32 shrink-0 items-center justify-center overflow-hidden rounded-3xl border-[5px] border-white bg-white shadow-xl sm:-mt-24 sm:h-44 sm:w-44 sm:rounded-[32px] sm:border-[6px]">
             @if (d.LogoUrl is not null)
             {
@@ -135,7 +135,18 @@
                 <partial name="UI/_OpenState" model="d.OpenState" />
             </div>
         </div>
-        <div class="flex flex-wrap gap-2 sm:pt-5">
+        <div class="flex flex-wrap gap-2 sm:w-full lg:w-auto lg:pt-5">
+            @* En tableta van en su propia fila, debajo del nombre, para no estrechar la columna del título. En móvil y tableta la columna de contacto queda debajo del menú y las fotos: las acciones principales
+               se repiten aquí para no obligar a recorrer toda la ficha (en escritorio están a la vista en la barra lateral). *@
+            @if (b.WhatsApp is not null)
+            {
+                <a href="https://wa.me/@b.WhatsApp.TrimStart('+')" target="_blank" rel="noopener" class="btn-whatsapp lg:hidden" data-track="WhatsAppClick" data-business="@b.Id"><partial name="UI/_Icon" model='"whatsapp"' />WhatsApp</a>
+            }
+            else if (b.Phone is not null)
+            {
+                <a href="tel:@b.Phone" class="btn-secondary lg:hidden" data-track="PhoneClick" data-business="@b.Id"><partial name="UI/_Icon" model='"phone"' />Llamar</a>
+            }
+            <a href="https://www.google.com/maps/dir/?api=1&destination=@b.Latitude.ToString(inv),@b.Longitude.ToString(inv)" target="_blank" rel="noopener" class="btn-primary lg:hidden" data-track="DirectionsClick" data-business="@b.Id"><partial name="UI/_Icon" model='"directions"' />Cómo llegar</a>
             @if (d.CanManage)
             {
                 <a href="/mis-negocios/@b.Id" class="btn-secondary"><partial name="UI/_Icon" model='"pencil"' />Administrar</a>
@@ -210,7 +221,7 @@
             <partial name="Reviews/_ReviewsSection" model="Model" />
         </div>
 
-        <aside class="space-y-6 lg:sticky lg:top-24 lg:self-start">
+        <aside class="space-y-6 lg:self-start">
             <section class="card p-5" aria-labelledby="contact">
                 <h2 id="contact" class="font-display text-base font-bold">Contacto</h2>
                 <div class="mt-4 grid gap-2">

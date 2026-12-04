@@ -90,15 +90,30 @@ document.addEventListener('click', (event) => {
 document.querySelectorAll('[data-section-nav]').forEach((nav) => {
   const links = [...nav.querySelectorAll('a[href^="#"]')];
   const sections = links.map((a) => document.getElementById(a.hash.slice(1))).filter(Boolean);
-  if (!('IntersectionObserver' in window) || sections.length === 0) {
+  if (sections.length === 0) {
     return;
   }
-  const observer = new IntersectionObserver((entries) => {
-    entries.filter((e) => e.isIntersecting).forEach((entry) => {
-      links.forEach((a) => a.setAttribute('aria-current', String(a.hash === `#${entry.target.id}`)));
+  // Gana la sección cuyo inicio quedó más abajo sin pasar del 40 % de la pantalla; en empate, la primera del menú.
+  // (En escritorio la columna lateral, p. ej. #ubicacion, empieza a la misma altura que el resumen y no debe
+  // robarle el resaltado.)
+  let frame = 0;
+  const update = () => {
+    frame = 0;
+    const line = window.innerHeight * 0.4;
+    let current = sections[0];
+    let best = -Infinity;
+    sections.forEach((s) => {
+      const top = s.getBoundingClientRect().top;
+      if (top <= line && top > best + 1) {
+        best = top;
+        current = s;
+      }
     });
-  }, { rootMargin: '-35% 0px -60% 0px' });
-  sections.forEach((s) => observer.observe(s));
+    links.forEach((a) => a.setAttribute('aria-current', String(a.hash === `#${current.id}`)));
+  };
+  window.addEventListener('scroll', () => { frame ||= requestAnimationFrame(update); }, { passive: true });
+  window.addEventListener('resize', () => { frame ||= requestAnimationFrame(update); });
+  update();
 });
 
 // Área de usuario en móvil: el menú es una barra deslizable; se centra la sección actual para que se vea.

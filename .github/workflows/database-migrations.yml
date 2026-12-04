@@ -1,0 +1,101 @@
+name: Database - Migraciones
+
+# 1. verify:  aplica todo, dos veces, en un PostgreSQL desechable.
+# 2. migrate: lo aplica en producción (solo master o a mano). Sin el secreto PG_CONNECTION_STRING se omite con un aviso.
+# Orden en ambos: esquema (EF Core) -> semillas -> migraciones de datos (database/Migrations).
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'database/**'
+      - 'tools/DatabaseMigrator/**'
+      - 'src/LocalBusinessDirectory.Infrastructure/Persistence/**'
+      - '.github/workflows/database-migrations.yml'
+  pull_request:
+    paths:
+      - 'database/**'
+      - 'tools/DatabaseMigrator/**'
+      - 'src/LocalBusinessDirectory.Infrastructure/Persistence/**'
+      - '.github/workflows/database-migrations.yml'
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: 'Solo listar lo pendiente, sin ejecutarlo'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: lbd_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d lbd_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      ConnectionStrings__Default: Host=localhost;Port=5432;Database=lbd_ci;Username=postgres;Password=ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Esquema y semillas
+        run: dotnet run --project tools/DatabaseMigrator -c Release
+      - name: Migraciones de datos
+        shell: pwsh
+        run: ./database/Tools/Invoke-DatabaseScripts.ps1 -ConnectionString $env:ConnectionStrings__Default
+      - name: Repetir todo (idempotencia)
+        shell: pwsh
+        run: |
+          dotnet run --project tools/DatabaseMigrator -c Release --no-build
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          ./database/Tools/Invoke-DatabaseScripts.ps1 -ConnectionString $env:ConnectionStrings__Default -Force
+
+  migrate:
+    needs: verify
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    concurrency:
+      group: database-migrations
+      cancel-in-progress: false
+    env:
+      ConnectionStrings__Default: ${{ secrets.PG_CONNECTION_STRING }}
+    steps:
+      - name: Comprobar el secreto de conexión
+        id: secret
+        run: |
+          if [ -n "$ConnectionStrings__Default" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "::error::Falta el secreto PG_CONNECTION_STRING."
+            exit 1
+          else
+            echo "::warning::Sin PG_CONNECTION_STRING: no se migró ninguna base de producción."
+          fi
+      - uses: actions/checkout@v4
+        if: steps.secret.outputs.present
+      - uses: actions/setup-dotnet@v4
+        if: steps.secret.outputs.present
+        with:
+          dotnet-version: '10.0.x'
+      - name: Esquema y semillas
+        if: steps.secret.outputs.present
+        run: dotnet run --project tools/DatabaseMigrator -c Release -- ${{ inputs.dry-run && '--dry-run' || '' }}
+      - name: Migraciones de datos
+        if: steps.secret.outputs.present
+        shell: pwsh
+        env:
+          DRY_RUN: ${{ inputs.dry-run }}
+        run: ./database/Tools/Invoke-DatabaseScripts.ps1 -ConnectionString $env:ConnectionStrings__Default -WhatIf:($env:DRY_RUN -eq 'true')

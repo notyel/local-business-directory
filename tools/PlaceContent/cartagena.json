@@ -1,0 +1,2057 @@
+{
+  "departmentCode": "13",
+  "municipalityCode": "13001",
+  "places": [
+    {
+      "name": "Castillo de San Felipe de Barajas",
+      "type": "HistoricSite",
+      "categories": [
+        "monumentos-y-sitios-historicos",
+        "naturaleza-y-miradores"
+      ],
+      "shortDescription": "Fortaleza colonial española en el cerro de San Lázaro, una de las obras de ingeniería militar más importantes de América.",
+      "description": "El Castillo de San Felipe de Barajas domina la entrada terrestre a la ciudad desde el cerro de San Lázaro. Sus murallas inclinadas, rampas, baterías escalonadas y galerías subterráneas lo convierten en uno de los atractivos más visitados de Cartagena de Indias y en el mejor lugar para entender cómo se defendía la ciudad.\n\nDesde lo alto hay una vista amplia del Centro Histórico, Getsemaní, la bahía y el cerro de La Popa. A sus pies se levanta la estatua del almirante Blas de Lezo, y muy cerca está el monumento a los Zapatos Viejos.",
+      "address": "Cerro de San Lázaro, avenida Pedro de Heredia",
+      "neighborhood": "Pie del Cerro",
+      "latitude": 10.42255,
+      "longitude": -75.53925,
+      "history": "La primera fortificación del cerro de San Lázaro se levantó a mediados del siglo XVII, por iniciativa del gobernador Pedro Zapata de Mendoza, y se terminó en 1657. Entre 1762 y 1769 el ingeniero militar Antonio de Arévalo la amplió hasta darle su forma actual, con baterías escalonadas que se protegen unas a otras y una red de galerías subterráneas.\n\nSu nombre rinde homenaje al rey Felipe IV de España. La fortaleza resistió el asedio británico de 1741, dirigido por el almirante Edward Vernon, durante la defensa de Cartagena encabezada por Blas de Lezo.\n\nForma parte del conjunto «Puerto, fortalezas y conjunto monumental de Cartagena», declarado Patrimonio de la Humanidad por la UNESCO en 1984.",
+      "visitorInfo": "Usa calzado cómodo: el recorrido incluye rampas, escaleras y túneles. Lleva agua, protector solar y sombrero, porque en las horas de más sol el calor es intenso. Consulta horarios y tarifas vigentes antes de tu visita.",
+      "admission": "Con costo. Consulta las tarifas vigentes en la taquilla.",
+      "suggestedDuration": "1,5 a 2 horas",
+      "bestTimeToVisit": "Temprano en la mañana o al final de la tarde",
+      "accessibility": "El recorrido tiene rampas empinadas, escaleras y túneles estrechos; el acceso para personas con movilidad reducida es limitado.",
+      "features": [
+        "Túneles y galerías",
+        "Vista panorámica de la ciudad",
+        "Recorrido a pie",
+        "Guías turísticos",
+        "Estatua de Blas de Lezo",
+        "Patrimonio de la Humanidad"
+      ],
+      "seoTitle": "Castillo de San Felipe de Barajas, Cartagena: historia y visita",
+      "seoDescription": "La gran fortaleza de Cartagena: túneles, baterías y vistas de la ciudad. Historia, consejos, accesibilidad y cómo llegar al Castillo de San Felipe.",
+      "layout": "Spotlight",
+      "photos": [
+        {
+          "file": "File:Castillo San Felipe de Barajas CTG 11 2019 2874.jpg",
+          "caption": "Vista general del Castillo de San Felipe de Barajas"
+        },
+        {
+          "file": "File:Panorama Castillo San Felipe de Barajas CTG 11 2019 2864.jpg",
+          "caption": "El castillo entre palmeras y prados"
+        },
+        {
+          "file": "File:Castillo San Felipe de Barajas, Cartagena 07.jpg",
+          "caption": "Murallas del castillo vistas desde la subida"
+        },
+        {
+          "file": "File:Castillo San Felipe de Barajas CTG 11 2019 3146.jpg",
+          "caption": "Rampa de acceso con cañón y bandera"
+        },
+        {
+          "file": "File:Garita Castillo San Felipe de Barajas CTG 11 2019 3009.jpg",
+          "caption": "Garita y cañón en lo alto de la fortaleza"
+        },
+        {
+          "file": "File:Castillo San Felipe de Barajas, Cartagena 15.jpg",
+          "caption": "Baterías del castillo con Bocagrande al fondo"
+        },
+        {
+          "file": "File:Turistas Castillo San Felipe de Barajas CTG 11 2019 2919.jpg",
+          "caption": "Visitantes en la cima, junto a la bandera de Colombia"
+        },
+        {
+          "file": "File:Cartagena de Indias - Castello di San Felipe de Barajas - cunicolo.jpg",
+          "caption": "Túneles subterráneos del castillo"
+        },
+        {
+          "file": "File:Felipe de Barajas from San Lucas bastion CTG 11 2019 2259.jpg",
+          "caption": "Cañón en el baluarte de San Lucas"
+        },
+        {
+          "file": "File:Castillo San Felipe de Barajas, Cartagena 14.jpg",
+          "caption": "Terrazas y baterías vistas desde la cima"
+        }
+      ]
+    },
+    {
+      "name": "Torre del Reloj",
+      "type": "Landmark",
+      "categories": [
+        "monumentos-y-sitios-historicos"
+      ],
+      "shortDescription": "Puerta principal del Centro Histórico amurallado de Cartagena y uno de sus símbolos más reconocidos.",
+      "description": "La Torre del Reloj marca el acceso principal a la ciudad amurallada desde Getsemaní y el Camellón de los Mártires. Su torre amarilla es la postal más conocida de Cartagena y el punto de encuentro habitual para empezar a recorrer a pie el Centro Histórico.\n\nAl cruzar sus arcos se llega a la Plaza de los Coches, con la estatua del fundador Pedro de Heredia y el Portal de los Dulces.",
+      "address": "Plaza de los Coches, Centro Histórico",
+      "neighborhood": "Centro",
+      "latitude": 10.42278,
+      "longitude": -75.54917,
+      "history": "La puerta se construyó entre 1601 y 1631 y era la entrada principal a la ciudad. Se llamaba Boca del Puente porque un puente levadizo la unía con Getsemaní. Sus arcos laterales, hoy pasos peatonales, sirvieron como capilla y armería.\n\nLa torre tomó su aspecto actual, octogonal y de aire neogótico, con la reforma de 1888 diseñada por el arquitecto cartagenero Luis Felipe Jaspe. Es parte del Centro Histórico declarado Patrimonio de la Humanidad por la UNESCO en 1984.",
+      "visitorInfo": "Es un espacio público de mucho tránsito, abierto todo el día. Muy recomendable al atardecer y en la noche, cuando la torre y las plazas cercanas están iluminadas. Desde aquí salen coches de caballos y recorridos guiados; acuerda el precio antes de empezar.",
+      "admission": "Acceso libre al espacio público.",
+      "suggestedDuration": "15 a 30 minutos",
+      "bestTimeToVisit": "Al atardecer y en la noche",
+      "features": [
+        "Acceso libre",
+        "Fotografía",
+        "Punto de encuentro",
+        "Inicio de recorridos a pie",
+        "Iluminación nocturna"
+      ],
+      "seoTitle": "Torre del Reloj de Cartagena: historia y cómo visitarla",
+      "seoDescription": "La puerta principal de la ciudad amurallada de Cartagena: historia de la Boca del Puente, qué ver alrededor y el mejor momento para visitarla.",
+      "layout": "Mosaic",
+      "photos": [
+        {
+          "file": "File:Puerta del Reloj, Cartagena 03.jpg",
+          "caption": "La Torre del Reloj desde el Camellón de los Mártires"
+        },
+        {
+          "file": "File:La Torre del Reloj. Cartagena de Indias.jpg",
+          "caption": "La torre desde la avenida Venezuela"
+        },
+        {
+          "file": "File:Torre del Reloj, Cartagena de Indias.jpg",
+          "caption": "Arcos de la Puerta del Reloj"
+        },
+        {
+          "file": "File:Puerta del Reloj, Cartagena 02.jpg",
+          "caption": "Puerta del Reloj y el Camellón de los Mártires"
+        },
+        {
+          "file": "File:Atardecer Torre del Reloj CTG 11 2019 1374.jpg",
+          "caption": "Monumento a Pedro de Heredia frente a la torre"
+        },
+        {
+          "file": "File:Boca del Puente Clock close up CTG 11 2019 2771.jpg",
+          "caption": "Detalle del reloj"
+        },
+        {
+          "file": "File:Torre del Reloj y monumento a Pedro de Heredia noche.JPG",
+          "caption": "La torre iluminada de noche"
+        },
+        {
+          "file": "File:Monumento Torre Del Reloj Cartagena de Indias.JPG",
+          "caption": "La torre vista desde la bahía de las Ánimas"
+        },
+        {
+          "file": "File:Torre del Reloj, Cartagena 01.jpg",
+          "caption": "Campanario de la torre"
+        }
+      ]
+    },
+    {
+      "name": "Centro Comercial Gran Manzana",
+      "type": "Other",
+      "categories": [
+        "lugares-de-interes"
+      ],
+      "shortDescription": "Centro comercial del barrio La Carolina, en Cartagena, que reúne moda, gastronomía y entretenimiento en un solo destino.",
+      "description": "Gran Manzana nació con la visión de transformar la manera en que los cartageneros disfrutan de su tiempo libre: un lugar donde la moda, la gastronomía y el entretenimiento se unen en un solo destino. Cuenta con cine, supermercado, zonas de juegos y entretenimiento familiar, oferta gastronómica, gimnasio, farmacias, ópticas y perfumerías.",
+      "address": "Diagonal 38A #82-12",
+      "neighborhood": "La Carolina",
+      "latitude": 10.3994761,
+      "longitude": -75.4596886,
+      "website": "https://granmanzana.co",
+      "history": "El proyecto fue desarrollado con el respaldo de Ares Arquitectos (México), MOVICON Constructores S.A.S. y Ramos Proyectos. La comercialización y operación del centro comercial están a cargo de IC Inmobiliaria.",
+      "visitorInfo": "Está conectado con la Terminal de Transporte de Cartagena y cuenta con cicloparqueaderos. Consulta los horarios de atención en los canales oficiales del centro comercial antes de tu visita.",
+      "features": [
+        "Cine Colombia",
+        "Supermercado SAO Olímpica",
+        "Oferta gastronómica",
+        "Zona de entretenimiento Crazy Town",
+        "Zonas de juegos y entretenimiento familiar",
+        "Gimnasio",
+        "Farmacias, ópticas y perfumerías",
+        "Cicloparqueaderos",
+        "Conexión con la Terminal de Transporte",
+        "Climatización con Distrito Térmico",
+        "Espacios verdes y diseño eco-friendly"
+      ],
+      "seoTitle": "Centro Comercial Gran Manzana, Cartagena: tiendas, cine y cómo llegar",
+      "seoDescription": "Gran Manzana, en La Carolina (Cartagena): cine, supermercado, gastronomía y entretenimiento familiar junto a la Terminal de Transporte.",
+      "photos": []
+    },
+    {
+      "name": "Murallas de Cartagena",
+      "type": "HistoricSite",
+      "categories": [
+        "monumentos-y-sitios-historicos",
+        "naturaleza-y-miradores"
+      ],
+      "shortDescription": "El cordón amurallado que rodea el Centro Histórico, con baluartes y paseos con vista al mar Caribe.",
+      "description": "Las murallas rodean el Centro Histórico y parte de Getsemaní a lo largo de varios kilómetros. Caminar sobre ellas es una de las experiencias imprescindibles de Cartagena: desde lo alto se ven los tejados de la ciudad colonial, las cúpulas de sus iglesias y el mar Caribe.\n\nA lo largo del recorrido hay baluartes con garitas y cañones, rampas de acceso desde la calle y tramos con bancas y sombra donde los cartageneros se sientan a ver caer la tarde.",
+      "address": "Cordón amurallado del Centro Histórico (acceso por el Baluarte de San Ignacio y otras rampas)",
+      "neighborhood": "Centro",
+      "latitude": 10.42114,
+      "longitude": -75.55068,
+      "history": "Tras los saqueos de piratas y corsarios del siglo XVI, entre ellos el ataque de Francis Drake en 1586, la Corona española decidió amurallar la ciudad. Los primeros diseños se atribuyen al ingeniero Bautista Antonelli, y las obras se prolongaron durante cerca de dos siglos, con interrupciones por falta de recursos, tormentas y ataques.\n\nEl sistema se completó a finales del siglo XVIII bajo la dirección de Antonio de Arévalo. Junto con las fortalezas de la bahía, las murallas forman el conjunto «Puerto, fortalezas y conjunto monumental de Cartagena», Patrimonio de la Humanidad desde 1984.",
+      "visitorInfo": "Se puede subir por varias rampas a lo largo del cordón. El tramo entre el Baluarte de Santo Domingo y Las Bóvedas es el más popular para caminar al atardecer. No hay sombra en buena parte del recorrido: lleva agua y protector solar de día.",
+      "admission": "Acceso libre a los paseos sobre la muralla.",
+      "suggestedDuration": "1 a 2 horas para recorrer un tramo largo",
+      "bestTimeToVisit": "Al atardecer, cuando baja el calor y el cielo se tiñe sobre el mar",
+      "features": [
+        "Acceso libre",
+        "Vista al mar",
+        "Atardeceres",
+        "Baluartes y garitas",
+        "Cañones coloniales",
+        "Patrimonio de la Humanidad"
+      ],
+      "seoTitle": "Murallas de Cartagena: historia y paseo sobre la ciudad amurallada",
+      "seoDescription": "Camina sobre las murallas de Cartagena: baluartes, garitas y atardeceres frente al Caribe. Historia, mejores tramos y consejos para la visita.",
+      "layout": "Carousel",
+      "photos": [
+        {
+          "file": "File:Baluarte de Santiago CTG 11 2019 2130.jpg",
+          "caption": "La muralla y el baluarte de Santiago, con Bocagrande al fondo"
+        },
+        {
+          "file": "File:Muralla & Baluarte de Santo Domingo CTG 11 2019 2149.jpg",
+          "caption": "Paseo sobre la muralla hacia el baluarte de Santo Domingo"
+        },
+        {
+          "file": "File:Hotel Santa Teresa desde muralla CTG 11 2019 2173.jpg",
+          "caption": "La ciudad amurallada vista desde lo alto de la muralla"
+        },
+        {
+          "file": "File:Garita y muralla de la Torre del Reloj. Cartagena..JPG",
+          "caption": "Garita y muralla junto a la Torre del Reloj"
+        },
+        {
+          "file": "File:Pasarela Baluarte de Santiago CTG 11 2019 2178.jpg",
+          "caption": "Pasarela que une dos tramos de la muralla"
+        },
+        {
+          "file": "File:Baluarte San Francisco Javier CTG 11 2019 2175.jpg",
+          "caption": "Baluarte de San Francisco Javier"
+        },
+        {
+          "file": "File:Las Murallas, the walls of Cartagena, Colombia (24288572330).jpg",
+          "caption": "El Castillo de San Felipe visto desde una tronera de la muralla"
+        },
+        {
+          "file": "File:Muralla Cartagena de Indias, Colombia.jpg",
+          "caption": "Garita sobre la muralla"
+        }
+      ]
+    },
+    {
+      "name": "Plaza de Santo Domingo",
+      "type": "ParkOrSquare",
+      "categories": [
+        "parques-y-plazas"
+      ],
+      "shortDescription": "Una de las plazas más animadas del Centro Histórico, con la iglesia de Santo Domingo y la escultura «Gertrudis» de Botero.",
+      "description": "La Plaza de Santo Domingo es uno de los corazones sociales de la ciudad amurallada. Las terrazas de sus restaurantes se llenan al caer la tarde, los músicos y artistas callejeros animan las noches y, en el centro, la escultura de bronce «Gertrudis», de Fernando Botero, es parada obligada para la foto.\n\nLa preside la iglesia de Santo Domingo, con su torre ligeramente inclinada, y la rodean casonas coloniales con balcones de madera.",
+      "address": "Plaza de Santo Domingo, Centro Histórico",
+      "neighborhood": "Centro",
+      "latitude": 10.42431,
+      "longitude": -75.552,
+      "history": "La plaza se formó frente al convento e iglesia que los frailes dominicos levantaron desde finales del siglo XVI, y durante la Colonia fue un espacio de vida religiosa y comercial del barrio.\n\nLa escultura «Gertrudis», una de las figuras voluminosas características de Fernando Botero, fue donada por el artista a la ciudad y se convirtió en uno de los íconos más fotografiados del Centro Histórico.",
+      "visitorInfo": "Es un espacio público abierto todo el día. De noche es de los lugares más concurridos: si quieres cenar en una de sus terrazas, conviene reservar. Ten en cuenta que hay vendedores ambulantes; un «no, gracias» amable suele bastar.",
+      "admission": "Acceso libre.",
+      "suggestedDuration": "30 minutos a 1 hora",
+      "bestTimeToVisit": "Al atardecer y en la noche",
+      "features": [
+        "Acceso libre",
+        "Escultura de Botero",
+        "Restaurantes con terraza",
+        "Artistas callejeros",
+        "Vida nocturna"
+      ],
+      "seoTitle": "Plaza de Santo Domingo, Cartagena: Botero, terrazas y noche",
+      "seoDescription": "La plaza más animada de la ciudad amurallada: la «Gertrudis» de Botero, la iglesia de Santo Domingo y terrazas para cenar. Consejos para visitarla.",
+      "layout": "Mosaic",
+      "photos": [
+        {
+          "file": "File:Vista de la plaza e iglesis de Santo Domingo Cartagena. Colombia..JPG",
+          "caption": "La plaza y la iglesia de Santo Domingo al caer la tarde"
+        },
+        {
+          "file": "File:Gertrudis Botero CTG 11 2019 2442.jpg",
+          "caption": "«Gertrudis», la escultura de Fernando Botero"
+        },
+        {
+          "file": "File:Plaza Santo Domingo, Cartagena.jpg",
+          "caption": "Terrazas y edificios coloniales de la plaza"
+        },
+        {
+          "file": "File:Escultura Plaza Santo Domingo (166856987).jpg",
+          "caption": "La escultura de Botero frente a las terrazas"
+        },
+        {
+          "file": "File:Carruaje en la Plaza de Santo Domingo.JPG",
+          "caption": "Coche de caballos frente a una casona de la plaza"
+        },
+        {
+          "file": "File:Plaza de Santo Domingo Noche.JPG",
+          "caption": "La plaza de noche"
+        },
+        {
+          "file": "File:Botero sculpture at Santo Domingo square (4625652969).jpg",
+          "caption": "La «Gertrudis» iluminada de noche"
+        },
+        {
+          "file": "File:Santo Domingo square from the Iglesia Santo Domingo (4626256010).jpg",
+          "caption": "La plaza vista desde la entrada de la iglesia"
+        }
+      ]
+    },
+    {
+      "name": "Iglesia de Santo Domingo",
+      "type": "ReligiousSite",
+      "categories": [
+        "iglesias-y-templos",
+        "monumentos-y-sitios-historicos"
+      ],
+      "shortDescription": "Considerada la iglesia más antigua de Cartagena, levantada por los dominicos frente a la plaza que lleva su nombre.",
+      "description": "La iglesia de Santo Domingo es uno de los templos más antiguos de Cartagena. Su fachada ocre con portada de piedra, sus gruesos muros y su torre ligeramente desviada la distinguen dentro del Centro Histórico.\n\nEn el interior destacan las naves amplias, los arcos de piedra y un Cristo de madera tallada venerado por los fieles. Junto al templo está el antiguo claustro dominico.",
+      "address": "Plaza de Santo Domingo, Centro Histórico",
+      "neighborhood": "Centro",
+      "latitude": 10.4242,
+      "longitude": -75.5524,
+      "history": "Los frailes dominicos llegaron a Cartagena en los primeros años de la ciudad y, tras perder su primera iglesia de madera en un incendio, levantaron el templo de piedra a finales del siglo XVI y comienzos del XVII.\n\nSu torre inclinada dio origen a una leyenda popular: se dice que el diablo, molesto por la construcción, la torció durante la noche. La explicación más terrenal apunta a asentamientos del terreno, pero la historia sigue contándose a los visitantes.",
+      "visitorInfo": "Es un templo en funcionamiento: viste con respeto y evita las visitas durante la misa. Algunas áreas pueden tener horarios de visita o costo para turistas; consulta en el lugar.",
+      "admission": "Consulta en el templo las condiciones de visita para turistas.",
+      "suggestedDuration": "20 a 30 minutos",
+      "bestTimeToVisit": "En la mañana, cuando la luz entra por las naves",
+      "features": [
+        "Arquitectura colonial",
+        "Torre inclinada",
+        "Antiguo claustro dominico",
+        "Arte religioso",
+        "Frente a la Plaza de Santo Domingo"
+      ],
+      "seoTitle": "Iglesia de Santo Domingo, Cartagena: historia y leyenda",
+      "seoDescription": "La iglesia más antigua de Cartagena: arquitectura colonial, la leyenda de su torre torcida y consejos para visitarla en la Plaza de Santo Domingo.",
+      "layout": "Mosaic",
+      "photos": [
+        {
+          "file": "File:Colombia, Cartagena, Convento de Santo Domingo.jpg",
+          "caption": "Fachada y torre de la iglesia de Santo Domingo"
+        },
+        {
+          "file": "File:Convento Santo Domingo CTG 11 2019 2437.jpg",
+          "caption": "Portada de piedra de la iglesia"
+        },
+        {
+          "file": "File:Nave principal, Iglesia Santo Domingo, Cartagena deIndias, Colombia.jpg",
+          "caption": "Nave central con sus techos abovedados"
+        },
+        {
+          "file": "File:Iglesia Convento Santo Domingo CTG 11 2019 1250.jpg",
+          "caption": "Altar mayor y altar del Cristo de la Expiración"
+        },
+        {
+          "file": "File:Cristo de la Expiración Iglesia Santo Domingo CTG 11 2019 1247.jpg",
+          "caption": "Cristo de la Expiración, tallado en madera"
+        },
+        {
+          "file": "File:Vitral, Iglesia Santo Domingo, Cartagena deIndias, Colombia.jpg",
+          "caption": "Vitral de la nave lateral"
+        },
+        {
+          "file": "File:Nave principal Iglesia Santo Domingo CTG 11 2019 1232.jpg",
+          "caption": "Vista de la nave desde la entrada"
+        },
+        {
+          "file": "File:Iglesia de Santo Domingo, vista lateral.jpg",
+          "caption": "Portada lateral de la iglesia"
+        }
+      ]
+    },
+    {
+      "name": "Catedral de Santa Catalina de Alejandría",
+      "type": "ReligiousSite",
+      "categories": [
+        "iglesias-y-templos",
+        "monumentos-y-sitios-historicos"
+      ],
+      "shortDescription": "La catedral de Cartagena, de origen colonial, cuya torre con cúpula domina el perfil del Centro Histórico.",
+      "description": "La Catedral Metropolitana de Santa Catalina de Alejandría se levanta junto a la Plaza de Bolívar y su torre, con una cúpula de colores, es una de las siluetas más reconocibles de la ciudad amurallada.\n\nEl interior, de tres naves separadas por arcos de medio punto, conserva un retablo dorado en el altar mayor y una atmósfera fresca y serena que contrasta con el bullicio de las calles.",
+      "address": "Junto a la Plaza de Bolívar, Centro Histórico",
+      "neighborhood": "Centro",
+      "latitude": 10.42366,
+      "longitude": -75.55071,
+      "history": "Su construcción comenzó en la década de 1570. En 1586, cuando aún no estaba terminada, sufrió daños durante el ataque del corsario Francis Drake, que la usó como blanco de sus cañones. Las obras se completaron a comienzos del siglo XVII.\n\nA comienzos del siglo XX la catedral fue remodelada: se le dio la torre actual con su cúpula y se intervino la fachada, lo que explica la mezcla de estilos que se aprecia hoy. Está dedicada a Santa Catalina de Alejandría.",
+      "visitorInfo": "Es un templo en funcionamiento; viste con respeto. Para turistas puede haber horario de visita; consulta en la entrada. Sus alrededores, entre la Plaza de Bolívar y la Plaza de la Proclamación, son ideales para caminar.",
+      "admission": "Consulta en la catedral las condiciones de visita para turistas.",
+      "suggestedDuration": "30 minutos",
+      "bestTimeToVisit": "En la mañana; de noche la fachada iluminada luce muy bien desde la plaza",
+      "features": [
+        "Arquitectura colonial",
+        "Retablo dorado",
+        "Torre con cúpula",
+        "Arte religioso",
+        "Junto a la Plaza de Bolívar"
+      ],
+      "seoTitle": "Catedral de Cartagena: Santa Catalina de Alejandría",
+      "seoDescription": "Historia de la catedral de Cartagena, dañada por Francis Drake en 1586 y remodelada en el siglo XX, y consejos para visitarla junto a la Plaza de Bolívar.",
+      "layout": "Spotlight",
+      "photos": [
+        {
+          "file": "File:Catedral Santa Catalina CTG 11 2019 1269.jpg",
+          "caption": "Fachada principal de la catedral"
+        },
+        {
+          "file": "File:Catedral de Cartagena de Indias 1.JPG",
+          "caption": "La torre con su cúpula sobre los tejados del centro"
+        },
+        {
+          "file": "File:Catedral de Cartagena de Indias-Nave Central.jpg",
+          "caption": "Nave central y altar mayor"
+        },
+        {
+          "file": "File:Catedral de Cartagena de Indias 2.jpg",
+          "caption": "La torre vista desde una calle del Centro Histórico"
+        },
+        {
+          "file": "File:Fachada lateral Catedral Santa Catalina CTG 11 2019 1708.jpg",
+          "caption": "Fachada lateral de piedra"
+        },
+        {
+          "file": "File:Catedral de Santa Catalina de Alejandría - Cartagena de Indias.jpg",
+          "caption": "La torre iluminada de noche"
+        },
+        {
+          "file": "File:Catedral de San Pedro Claver, Catedral de Santa Catalina de Alejandria de Cartagena de Indias.JPG",
+          "caption": "Cúpulas del Centro Histórico vistas desde la bahía"
+        },
+        {
+          "file": "File:Catedral de Cartagena de Indias-Nave Central-Puerta.jpg",
+          "caption": "La nave vista hacia la puerta principal"
+        },
+        {
+          "file": "File:Catedral de Cartagena de Indias-Antigua.jpg",
+          "caption": "La catedral hacia 1900, antes de su remodelación"
+        }
+      ]
+    },
+    {
+      "name": "Palacio de la Inquisición",
+      "type": "Museum",
+      "categories": [
+        "museos",
+        "monumentos-y-sitios-historicos"
+      ],
+      "shortDescription": "Antigua sede del Tribunal del Santo Oficio, hoy Museo Histórico de Cartagena, frente a la Plaza de Bolívar.",
+      "description": "El Palacio de la Inquisición es uno de los mejores ejemplos de arquitectura civil colonial de Cartagena, con una portada barroca de piedra y balcones de madera que miran a la Plaza de Bolívar.\n\nHoy alberga el Museo Histórico de Cartagena, que recorre la historia de la ciudad desde los pueblos indígenas hasta la República, con salas dedicadas al Tribunal de la Inquisición y a los instrumentos de tortura que se usaban en la época.",
+      "address": "Plaza de Bolívar, Centro Histórico",
+      "neighborhood": "Centro",
+      "latitude": 10.42317,
+      "longitude": -75.55158,
+      "history": "Cartagena fue sede de uno de los tres tribunales del Santo Oficio en la América española, establecido a comienzos del siglo XVII. El tribunal juzgó delitos contra la fe en una amplia región del Caribe y del Nuevo Reino de Granada.\n\nEl edificio actual, terminado en el siglo XVIII, se distingue por su portada barroca coronada con el escudo de armas de España. Tras la independencia, el tribunal fue abolido y el palacio pasó por distintos usos hasta convertirse en museo.",
+      "visitorInfo": "Dedica tiempo al patio interior y al balcón con vista a la plaza. Algunas salas tratan temas duros (castigos e instrumentos de tortura). Consulta horarios y tarifas vigentes antes de tu visita.",
+      "admission": "Con costo. Consulta las tarifas vigentes en la taquilla del museo.",
+      "suggestedDuration": "1 a 1,5 horas",
+      "bestTimeToVisit": "En la mañana, antes de las horas de más calor",
+      "features": [
+        "Museo Histórico de Cartagena",
+        "Portada barroca",
+        "Historia de la Inquisición",
+        "Patio colonial",
+        "Frente a la Plaza de Bolívar"
+      ],
+      "seoTitle": "Palacio de la Inquisición, Cartagena: museo e historia",
+      "seoDescription": "La antigua sede del Santo Oficio en Cartagena, hoy Museo Histórico: qué ver, historia del tribunal y consejos para tu visita en la Plaza de Bolívar.",
+      "layout": "Mosaic",
+      "photos": [
+        {
+          "file": "File:Colombia, Cartagena, Palacio de la Inquisición.jpg",
+          "caption": "Fachada del palacio frente a la Plaza de Bolívar"
+        },
+        {
+          "file": "File:Palacio de la Inquisición, Cartagena 02.jpg",
+          "caption": "Portada barroca de piedra"
+        },
+        {
+          "file": "File:Palacio Inquisicion CTG 11 2019 1645.jpg",
+          "caption": "Balcones de madera sobre la calle de la Inquisición"
+        },
+        {
+          "file": "File:Colombia, Cartagena, Palacio de la Inquisición (Patio).jpg",
+          "caption": "Patio interior del museo"
+        },
+        {
+          "file": "File:Colombia, Cartagena, Palacio de la Inquisición (Courtyard).jpg",
+          "caption": "Arcadas y jardín del patio"
+        },
+        {
+          "file": "File:Ventana de la denuncia.Palacio de La Inquisición. Cartagena.JPG",
+          "caption": "La «ventana de la denuncia»"
+        },
+        {
+          "file": "File:Guillotina. Palacio de La Inquisición. Cartagena.JPG",
+          "caption": "Guillotina exhibida en el patio trasero"
+        },
+        {
+          "file": "File:Entrada al patio de atrás del Palacio de La Inquisición. Cartagena.JPG",
+          "caption": "Entrada al patio trasero del palacio"
+        }
+      ]
+    },
+    {
+      "name": "Plaza de Bolívar",
+      "type": "ParkOrSquare",
+      "categories": [
+        "parques-y-plazas"
+      ],
+      "shortDescription": "Parque arbolado en el centro de la ciudad amurallada, con la estatua ecuestre de Simón Bolívar y edificios coloniales alrededor.",
+      "description": "La Plaza de Bolívar es el parque más sombreado del Centro Histórico: sus árboles, bancas y fuentes ofrecen un respiro del calor. En el centro se alza la estatua ecuestre del Libertador Simón Bolívar.\n\nA su alrededor están el Palacio de la Inquisición, el Museo del Oro Zenú, la Biblioteca Bartolomé Calvo y, a pocos pasos, la Catedral. Es habitual ver palenqueras con sus frutas, grupos de baile y vendedores de café.",
+      "address": "Plaza de Bolívar, Centro Histórico",
+      "neighborhood": "Centro",
+      "latitude": 10.42348,
+      "longitude": -75.55125,
+      "history": "Durante la Colonia este espacio era conocido como Plaza de la Inquisición, por el tribunal que funcionaba en uno de sus costados. Tras la independencia fue transformado en parque y dedicado a Simón Bolívar, cuya estatua ecuestre preside hoy el lugar.",
+      "visitorInfo": "Es un espacio público abierto todo el día. Es un buen punto para descansar entre visitas a los museos cercanos. Si te tomas fotos con las palenqueras, es costumbre darles una propina o comprarles fruta.",
+      "admission": "Acceso libre.",
+      "suggestedDuration": "20 a 40 minutos",
+      "bestTimeToVisit": "En la tarde, a la sombra de sus árboles",
+      "features": [
+        "Acceso libre",
+        "Sombra y bancas",
+        "Estatua de Simón Bolívar",
+        "Palenqueras",
+        "Museos alrededor"
+      ],
+      "seoTitle": "Plaza de Bolívar de Cartagena: qué ver alrededor",
+      "seoDescription": "El parque más sombreado de la ciudad amurallada, con la estatua de Bolívar, el Palacio de la Inquisición y el Museo del Oro Zenú a pocos pasos.",
+      "layout": "Mosaic",
+      "photos": [
+        {
+          "file": "File:PLAZA DE BOLIVAR, CARTAGENA, COLOMBIA.jpg",
+          "caption": "La plaza bajo la sombra de sus árboles"
+        },
+        {
+          "file": "File:Plaza de Bolívar Cartagena.JPG",
+          "caption": "Estatua ecuestre de Simón Bolívar entre la vegetación"
+        },
+        {
+          "file": "File:Plaza de Bolívar, Cartagena (189095874).jpg",
+          "caption": "Fuente y jardines del parque"
+        },
+        {
+          "file": "File:Parque de Bolívar.jpg",
+          "caption": "Entrada al parque con sus pilares coloniales"
+        },
+        {
+          "file": "File:Palenqueras Catedral Cartagena CTG 11 2019 2067.jpg",
+          "caption": "Palenqueras junto a la plaza, con la catedral al fondo"
+        },
+        {
+          "file": "File:Plaza Bolívar (Cartagena de Indias, Colombia 2016).jpg",
+          "caption": "El monumento a Bolívar en el centro de la plaza"
+        },
+        {
+          "file": "File:Parque Bolívar 1.jpg",
+          "caption": "Fuente frente a los edificios republicanos"
+        },
+        {
+          "file": "File:Mortero ubicado al frente del Palacio de la Inquisición. Cartagena de Indias.jpg",
+          "caption": "Mortero colonial frente al Palacio de la Inquisición"
+        }
+      ]
+    },
+    {
+      "name": "Santuario de San Pedro Claver",
+      "type": "ReligiousSite",
+      "categories": [
+        "iglesias-y-templos",
+        "museos"
+      ],
+      "shortDescription": "Iglesia y claustro jesuita donde reposan los restos de San Pedro Claver, defensor de los africanos esclavizados.",
+      "description": "El santuario reúne la iglesia de San Pedro Claver, de imponente fachada de piedra, y el antiguo claustro jesuita, con un patio lleno de vegetación y un museo con arte religioso, piezas afrocaribeñas y la celda donde vivió el santo.\n\nEn el altar mayor, dentro de una urna de cristal, se conservan los restos de San Pedro Claver. Desde el segundo piso del claustro se asoma la cúpula de la iglesia.",
+      "address": "Plaza de San Pedro Claver, Centro Histórico",
+      "neighborhood": "Centro",
+      "latitude": 10.42176,
+      "longitude": -75.55121,
+      "history": "Pedro Claver, sacerdote jesuita nacido en Cataluña, dedicó casi cuatro décadas en Cartagena a atender a los africanos que llegaban esclavizados al puerto: los recibía en los barcos, los curaba y los bautizaba. Se describía a sí mismo como «esclavo de los esclavos». Murió en 1654 en este convento y fue canonizado en 1888.\n\nEl santuario recibió la visita de los papas Juan Pablo II, en 1986, y Francisco, en 2017.",
+      "visitorInfo": "La iglesia es un templo en funcionamiento; el claustro y el museo tienen recorrido para visitantes. Consulta horarios y tarifas vigentes en la entrada.",
+      "admission": "La visita al claustro y al museo tiene costo; consulta las tarifas vigentes.",
+      "suggestedDuration": "45 minutos a 1 hora",
+      "bestTimeToVisit": "En la mañana",
+      "features": [
+        "Restos de San Pedro Claver",
+        "Claustro jesuita",
+        "Museo de arte religioso",
+        "Arte afrocaribeño",
+        "Jardín interior"
+      ],
+      "seoTitle": "Santuario de San Pedro Claver, Cartagena: iglesia y claustro",
+      "seoDescription": "Iglesia y claustro jesuita donde reposa San Pedro Claver, «esclavo de los esclavos». Historia, qué ver en el museo y consejos para la visita.",
+      "layout": "Spotlight",
+      "photos": [
+        {
+          "file": "File:Iglesia de San Pedro Claver, Cartagena 04.jpg",
+          "caption": "La iglesia de San Pedro Claver y su cúpula"
+        },
+        {
+          "file": "File:Main facade Iglesia San Pedro Claver CTG 11 2019 2719.jpg",
+          "caption": "Fachada principal de piedra"
+        },
+        {
+          "file": "File:Iglesia San Pedro Claver CTG 11 2019 2734.jpg",
+          "caption": "La plaza y la iglesia de San Pedro Claver"
+        },
+        {
+          "file": "File:The church San Pedro Claver (Cartagena).jpg",
+          "caption": "Nave central del templo"
+        },
+        {
+          "file": "File:Altar mayor del Santuario de San Pedro Claver en el Templo de San Pedro Claver en Cartagena.JPG",
+          "caption": "Altar mayor, donde reposan los restos del santo"
+        },
+        {
+          "file": "File:Claustro de San Pedro Claver - Cartagena.JPG",
+          "caption": "Arcadas del claustro jesuita"
+        },
+        {
+          "file": "File:Pozo de agua. Iglesia y Claustro de San Pedro Claver. Cartagena. Colombia.jpg",
+          "caption": "Pozo de agua en el claustro"
+        },
+        {
+          "file": "File:Vitral de l a Iglesia y Claustro de San Pedro Claver. Cartagena. Colombia.JPG",
+          "caption": "Vitral con San Pedro Claver"
+        },
+        {
+          "file": "File:San Pedro Claver Church.jpg",
+          "caption": "La fachada iluminada de noche"
+        },
+        {
+          "file": "File:Domo Iglesia San Pedro Claver CTG 11 2019 2642.jpg",
+          "caption": "Detalle de la cúpula"
+        }
+      ]
+    },
+    {
+      "name": "Plaza de los Coches",
+      "type": "ParkOrSquare",
+      "categories": [
+        "parques-y-plazas",
+        "monumentos-y-sitios-historicos"
+      ],
+      "shortDescription": "La plaza triangular junto a la Torre del Reloj, con el Portal de los Dulces y la estatua de Pedro de Heredia.",
+      "description": "Al cruzar la Torre del Reloj se entra a la Plaza de los Coches, el primer contacto con la ciudad amurallada. Bajo los arcos de su portal, conocido como el Portal de los Dulces, se venden en frascos de vidrio los dulces típicos de Cartagena: cocadas, alegrías, panelitas y dulce de tamarindo.\n\nEn el centro, la estatua de Pedro de Heredia recuerda al fundador de la ciudad. De noche la plaza se llena de vida con bares, restaurantes y coches de caballos.",
+      "address": "Junto a la Torre del Reloj, Centro Histórico",
+      "neighborhood": "Centro",
+      "latitude": 10.4231,
+      "longitude": -75.54935,
+      "history": "En la época colonial este espacio fue uno de los lugares donde se comerciaba con personas esclavizadas traídas de África, una memoria dolorosa de la historia de la ciudad.\n\nLa estatua que preside la plaza representa a Pedro de Heredia, el conquistador que fundó Cartagena en 1533.",
+      "visitorInfo": "Es un espacio público abierto todo el día. Prueba los dulces del Portal: se pueden pedir porciones pequeñas para probar varios. Si tomas un coche de caballos, acuerda el precio y la ruta antes de subir.",
+      "admission": "Acceso libre.",
+      "suggestedDuration": "20 a 30 minutos",
+      "bestTimeToVisit": "Al atardecer, junto con la Torre del Reloj",
+      "features": [
+        "Acceso libre",
+        "Portal de los Dulces",
+        "Estatua de Pedro de Heredia",
+        "Coches de caballos",
+        "Bares y restaurantes"
+      ],
+      "seoTitle": "Plaza de los Coches y Portal de los Dulces, Cartagena",
+      "seoDescription": "La plaza a la entrada de la ciudad amurallada: dulces típicos del Portal, la estatua de Pedro de Heredia y su historia junto a la Torre del Reloj.",
+      "layout": "Mosaic",
+      "photos": [
+        {
+          "file": "File:Plaza de la Puerta Principal. Hoy del Reloj Boca del Puente. Torre del Reloj.JPG",
+          "caption": "La plaza con la estatua de Pedro de Heredia"
+        },
+        {
+          "file": "File:Cartagena d'Indies 2.JPG",
+          "caption": "Balcones y arcadas del Portal de los Dulces"
+        },
+        {
+          "file": "File:Plaza de los Coches, Carthagena.jpg",
+          "caption": "Estatua del fundador Pedro de Heredia"
+        },
+        {
+          "file": "File:Luminarias LED de ATP Iluminación (2200 K) en la plaza de los Coches, Cartagena de Indias,.jpg",
+          "caption": "La plaza iluminada de noche"
+        },
+        {
+          "file": "File:Tranquila Noche en la Plaza de los Coches - panoramio.jpg",
+          "caption": "Coches de caballos bajo los arcos"
+        },
+        {
+          "file": "File:Plaza de los coches.JPG",
+          "caption": "Baile tradicional frente a la estatua"
+        },
+        {
+          "file": "File:Cartagena, Kolumbien (13022413684).jpg",
+          "caption": "Balcones de colores sobre el portal"
+        },
+        {
+          "file": "File:Plaza@Cartagena.jpg",
+          "caption": "Coches de caballos junto a la Torre del Reloj"
+        },
+        {
+          "file": "File:Plaza de los Coches.JPG",
+          "caption": "El portal al caer la tarde"
+        }
+      ]
+    },
+    {
+      "name": "Las Bóvedas",
+      "type": "HistoricSite",
+      "categories": [
+        "monumentos-y-sitios-historicos"
+      ],
+      "shortDescription": "Veintitrés bóvedas construidas dentro de la muralla a finales del siglo XVIII, hoy convertidas en tiendas de artesanías.",
+      "description": "Las Bóvedas son una larga galería de arcos amarillos adosada a la muralla, en el extremo norte del Centro Histórico, entre los baluartes de Santa Clara y Santa Catalina. Sus 23 bóvedas, de muros muy gruesos, albergan hoy tiendas de artesanías, mochilas, hamacas, sombreros y recuerdos.\n\nDesde la muralla, justo encima, hay una de las mejores vistas del barrio San Diego y del mar.",
+      "address": "Calle Las Bóvedas, entre los baluartes de Santa Clara y Santa Catalina, San Diego",
+      "neighborhood": "San Diego",
+      "latitude": 10.43001,
+      "longitude": -75.54653,
+      "history": "Fueron construidas entre 1792 y 1798, en los últimos años de la Colonia, como depósitos de municiones y alojamiento de tropas. Son consideradas la última gran obra militar española en Cartagena.\n\nDurante el siglo XIX se usaron como cárcel, y en el siglo XX se restauraron y se destinaron al comercio de artesanías.",
+      "visitorInfo": "Es una buena parada para comprar artesanías colombianas: compara precios entre locales. Combina la visita con un paseo por la muralla y el barrio San Diego.",
+      "admission": "Acceso libre; las tiendas tienen sus propios horarios.",
+      "suggestedDuration": "30 a 45 minutos",
+      "bestTimeToVisit": "En la tarde, combinándolo con el atardecer sobre la muralla",
+      "features": [
+        "Artesanías colombianas",
+        "Arquitectura militar",
+        "Corredor de arcos",
+        "Vista desde la muralla",
+        "Fotografía"
+      ],
+      "seoTitle": "Las Bóvedas de Cartagena: historia y artesanías",
+      "seoDescription": "Las 23 bóvedas de la muralla de Cartagena, construidas a finales del siglo XVIII, hoy son tiendas de artesanías. Historia y consejos para la visita.",
+      "layout": "Mosaic",
+      "photos": [
+        {
+          "file": "File:Galeria de las Bovedas, Cartagena, Colombia (24051810139).jpg",
+          "caption": "La larga galería de arcos de Las Bóvedas"
+        },
+        {
+          "file": "File:Colombia, Cartagena, Las Bóvedas.jpg",
+          "caption": "Frontón y arcos del extremo de la galería"
+        },
+        {
+          "file": "File:Corredor de Las Bóvedas. Cartagena. Colombia.JPG",
+          "caption": "Corredor de las bóvedas con tiendas de artesanías"
+        },
+        {
+          "file": "File:Galeria de las Bovedas, Cartagena, Colombia (23791426794).jpg",
+          "caption": "Hamacas y mochilas a la venta"
+        },
+        {
+          "file": "File:Galeria de las Bovedas, Cartagena, Colombia (24051814599).jpg",
+          "caption": "Mochilas wayuu y artesanías"
+        },
+        {
+          "file": "File:Galeria de las Bovedas, Cartagena, Colombia (24393398436).jpg",
+          "caption": "Tienda de recuerdos en una de las bóvedas"
+        },
+        {
+          "file": "File:LAS BOVEDAS, CARTAGENA, COLOMBIA.jpg",
+          "caption": "Las Bóvedas vistas desde la calle"
+        },
+        {
+          "file": "File:Plaza de Las Bóvedas, Cartagena.jpg",
+          "caption": "Placa de la Playa de las Bóvedas"
+        }
+      ]
+    },
+    {
+      "name": "Baluarte de Santo Domingo",
+      "type": "Viewpoint",
+      "categories": [
+        "naturaleza-y-miradores",
+        "monumentos-y-sitios-historicos"
+      ],
+      "shortDescription": "Baluarte de la muralla frente al mar Caribe, uno de los puntos favoritos para ver el atardecer en Cartagena.",
+      "description": "El Baluarte de Santo Domingo es una amplia plataforma de la muralla que mira directamente al mar Caribe, en el costado occidental del Centro Histórico. Sus cañones apuntando al horizonte y la vista abierta lo convierten en uno de los miradores más concurridos de la ciudad al caer el sol.\n\nSobre el baluarte funciona un bar al aire libre, y alrededor el paseo de la muralla permite seguir caminando hacia Las Bóvedas o hacia la Plaza de la Aduana.",
+      "address": "Muralla frente a la avenida Santander, Centro Histórico",
+      "neighborhood": "Centro",
+      "latitude": 10.42455,
+      "longitude": -75.55403,
+      "history": "Forma parte del cordón amurallado construido entre los siglos XVI y XVIII para proteger la ciudad de ataques por mar. Los baluartes eran los puntos fuertes de la muralla, donde se emplazaba la artillería para cubrir la costa y los tramos vecinos.",
+      "visitorInfo": "Llega unos 30 a 45 minutos antes de la puesta del sol para encontrar buen lugar. Subir a la muralla es libre; el bar que funciona sobre el baluarte cobra el consumo.",
+      "admission": "Acceso libre a la muralla.",
+      "suggestedDuration": "1 hora",
+      "bestTimeToVisit": "Al atardecer",
+      "features": [
+        "Atardeceres",
+        "Vista al mar Caribe",
+        "Cañones coloniales",
+        "Bar al aire libre",
+        "Acceso libre"
+      ],
+      "seoTitle": "Baluarte de Santo Domingo: atardecer en la muralla de Cartagena",
+      "seoDescription": "Uno de los mejores miradores de Cartagena para ver el atardecer sobre el Caribe, con cañones coloniales y bar al aire libre en la muralla.",
+      "layout": "Carousel",
+      "photos": [
+        {
+          "file": "File:Baluarte de Santo Domingo (Cafe del mar) (cropped).jpg",
+          "caption": "Atardecer sobre el baluarte y el mar Caribe"
+        },
+        {
+          "file": "File:Baluarte de Santo Domingo, Cartagena 01.jpg",
+          "caption": "El Baluarte de Santo Domingo frente al mar"
+        },
+        {
+          "file": "File:Cannon in Baluarte de Santo Domingo, Cartagena 02.jpg",
+          "caption": "Cañón colonial apuntando al Caribe"
+        },
+        {
+          "file": "File:Bartizan in Baluarte de Santo Domingo, Cartagena.jpg",
+          "caption": "Garita del baluarte"
+        },
+        {
+          "file": "File:Baluarte de Santo Domingo CTG 11 2019 2117.jpg",
+          "caption": "La bandera de Colombia sobre el baluarte"
+        },
+        {
+          "file": "File:Baluarte de Santo Domingo CTG 11 2019 2120.jpg",
+          "caption": "Fila de cañones sobre la muralla"
+        },
+        {
+          "file": "File:Baluarte de Santo Domingo CTG 11 2019 0033.jpg",
+          "caption": "El baluarte y su terraza"
+        },
+        {
+          "file": "File:Baluarte de Santo Domingo CTG 11 2019 1601.jpg",
+          "caption": "Garita y cañones frente al mar"
+        }
+      ]
+    },
+    {
+      "name": "Convento de La Popa",
+      "type": "Viewpoint",
+      "categories": [
+        "naturaleza-y-miradores",
+        "iglesias-y-templos"
+      ],
+      "shortDescription": "Convento del siglo XVII en la cima del cerro de La Popa, el punto más alto de Cartagena, con vistas de toda la ciudad.",
+      "description": "En lo alto del cerro de La Popa, el punto más elevado de la ciudad, se encuentra el convento de Santa Cruz de La Popa, dedicado a la Virgen de la Candelaria. Su claustro blanco, con un patio florido y un pozo en el centro, contrasta con la vista panorámica que se abre desde sus miradores: el Centro Histórico, Bocagrande, la bahía y la Ciénaga de la Virgen.\n\nLa capilla guarda la imagen de la Virgen de la Candelaria, patrona de Cartagena, con un altar dorado.",
+      "address": "Cima del cerro de La Popa",
+      "neighborhood": "La Popa",
+      "latitude": 10.4192,
+      "longitude": -75.5255,
+      "history": "El convento fue fundado (hacia 1607) a comienzos del siglo XVII por frailes agustinos, encabezados por fray Alonso de la Cruz Paredes. Según la tradición, la Virgen se le apareció a fray Alonso en Ráquira y le pidió levantar un templo en la colina más cercana a Cartagena.\n\nPor su posición estratégica, el cerro también tuvo uso militar durante los asedios a la ciudad. El nombre «La Popa» viene de su silueta, que recuerda la popa de un barco. Cada 2 de febrero se celebra la fiesta de la Candelaria, con procesión al cerro.",
+      "visitorInfo": "Sube en taxi o en un recorrido organizado; no se recomienda subir caminando por la seguridad y la pendiente. Lleva ropa respetuosa para la capilla. Consulta horarios y tarifas vigentes antes de ir.",
+      "admission": "Con costo. Consulta las tarifas vigentes en la entrada.",
+      "suggestedDuration": "1 hora",
+      "bestTimeToVisit": "En la mañana o al final de la tarde, con cielo despejado",
+      "features": [
+        "Vista panorámica de la ciudad",
+        "Claustro colonial",
+        "Virgen de la Candelaria",
+        "Punto más alto de Cartagena",
+        "Fotografía"
+      ],
+      "seoTitle": "Convento de La Popa, Cartagena: la mejor vista de la ciudad",
+      "seoDescription": "El convento de Santa Cruz de La Popa, en la cima del cerro: historia, vista panorámica de Cartagena y consejos para subir de forma segura.",
+      "layout": "Spotlight",
+      "photos": [
+        {
+          "file": "File:Convento de Santa Cruz de la Popa CTG 11 2019 2990.jpg",
+          "caption": "El convento en la cima del cerro de La Popa"
+        },
+        {
+          "file": "File:View of Cartagena from Convento de Santa Cruz de la Popa 02.jpg",
+          "caption": "Vista de la ciudad y del Castillo de San Felipe desde el convento"
+        },
+        {
+          "file": "File:Patio Convento de Santa Cruz de la Popa CTG 11 2019 1837.jpg",
+          "caption": "Patio florido del claustro"
+        },
+        {
+          "file": "File:View of Cartagena from Convento de Santa Cruz de la Popa 01.jpg",
+          "caption": "Bocagrande y la bahía vistas desde lo alto"
+        },
+        {
+          "file": "File:Convento de Santa Cruz de la Popa 03.jpg",
+          "caption": "Cruz del mirador"
+        },
+        {
+          "file": "File:Patio Convento de Santa Cruz de la Popa CTG 11 2019 1822.jpg",
+          "caption": "Arcadas del claustro"
+        },
+        {
+          "file": "File:Patio Convento de Santa Cruz de la Popa CTG 11 2019 1840.jpg",
+          "caption": "Corredor del convento"
+        },
+        {
+          "file": "File:Convento La Popa CTG 11 2019 9723.jpg",
+          "caption": "El cerro de La Popa sobre la ciudad"
+        }
+      ]
+    },
+    {
+      "name": "Barrio Getsemaní",
+      "type": "CulturalSpace",
+      "categories": [
+        "espacios-culturales",
+        "lugares-de-interes"
+      ],
+      "shortDescription": "Barrio popular junto a la ciudad amurallada, famoso por sus murales, su vida de plaza y su papel en la independencia.",
+      "description": "Getsemaní es el barrio más colorido de Cartagena. Sus calles están cubiertas de murales y de banderines y paraguas colgados entre los balcones, y en sus casas de uno y dos pisos conviven vecinos de toda la vida con hostales, cafés y restaurantes.\n\nDe noche la vida se concentra en la Plaza de la Trinidad y en la calle de la Media Luna, con música en vivo, comida callejera y bares de salsa.",
+      "address": "Getsemaní, al lado de la Torre del Reloj y el Centro de Convenciones",
+      "neighborhood": "Getsemaní",
+      "latitude": 10.42082,
+      "longitude": -75.54674,
+      "history": "Durante la Colonia, Getsemaní fue el arrabal de artesanos, marineros y trabajadores que vivían fuera del recinto principal, unido a la ciudad por la Boca del Puente. Más tarde también fue amurallado.\n\nDesde aquí salieron los «lanceros de Getsemaní», encabezados por Pedro Romero, que el 11 de noviembre de 1811 presionaron la declaración de independencia absoluta de Cartagena. Por eso el barrio se considera cuna de la independencia de la ciudad.",
+      "visitorInfo": "Recórrelo a pie y con calma, mejor con un recorrido de arte urbano para conocer la historia de los murales. Respeta la vida de los vecinos: es un barrio residencial, no solo turístico.",
+      "admission": "Acceso libre.",
+      "suggestedDuration": "2 a 3 horas",
+      "bestTimeToVisit": "Al final de la tarde y en la noche",
+      "features": [
+        "Arte urbano y murales",
+        "Vida nocturna",
+        "Comida callejera",
+        "Plaza de la Trinidad",
+        "Recorridos guiados",
+        "Historia de la independencia"
+      ],
+      "seoTitle": "Barrio Getsemaní, Cartagena: murales, plazas y noche",
+      "seoDescription": "El barrio más colorido de Cartagena: murales, la Plaza de la Trinidad, comida callejera y la historia de los lanceros de la independencia.",
+      "layout": "Carousel",
+      "photos": [
+        {
+          "file": "File:Getsemaní (30677449).jpeg",
+          "caption": "Casa de balcones y colores en Getsemaní"
+        },
+        {
+          "file": "File:Graffiti in Getsemaní, Cartagena 03.jpg",
+          "caption": "Mural de una mujer con flor roja"
+        },
+        {
+          "file": "File:Getsemani Street Scene, Cartagena, Colombia (23957406474).jpg",
+          "caption": "Calle de Getsemaní con casas de colores"
+        },
+        {
+          "file": "File:Graffiti in Getsemaní, Cartagena 02.jpg",
+          "caption": "Mural en una esquina del barrio"
+        },
+        {
+          "file": "File:Plazuela del Pozo, Getsemaní, Cartagena 02.jpg",
+          "caption": "Plazuela del Pozo"
+        },
+        {
+          "file": "File:Graffiti in Getsemaní, Cartagena 01.jpg",
+          "caption": "Mural del tigre, uno de los más fotografiados"
+        },
+        {
+          "file": "File:Getsemani Street Scene, Cartagena, Colombia (23957465034).jpg",
+          "caption": "Puerta azul y plantas en una calle del barrio"
+        },
+        {
+          "file": "File:Getsemani Street Scene, Cartagena, Colombia (24503358951).jpg",
+          "caption": "Retratos pintados en las ventanas"
+        },
+        {
+          "file": "File:Door knocker in Getsemaní, Cartagena 02.jpg",
+          "caption": "Aldaba de lagartija en una puerta"
+        },
+        {
+          "file": "File:Getsemani Street Art, Cartagena, Colombia (24289482220).jpg",
+          "caption": "Arte urbano sobre un muro antiguo"
+        }
+      ]
+    },
+    {
+      "name": "Plaza de la Trinidad",
+      "type": "ParkOrSquare",
+      "categories": [
+        "parques-y-plazas",
+        "iglesias-y-templos"
+      ],
+      "shortDescription": "La plaza central de Getsemaní, frente a la iglesia de la Santísima Trinidad, punto de encuentro de vecinos y viajeros.",
+      "description": "La Plaza de la Trinidad es el corazón de Getsemaní. Cada noche se llena de vecinos, viajeros, artistas y vendedores de comida callejera: arepas, perros calientes, jugos y salchipapas. A un costado se levanta la iglesia de la Santísima Trinidad, de fachada amarilla.\n\nEn la plaza también hay una estatua de Pedro Romero, líder de los lanceros de Getsemaní en la independencia.",
+      "address": "Plaza de la Trinidad, Getsemaní",
+      "neighborhood": "Getsemaní",
+      "latitude": 10.42061,
+      "longitude": -75.54539,
+      "history": "La iglesia de la Santísima Trinidad, construida en el siglo XVII, es una de las más antiguas del barrio y dio nombre a la plaza. Desde la Colonia el espacio funcionó como lugar de reunión de los habitantes de Getsemaní, tradición que se mantiene hasta hoy.",
+      "visitorInfo": "Es un espacio público abierto todo el día; su mejor momento es de noche. Lleva efectivo para la comida callejera y cuida tus pertenencias cuando hay mucha gente.",
+      "admission": "Acceso libre.",
+      "suggestedDuration": "30 minutos a 1 hora",
+      "bestTimeToVisit": "En la noche, especialmente fines de semana",
+      "features": [
+        "Acceso libre",
+        "Comida callejera",
+        "Artistas callejeros",
+        "Iglesia de la Santísima Trinidad",
+        "Estatua de Pedro Romero"
+      ],
+      "seoTitle": "Plaza de la Trinidad, Getsemaní: la noche de Cartagena",
+      "seoDescription": "La plaza más viva de Getsemaní: comida callejera, artistas y la iglesia de la Santísima Trinidad. Consejos para disfrutarla de noche.",
+      "layout": "Mosaic",
+      "photos": [
+        {
+          "file": "File:Iglesia de la Santísima Trinidad, Cartagena 01.jpg",
+          "caption": "La iglesia de la Santísima Trinidad y su plaza llena de gente"
+        },
+        {
+          "file": "File:Plaza Trinidad, Getsemani Street Scene, Cartagena, Colombia (24503272541).jpg",
+          "caption": "Árboles y bancas de la plaza"
+        },
+        {
+          "file": "File:Getsemani Street Scene, Cartagena, Colombia (24290039640).jpg",
+          "caption": "Fachada de la iglesia de la Santísima Trinidad"
+        },
+        {
+          "file": "File:Getsemani Street Scene, Cartagena, Colombia (23958753623).jpg",
+          "caption": "Portada de la iglesia"
+        },
+        {
+          "file": "File:Getsemani Street Scene, Cartagena, Colombia (23957417154).jpg",
+          "caption": "Placa de la Plaza de la Trinidad"
+        }
+      ]
+    },
+    {
+      "name": "Plaza de San Diego",
+      "type": "ParkOrSquare",
+      "categories": [
+        "parques-y-plazas"
+      ],
+      "shortDescription": "Plaza tranquila del barrio San Diego, rodeada de casas coloniales, restaurantes y la antigua iglesia de San Diego.",
+      "description": "La Plaza de San Diego es más tranquila que las del centro, pero igual de encantadora. Está rodeada de casonas coloniales de colores, restaurantes con mesas al aire libre y la antigua iglesia y convento de San Diego, hoy sede de la escuela de Bellas Artes.\n\nEs un buen punto para descansar a la sombra antes de seguir hacia Las Bóvedas o el antiguo convento de Santa Clara, a pocos pasos.",
+      "address": "Plaza de San Diego, San Diego",
+      "neighborhood": "San Diego",
+      "latitude": 10.42811,
+      "longitude": -75.54758,
+      "history": "El barrio San Diego toma su nombre del convento franciscano de San Diego, fundado en la Colonia junto a la plaza. Hoy conserva un ambiente más residencial que el resto del Centro Histórico.",
+      "visitorInfo": "Es un espacio público abierto todo el día. De noche los restaurantes de la plaza son una opción más tranquila que las plazas más concurridas del centro.",
+      "admission": "Acceso libre.",
+      "suggestedDuration": "20 a 40 minutos",
+      "bestTimeToVisit": "Al atardecer y en la noche",
+      "features": [
+        "Acceso libre",
+        "Restaurantes con terraza",
+        "Arquitectura colonial",
+        "Ambiente tranquilo",
+        "Cerca de Las Bóvedas"
+      ],
+      "seoTitle": "Plaza de San Diego, Cartagena: el rincón tranquilo del centro",
+      "seoDescription": "La plaza más tranquila de la ciudad amurallada: casas coloniales, restaurantes al aire libre y el antiguo convento de San Diego.",
+      "layout": "Mosaic",
+      "photos": [
+        {
+          "file": "File:Institución Universitaria Bellas Artes y Ciencias de Bolívar 01.jpg",
+          "caption": "Antigua iglesia de San Diego, hoy Bellas Artes, junto a la plaza"
+        },
+        {
+          "file": "File:Street scene in Cartagena, Colombia (24721039602).jpg",
+          "caption": "La iglesia vista desde la plaza de San Diego"
+        },
+        {
+          "file": "File:Institución Universitaria Bellas Artes y Ciencias de Bolívar 02.jpg",
+          "caption": "Rosetón de la fachada"
+        },
+        {
+          "file": "File:Esquina parque de San diego.JPG",
+          "caption": "Esquina de balcones junto al parque de San Diego"
+        },
+        {
+          "file": "File:A dos cuadras de la plaza de San Diego. Cartagena. Colombia.JPG",
+          "caption": "Calle colonial a dos cuadras de la plaza"
+        }
+      ]
+    },
+    {
+      "name": "Teatro Adolfo Mejía",
+      "type": "CulturalSpace",
+      "categories": [
+        "espacios-culturales",
+        "monumentos-y-sitios-historicos"
+      ],
+      "shortDescription": "El teatro municipal de Cartagena, de estilo italiano, inaugurado en 1911 para el centenario de la independencia.",
+      "description": "El Teatro Adolfo Mejía, antes Teatro Heredia, es el principal escenario de la ciudad amurallada. Su sala en forma de herradura, con palcos y balcones, conserva el estilo de los teatros italianos de comienzos del siglo XX, y su telón y su cielo raso fueron pintados por el maestro Enrique Grau.\n\nAcoge conciertos, ópera, danza y funciones de los festivales que se celebran en Cartagena.",
+      "address": "Plaza de la Merced, Centro Histórico",
+      "neighborhood": "Centro",
+      "latitude": 10.42665,
+      "longitude": -75.55101,
+      "history": "Fue inaugurado en noviembre de 1911, en el primer centenario de la independencia de Cartagena, con el nombre de Teatro Municipal. Se levantó sobre la antigua iglesia y convento de La Merced.\n\nEn 1933 pasó a llamarse Teatro Heredia, por el cuarto centenario de la ciudad, y en 1998, tras su restauración, recibió el nombre del compositor cartagenero Adolfo Mejía.",
+      "visitorInfo": "La mejor forma de conocerlo es asistir a una función. El teatro tiene obras anunciadas en 2026: confirma que esté abierto y consulta la programación antes de ir.",
+      "admission": "Según la función o la visita guiada; consulta la programación.",
+      "suggestedDuration": "30 minutos de visita o la duración de la función",
+      "bestTimeToVisit": "En la noche, durante una función",
+      "features": [
+        "Teatro de estilo italiano",
+        "Telón de Enrique Grau",
+        "Conciertos y ópera",
+        "Festivales",
+        "Arquitectura republicana"
+      ],
+      "seoTitle": "Teatro Adolfo Mejía (Teatro Heredia), Cartagena",
+      "seoDescription": "El teatro municipal de Cartagena, inaugurado en 1911: historia, el telón de Enrique Grau y cómo asistir a una función en la ciudad amurallada.",
+      "layout": "Spotlight",
+      "photos": [
+        {
+          "file": "File:Teatro Adolfo Mejía, Cartagena 02.jpg",
+          "caption": "Fachada del Teatro Adolfo Mejía"
+        },
+        {
+          "file": "File:Teatro Adolfo Mejia, Cartagena, interior con el fresco del techo.jpg",
+          "caption": "La sala y el fresco del techo"
+        },
+        {
+          "file": "File:Teatro Heredia, Cartagena, Colombia.jpg",
+          "caption": "Fachada principal de frente"
+        },
+        {
+          "file": "File:Teatro Heredia.jpg",
+          "caption": "Platea y palcos de la sala"
+        },
+        {
+          "file": "File:Inside the Teatro Heredia, Cartagena, Colombia (24561489695).jpg",
+          "caption": "Palco con celosías de madera"
+        },
+        {
+          "file": "File:Inside the Teatro Heredia, Cartagena, Colombia (24479156901).jpg",
+          "caption": "Escalera de mármol"
+        },
+        {
+          "file": "File:Inside the Teatro Heredia, Cartagena, Colombia (24561533755).jpg",
+          "caption": "Detalle del mural de Enrique Grau"
+        },
+        {
+          "file": "File:Teatro Heredia Cartagena-20240820.jpg",
+          "caption": "El teatro desde la plaza de la Merced"
+        }
+      ]
+    },
+    {
+      "name": "Museo del Oro Zenú",
+      "type": "Museum",
+      "categories": [
+        "museos"
+      ],
+      "shortDescription": "Museo del Banco de la República con orfebrería y cerámica de la cultura zenú, frente a la Plaza de Bolívar.",
+      "description": "El Museo del Oro Zenú presenta piezas de orfebrería y cerámica de los pueblos zenúes, que habitaron las llanuras del Caribe colombiano. Narigueras, orejeras y colgantes en filigrana muestran la maestría de sus orfebres.\n\nLa exposición también explica cómo los zenúes manejaron las inundaciones de los ríos Sinú y San Jorge con un enorme sistema de canales, y presenta la herencia que sobrevive en la región, como el sombrero vueltiao.",
+      "address": "Plaza de Bolívar, Centro Histórico",
+      "neighborhood": "Centro",
+      "latitude": 10.42269,
+      "longitude": -75.55097,
+      "history": "El museo pertenece a la red de museos del oro del Banco de la República, que desde mediados del siglo XX reúne y conserva el patrimonio arqueológico del país. La sede de Cartagena se dedica a la cultura zenú y a la arqueología del Caribe colombiano.",
+      "visitorInfo": "Consulta los horarios vigentes; suele cerrar un día a la semana.",
+      "admission": "Entrada libre (museo del Banco de la República); verifica las condiciones vigentes.",
+      "suggestedDuration": "45 minutos",
+      "bestTimeToVisit": "En la mañana",
+      "features": [
+        "Orfebrería zenú",
+        "Cerámica precolombina",
+        "Patio interior",
+        "Frente a la Plaza de Bolívar",
+        "Ideal para familias"
+      ],
+      "seoTitle": "Museo del Oro Zenú, Cartagena: orfebrería precolombina",
+      "seoDescription": "Orfebrería y cerámica de la cultura zenú en el Museo del Oro de Cartagena, en la Plaza de Bolívar. Qué ver y consejos para la visita.",
+      "layout": "Mosaic",
+      "photos": [
+        {
+          "file": "File:Museo del Oro Zenú i.jpg",
+          "caption": "Fachada del Museo del Oro Zenú"
+        },
+        {
+          "file": "File:Museo del Oro Zenu Exponat 3.jpg",
+          "caption": "Narigueras de oro en exhibición"
+        },
+        {
+          "file": "File:Museo del Oro Zenú.jpg",
+          "caption": "Instalación de piezas de orfebrería"
+        },
+        {
+          "file": "File:Museo del Oro Zenú 9.jpg",
+          "caption": "Arcadas y corredor del segundo piso"
+        },
+        {
+          "file": "File:Museo del Oro Cartagena 0.jpg",
+          "caption": "Figuras de cerámica"
+        },
+        {
+          "file": "File:Piezas museo del Oro.jpg",
+          "caption": "Piezas de cerámica y orfebrería"
+        },
+        {
+          "file": "File:Museo del Oro 09o.jpg",
+          "caption": "Vitrina con piezas arqueológicas"
+        },
+        {
+          "file": "File:Museo del Oro 000.jpg",
+          "caption": "Patio interior del museo"
+        }
+      ]
+    },
+    {
+      "name": "Museo Naval del Caribe",
+      "type": "Museum",
+      "categories": [
+        "museos",
+        "monumentos-y-sitios-historicos"
+      ],
+      "shortDescription": "Museo de historia naval y militar de Cartagena, en un antiguo edificio jesuita junto a San Pedro Claver.",
+      "description": "El Museo Naval del Caribe recorre la historia marítima de Cartagena: la navegación indígena, la época de las flotas y los galeones, los ataques de piratas y corsarios, el sitio de 1741 y la historia de la Armada de Colombia.\n\nSus salas incluyen maquetas de barcos y de las fortificaciones de la bahía, cartas náuticas y piezas de artillería.",
+      "address": "Calle San Juan de Dios, Centro Histórico",
+      "neighborhood": "Centro",
+      "latitude": 10.42167,
+      "longitude": -75.55177,
+      "history": "El museo abrió en 1992, en un edificio del siglo XVII que fue colegio de los jesuitas y más tarde cuartel y hospital. Su exposición recorre la historia militar y naval de Cartagena de Indias, la navegación y la Armada de Colombia.",
+      "visitorInfo": "Muy recomendable para entender las fortalezas antes o después de visitar el Castillo de San Felipe. Consulta horarios y tarifas vigentes.",
+      "admission": "Con costo. Consulta las tarifas vigentes.",
+      "suggestedDuration": "1 hora",
+      "bestTimeToVisit": "En la mañana",
+      "features": [
+        "Maquetas de barcos",
+        "Historia de las fortificaciones",
+        "Piratas y corsarios",
+        "Historia de la Armada",
+        "Ideal para familias"
+      ],
+      "seoTitle": "Museo Naval del Caribe, Cartagena: historia marítima",
+      "seoDescription": "Galeones, piratas, el sitio de 1741 y la Armada de Colombia en el Museo Naval del Caribe, junto a San Pedro Claver en Cartagena.",
+      "layout": "Mosaic",
+      "photos": [
+        {
+          "file": "File:Vista frontal del Museo Naval del Caribe. Cartagena. Colombia.JPG",
+          "caption": "Entrada del Museo Naval del Caribe"
+        },
+        {
+          "file": "File:El Museo Naval del Caribe Cartagena de Indias.JPG",
+          "caption": "El museo con la cúpula de San Pedro Claver al fondo"
+        },
+        {
+          "file": "File:Monumento Campanas de la libertad Museo Naval del Caribe Cartagena de Indias 2.JPG",
+          "caption": "Patio interior del museo"
+        },
+        {
+          "file": "File:Monumento Campanas de la libertad Museo Naval del Caribe Cartagena de Indias.JPG",
+          "caption": "Monumento Campanas de la Libertad"
+        },
+        {
+          "file": "File:Museo Naval.jpg",
+          "caption": "Fachada del museo hacia la plaza"
+        },
+        {
+          "file": "File:MUSEO NAVAL DEL CARIBE.JPG",
+          "caption": "Cañones y escultura frente a la entrada"
+        }
+      ]
+    },
+    {
+      "name": "Museo de Arte Moderno de Cartagena",
+      "type": "Museum",
+      "categories": [
+        "museos",
+        "espacios-culturales"
+      ],
+      "shortDescription": "Museo de arte moderno y contemporáneo en la Plaza de San Pedro Claver, con obras de grandes artistas del Caribe.",
+      "description": "El Museo de Arte Moderno de Cartagena reúne pintura, escultura y gráfica de artistas colombianos y latinoamericanos, con especial presencia de creadores del Caribe como Alejandro Obregón y Enrique Grau.\n\nAdemás de su colección, presenta exposiciones temporales de arte contemporáneo. A la salida, la Plaza de San Pedro Claver exhibe esculturas de chatarra que retratan oficios tradicionales de la ciudad.",
+      "address": "Plaza de San Pedro Claver, Centro Histórico",
+      "neighborhood": "Centro",
+      "latitude": 10.42146,
+      "longitude": -75.55065,
+      "history": "El museo ocupa parte de las antiguas edificaciones de la Real Aduana, un conjunto colonial junto a la plaza de San Pedro Claver.",
+      "visitorInfo": "Consulta horarios, tarifas y exposiciones temporales vigentes antes de tu visita.",
+      "admission": "Con costo. Consulta las tarifas vigentes.",
+      "suggestedDuration": "45 minutos a 1 hora",
+      "bestTimeToVisit": "En la mañana",
+      "features": [
+        "Arte moderno colombiano",
+        "Obras de Alejandro Obregón",
+        "Exposiciones temporales",
+        "Edificio colonial",
+        "Esculturas en la plaza"
+      ],
+      "seoTitle": "Museo de Arte Moderno de Cartagena (MAMC)",
+      "seoDescription": "Arte moderno del Caribe colombiano en la Plaza de San Pedro Claver: Obregón, Grau y exposiciones temporales. Consejos para tu visita.",
+      "layout": "Spotlight",
+      "photos": [
+        {
+          "file": "File:Museo de Arte Moderno de Cartagena.jpg",
+          "caption": "Sala del museo con obras de arte"
+        },
+        {
+          "file": "File:Museo de arte moderno izquierda y Claustro de San Pedro Claver. Cartagena.JPG",
+          "caption": "El museo, a la izquierda, junto al claustro de San Pedro Claver"
+        }
+      ]
+    },
+    {
+      "name": "Casa Museo Rafael Núñez",
+      "type": "Museum",
+      "categories": [
+        "museos",
+        "monumentos-y-sitios-historicos"
+      ],
+      "shortDescription": "La casa de madera del presidente Rafael Núñez en El Cabrero, autor de la letra del himno nacional de Colombia.",
+      "description": "La Casa Museo Rafael Núñez es una casa de madera pintada de blanco y verde, con amplios corredores y balcones abiertos a la brisa, típica de la arquitectura caribeña de finales del siglo XIX. Conserva muebles, objetos personales y documentos del expresidente.\n\nJunto a la casa está la Ermita del Cabrero, una pequeña iglesia donde reposan los restos de Rafael Núñez.",
+      "address": "Calle Real del Cabrero, El Cabrero",
+      "neighborhood": "El Cabrero",
+      "latitude": 10.43113,
+      "longitude": -75.54409,
+      "history": "Rafael Núñez fue presidente de Colombia en varias ocasiones durante la segunda mitad del siglo XIX y es una figura central de la Regeneración y de la Constitución de 1886. También escribió la letra del himno nacional de Colombia.\n\nVivió en esta casa de El Cabrero con su esposa, Soledad Román, y desde aquí despachó parte de sus periodos de gobierno. Murió en 1894 y fue sepultado en la ermita vecina.",
+      "visitorInfo": "Está fuera de la ciudad amurallada, a pocos minutos a pie desde Las Bóvedas. Consulta horarios y condiciones de entrada vigentes.",
+      "admission": "Consulta las condiciones de entrada vigentes.",
+      "suggestedDuration": "45 minutos",
+      "bestTimeToVisit": "En la mañana",
+      "features": [
+        "Arquitectura caribeña en madera",
+        "Historia de Colombia",
+        "Ermita del Cabrero",
+        "Objetos personales",
+        "Himno nacional"
+      ],
+      "seoTitle": "Casa Museo Rafael Núñez, El Cabrero, Cartagena",
+      "seoDescription": "La casa de Rafael Núñez, presidente y autor del himno nacional de Colombia: arquitectura caribeña en madera y la Ermita del Cabrero.",
+      "layout": "Mosaic",
+      "photos": [
+        {
+          "file": "File:Casa Rafael Nariño, Barrio el Cabrero, Cartagena de indias Colombia-2008 03.jpg",
+          "caption": "La casa de madera de Rafael Núñez en El Cabrero"
+        },
+        {
+          "file": "File:Casa de Rafael Nunez.JPG",
+          "caption": "Corredores y balcones de la casa"
+        },
+        {
+          "file": "File:Tumba Rafael Nuñez.jpg",
+          "caption": "Tumba de Rafael Núñez en la Ermita del Cabrero"
+        }
+      ]
+    },
+    {
+      "name": "Monumento a los Zapatos Viejos",
+      "type": "Monument",
+      "categories": [
+        "monumentos-y-sitios-historicos",
+        "espacios-culturales"
+      ],
+      "shortDescription": "Escultura de un par de zapatos gigantes detrás del Castillo de San Felipe, homenaje al poeta Luis Carlos López.",
+      "description": "Detrás del Castillo de San Felipe de Barajas, en el barrio San Lázaro, descansa un enorme par de botas de bronce. Es el monumento a los Zapatos Viejos, una de las paradas más simpáticas de los recorridos por Cartagena y un clásico para la foto.\n\nLa versión actual, en bronce, la hizo el escultor Héctor Lombana a partir de la obra original de su hermano Tito.",
+      "address": "Avenida Pedro de Heredia, detrás del Castillo de San Felipe de Barajas",
+      "neighborhood": "San Lázaro",
+      "latitude": 10.42128,
+      "longitude": -75.53762,
+      "history": "El monumento rinde homenaje al poeta cartagenero Luis Carlos López, «el Tuerto López», y a su soneto «A mi ciudad nativa», que termina diciendo que la ciudad inspira el mismo cariño que se le tiene a un par de zapatos viejos. Los versos convirtieron la imagen en símbolo del afecto de los cartageneros por su ciudad.\n\nLa escultura original, en cemento, fue creada por Tito Lombana en 1957. Por su deterioro fue demolida en la década de 1990 y reemplazada por la réplica en bronce.",
+      "visitorInfo": "Es un espacio público abierto. Combina la visita con el Castillo de San Felipe, a pocos minutos a pie.",
+      "admission": "Acceso libre.",
+      "suggestedDuration": "10 a 15 minutos",
+      "bestTimeToVisit": "En la mañana o al final de la tarde",
+      "features": [
+        "Acceso libre",
+        "Fotografía",
+        "Homenaje literario",
+        "Cerca del Castillo de San Felipe"
+      ],
+      "seoTitle": "Monumento a los Zapatos Viejos, Cartagena",
+      "seoDescription": "Las botas gigantes de Cartagena, homenaje al poema «A mi ciudad nativa» de Luis Carlos López, junto al Castillo de San Felipe.",
+      "layout": "Mosaic",
+      "photos": [
+        {
+          "file": "File:BotasViejas30-09-14 5.jpg",
+          "caption": "Los Zapatos Viejos con el Castillo de San Felipe al fondo"
+        },
+        {
+          "file": "File:Escultura Los zapatos viejos Cartagena de Indias 2024-11-10.jpg",
+          "caption": "Las dos botas de bronce"
+        },
+        {
+          "file": "File:BotasViejas30-09-14 1.jpg",
+          "caption": "Detalle de una de las botas"
+        },
+        {
+          "file": "File:Castillo de San Felipe de Barajas y Monumento a los zapatos viejos.JPG",
+          "caption": "La escultura frente al castillo"
+        },
+        {
+          "file": "File:El Castillo de San Felipe de Barajas detrás del moumento a los zapatos viejos. Cartagena.jpg",
+          "caption": "El monumento y el castillo en un día nublado"
+        },
+        {
+          "file": "File:Fila Zapatos Viejos CTG 11 2019 2836.jpg",
+          "caption": "Visitantes en fila para la foto, con el castillo detrás"
+        }
+      ]
+    },
+    {
+      "name": "Monumento a la India Catalina",
+      "type": "Monument",
+      "categories": [
+        "monumentos-y-sitios-historicos"
+      ],
+      "shortDescription": "Escultura en bronce de la India Catalina, intérprete indígena de la conquista y símbolo de los premios de cine y televisión.",
+      "description": "La escultura de la India Catalina se levanta en una de las entradas principales a la ciudad, en la avenida Venezuela, cerca del antiguo barrio de Chambacú. Representa a una mujer indígena de rasgos estilizados, y su silueta es una de las imágenes más reconocidas de Cartagena.\n\nUna réplica en miniatura se entrega como trofeo en los Premios India Catalina de la televisión colombiana.",
+      "address": "Avenida Venezuela con avenida Pedro de Heredia, La Matuna",
+      "neighborhood": "La Matuna",
+      "latitude": 10.42645,
+      "longitude": -75.54403,
+      "history": "Catalina fue una mujer indígena de la región que sirvió como intérprete al conquistador Pedro de Heredia durante la fundación de Cartagena en el siglo XVI. Su figura se convirtió en símbolo de la herencia indígena de la ciudad.\n\nEl monumento fue creado por el escultor Eladio Gil Zambrana en la década de 1970.",
+      "visitorInfo": "Está en una plazoleta rodeada de vías con mucho tráfico: cruza solo por los pasos peatonales.",
+      "admission": "Acceso libre.",
+      "suggestedDuration": "10 minutos",
+      "bestTimeToVisit": "De día; de noche está iluminado",
+      "features": [
+        "Acceso libre",
+        "Fotografía",
+        "Herencia indígena",
+        "Premios India Catalina"
+      ],
+      "seoTitle": "Monumento a la India Catalina, Cartagena",
+      "seoDescription": "La escultura de la India Catalina, intérprete indígena de la conquista y símbolo de Cartagena: historia y dónde verla.",
+      "layout": "Mosaic",
+      "photos": [
+        {
+          "file": "File:India Catalina Statue, Cartagena, Colombia (23981636734).jpg",
+          "caption": "El monumento y su pedestal escalonado"
+        },
+        {
+          "file": "File:India Catalina Statue, Cartagena, Colombia (24527547921).jpg",
+          "caption": "La escultura de la India Catalina"
+        },
+        {
+          "file": "File:India Catalina Statue, Cartagena, Colombia (24314267480).jpg",
+          "caption": "La plazoleta del monumento"
+        },
+        {
+          "file": "File:India Catalina Statue, Cartagena, Colombia (24314239560).jpg",
+          "caption": "La escultura sobre su pedestal"
+        },
+        {
+          "file": "File:India Catalina Statue, Cartagena, Colombia (23981632034).jpg",
+          "caption": "La India Catalina vista de frente"
+        },
+        {
+          "file": "File:India Catalina Statue, Cartagena, Colombia (24609798295).jpg",
+          "caption": "Detalle de la figura de bronce"
+        },
+        {
+          "file": "File:Statue India Catalina FICCI.JPG",
+          "caption": "Réplica en la sede del Festival Internacional de Cine de Cartagena"
+        }
+      ]
+    },
+    {
+      "name": "Camellón de los Mártires",
+      "type": "ParkOrSquare",
+      "categories": [
+        "parques-y-plazas",
+        "monumentos-y-sitios-historicos"
+      ],
+      "shortDescription": "Paseo peatonal frente a la Torre del Reloj con los bustos de los mártires de la independencia fusilados en 1816.",
+      "description": "El Camellón de los Mártires es la amplia alameda que se extiende frente a la Torre del Reloj, entre el Centro Histórico, Getsemaní y la bahía de las Ánimas. A lo largo del paseo se alinean los bustos de los nueve mártires de la independencia.\n\nEs un lugar de paso obligado y una buena vista de la torre, con bancas, palmeras y, al fondo, el Muelle de los Pegasos.",
+      "address": "Frente a la Torre del Reloj, entre el Centro y Getsemaní",
+      "neighborhood": "Centro",
+      "latitude": 10.42232,
+      "longitude": -75.54837,
+      "history": "Rinde homenaje a los patriotas cartageneros fusilados en 1816, después de que las tropas españolas al mando de Pablo Morillo reconquistaran la ciudad tras un largo sitio. Sus bustos recuerdan el alto precio que pagó Cartagena por su independencia, declarada en 1811.",
+      "visitorInfo": "Es un espacio público abierto todo el día. Es un buen punto para fotografiar la Torre del Reloj de frente.",
+      "admission": "Acceso libre.",
+      "suggestedDuration": "15 minutos",
+      "bestTimeToVisit": "Al atardecer",
+      "features": [
+        "Acceso libre",
+        "Bustos de los mártires",
+        "Vista de la Torre del Reloj",
+        "Paseo peatonal",
+        "Historia de la independencia"
+      ],
+      "seoTitle": "Camellón de los Mártires, Cartagena: historia y qué ver",
+      "seoDescription": "El paseo frente a la Torre del Reloj con los bustos de los mártires de la independencia fusilados en 1816. Historia y consejos.",
+      "layout": "Carousel",
+      "photos": [
+        {
+          "file": "File:Puerta del Reloj, Cartagena 05.jpg",
+          "caption": "El Camellón de los Mártires y la Torre del Reloj"
+        },
+        {
+          "file": "File:Puerta del Reloj, Cartagena 01.jpg",
+          "caption": "El paseo con la ciudad amurallada al fondo"
+        },
+        {
+          "file": "File:Camellón de Los Mártires 2.jpg",
+          "caption": "Monumento del camellón al atardecer"
+        },
+        {
+          "file": "File:Sector Antiguo de Cartagena, Colombia 01.jpg",
+          "caption": "Panorámica del camellón y la bahía"
+        }
+      ]
+    },
+    {
+      "name": "Parque del Centenario",
+      "type": "ParkOrSquare",
+      "categories": [
+        "parques-y-plazas",
+        "naturaleza-y-miradores"
+      ],
+      "shortDescription": "Parque arbolado entre el Centro y Getsemaní, construido para el centenario de la independencia y hogar de iguanas y perezosos.",
+      "description": "El Parque del Centenario es un pulmón verde entre el Camellón de los Mártires y Getsemaní. Sus árboles grandes dan sombra a senderos, bancas y un pequeño lago, y entre sus ramas se pueden ver iguanas, perezosos y monos tití.\n\nEs un buen lugar para hacer una pausa entre el Centro Histórico y el barrio Getsemaní.",
+      "address": "Entre el Camellón de los Mártires y Getsemaní",
+      "neighborhood": "Getsemaní",
+      "latitude": 10.42275,
+      "longitude": -75.54741,
+      "history": "Fue construido a comienzos del siglo XX para conmemorar el primer centenario de la independencia de Cartagena (1811–1911), dentro de las obras que transformaron el entorno de la Puerta del Reloj. Ha tenido varias renovaciones para recuperar sus jardines y su mobiliario.",
+      "visitorInfo": "Mira hacia arriba: los animales suelen estar en las copas de los árboles. No les des comida. De noche es preferible recorrerlo acompañado.",
+      "admission": "Acceso libre.",
+      "suggestedDuration": "20 a 30 minutos",
+      "bestTimeToVisit": "En la mañana, cuando los animales están más activos",
+      "features": [
+        "Acceso libre",
+        "Sombra y bancas",
+        "Fauna urbana",
+        "Lago",
+        "Entre el Centro y Getsemaní"
+      ],
+      "seoTitle": "Parque del Centenario, Cartagena: iguanas y perezosos",
+      "seoDescription": "El parque verde entre el Centro y Getsemaní, construido para el centenario de la independencia, donde se ven iguanas y perezosos.",
+      "layout": "Mosaic",
+      "photos": [
+        {
+          "file": "File:Parque del Centenario, Cartagena 02.jpg",
+          "caption": "Puerta El Trabajo del parque"
+        },
+        {
+          "file": "File:Parque del Centenario1.jpg",
+          "caption": "Entrada al parque entre los árboles"
+        },
+        {
+          "file": "File:Sloth in Centenario Park, Cartagena 02.jpg",
+          "caption": "Perezoso en los árboles del parque"
+        },
+        {
+          "file": "File:Titi Cabeza Blanca - Parque Centenario, Cartagena.jpg",
+          "caption": "Mono tití cabeciblanco en el parque"
+        },
+        {
+          "file": "File:Parque centenario - Cartagena.jpg",
+          "caption": "Iguana en el parque"
+        },
+        {
+          "file": "File:Caratgena37 lago parque del centenario.jpg",
+          "caption": "Lago y vegetación del parque"
+        },
+        {
+          "file": "File:Entrada al Parque Centenario en Cartagena de Indias.jpg",
+          "caption": "Escultura sobre una de las puertas"
+        },
+        {
+          "file": "File:Monumento parque centenario Cartagena.jpg",
+          "caption": "Obelisco del parque"
+        },
+        {
+          "file": "File:Cartegena36 Iguanita y anfora parque de la independencia.jpg",
+          "caption": "Ánfora entre la sombra de los árboles"
+        }
+      ]
+    },
+    {
+      "name": "Muelle de los Pegasos",
+      "type": "Landmark",
+      "categories": [
+        "monumentos-y-sitios-historicos",
+        "naturaleza-y-miradores"
+      ],
+      "shortDescription": "Muelle sobre la bahía de las Ánimas custodiado por estatuas de caballos alados, frente a la Torre del Reloj.",
+      "description": "El Muelle de los Pegasos se asoma a la bahía de las Ánimas, a pocos pasos de la Torre del Reloj. Dos esculturas de caballos alados lo custodian y lo convierten en una de las fotos clásicas de la ciudad, con los barcos y yates de la bahía al fondo.\n\nMuy cerca está el muelle turístico de La Bodeguita, desde donde salen las lanchas hacia las Islas del Rosario, Playa Blanca y Bocachica.",
+      "address": "Avenida Blas de Lezo, frente a la Torre del Reloj",
+      "neighborhood": "Centro",
+      "latitude": 10.42215,
+      "longitude": -75.54881,
+      "history": "El muelle forma parte del antiguo puerto de la ciudad sobre la bahía de las Ánimas y se remonta a finales del siglo XVIII. Los pegasos actuales no son los primeros que tuvo el muelle: el origen y el destino de los originales siguen siendo inciertos. El conjunto fue restaurado en 2024.",
+      "visitorInfo": "Es un espacio público abierto. Si vas a tomar una lancha a las islas, compra el tiquete en el muelle turístico oficial y verifica que incluya el impuesto de muelle.",
+      "admission": "Acceso libre.",
+      "suggestedDuration": "15 minutos",
+      "bestTimeToVisit": "Al atardecer",
+      "features": [
+        "Acceso libre",
+        "Esculturas de pegasos",
+        "Vista a la bahía",
+        "Fotografía",
+        "Cerca del muelle turístico"
+      ],
+      "seoTitle": "Muelle de los Pegasos, Cartagena: bahía y Torre del Reloj",
+      "seoDescription": "El muelle de los caballos alados sobre la bahía de las Ánimas, junto a la Torre del Reloj y el embarcadero hacia las islas.",
+      "layout": "Spotlight",
+      "photos": [
+        {
+          "file": "File:Muelle de los Pegasos.JPG",
+          "caption": "Los pegasos del muelle"
+        },
+        {
+          "file": "File:Muelle de los Pegasos, Cartagena de Indias.JPG",
+          "caption": "Silueta de los caballos alados"
+        },
+        {
+          "file": "File:Muelle de Los Pegasos, Cartagena.jpg",
+          "caption": "Vista del muelle y del Centro Histórico"
+        },
+        {
+          "file": "File:Muelle de los Pegasos By night.JPG",
+          "caption": "Los pegasos iluminados de noche"
+        },
+        {
+          "file": "File:Muelle de los pegasos.jpg",
+          "caption": "Atardecer sobre la bahía de las Ánimas"
+        },
+        {
+          "file": "File:Cartagena-Columbia.jpg",
+          "caption": "Paseo peatonal del muelle"
+        },
+        {
+          "file": "File:Los Pegasos 2014-08-19.JPG",
+          "caption": "Un pegaso contra el cielo del atardecer"
+        },
+        {
+          "file": "File:Barco histórico en el muelle de los pegasos.jpg",
+          "caption": "Barco junto al muelle"
+        }
+      ]
+    },
+    {
+      "name": "Plaza de la Aduana",
+      "type": "ParkOrSquare",
+      "categories": [
+        "parques-y-plazas",
+        "monumentos-y-sitios-historicos"
+      ],
+      "shortDescription": "La plaza más grande de la ciudad amurallada, con la estatua de Cristóbal Colón y la sede de la Alcaldía.",
+      "description": "La Plaza de la Aduana es la más amplia del Centro Histórico. En su centro se levanta la estatua de Cristóbal Colón, y a su alrededor están el Palacio Municipal, sede de la Alcaldía, y casonas coloniales con largos balcones.\n\nDe ella parten caminos hacia la Plaza de San Pedro Claver, el Museo de Arte Moderno y la Torre del Reloj.",
+      "address": "Centro Histórico, entre la Torre del Reloj y San Pedro Claver",
+      "neighborhood": "Centro",
+      "latitude": 10.42214,
+      "longitude": -75.55028,
+      "history": "Durante la Colonia fue el centro administrativo y comercial de la ciudad: aquí funcionaba la Real Aduana, por donde pasaban las mercancías que llegaban al puerto. La estatua de Colón se instaló a finales del siglo XIX.",
+      "visitorInfo": "Es un espacio público abierto todo el día. Es punto de paso entre las principales atracciones del Centro Histórico.",
+      "admission": "Acceso libre.",
+      "suggestedDuration": "15 a 20 minutos",
+      "bestTimeToVisit": "En la mañana o al atardecer",
+      "features": [
+        "Acceso libre",
+        "Estatua de Cristóbal Colón",
+        "Palacio Municipal",
+        "Arquitectura colonial",
+        "Fotografía"
+      ],
+      "seoTitle": "Plaza de la Aduana, Cartagena: historia y qué ver",
+      "seoDescription": "La plaza más grande de la ciudad amurallada, con la estatua de Colón y el Palacio Municipal. Historia de la Real Aduana y consejos.",
+      "layout": "Mosaic",
+      "photos": [
+        {
+          "file": "File:Plaza de la Aduana, Cartagena 03.jpg",
+          "caption": "La Plaza de la Aduana"
+        },
+        {
+          "file": "File:Alcaldía de Cartagena, Plaza de la Aduana.jpg",
+          "caption": "Sede de la Alcaldía de Cartagena"
+        },
+        {
+          "file": "File:Cartagena, la heróica.JPG",
+          "caption": "Monumento a Cristóbal Colón"
+        },
+        {
+          "file": "File:Colombia, Cartagena, Estatua a Colón.jpg",
+          "caption": "La estatua de Colón y las casonas de la plaza"
+        },
+        {
+          "file": "File:Casa del Marqués de Premio Real, Cartagena.jpg",
+          "caption": "Casa del Marqués de Premio Real"
+        },
+        {
+          "file": "File:La Aduana square (4626817848).jpg",
+          "caption": "La plaza de noche, con un coche de caballos"
+        },
+        {
+          "file": "File:Plaza de la Aduana, Cartagena 02.jpg",
+          "caption": "Arcadas y explanada de la plaza"
+        },
+        {
+          "file": "File:Cartagena, la heróica monument.jpg",
+          "caption": "Detalle del monumento a Colón"
+        }
+      ]
+    },
+    {
+      "name": "Iglesia de Santo Toribio",
+      "type": "ReligiousSite",
+      "categories": [
+        "iglesias-y-templos",
+        "monumentos-y-sitios-historicos"
+      ],
+      "shortDescription": "Pequeña iglesia colonial con un techo mudéjar de madera tallada y una bala de cañón de 1741 en sus muros.",
+      "description": "La iglesia de Santo Toribio es una de las joyas menos conocidas del Centro Histórico. Pequeña y recogida, sorprende por su techo de madera de estilo mudéjar y su retablo barroco.\n\nEn uno de sus muros se muestra una bala de cañón que, según la tradición, entró al templo durante el ataque inglés de 1741.",
+      "address": "Calle del Sargento Mayor, frente a la Plaza Fernández de Madrid",
+      "neighborhood": "Centro",
+      "latitude": 10.42698,
+      "longitude": -75.54845,
+      "history": "Se construyó entre 1666 y 1732. Está dedicada a Santo Toribio de Mogrovejo, arzobispo de Lima.\n\nCuenta la tradición que durante el sitio de 1741, dirigido por el almirante Vernon, una bala de cañón atravesó una ventana durante la misa sin causar víctimas; la bala se conserva como recuerdo de aquel episodio.",
+      "visitorInfo": "Es un templo en funcionamiento con horarios de misa; viste con respeto y evita visitar durante las celebraciones.",
+      "admission": "Acceso libre fuera de los horarios de culto.",
+      "suggestedDuration": "15 a 20 minutos",
+      "bestTimeToVisit": "En la mañana",
+      "features": [
+        "Techo mudéjar",
+        "Retablo dorado",
+        "Bala de cañón de 1741",
+        "Arquitectura colonial"
+      ],
+      "seoTitle": "Iglesia de Santo Toribio, Cartagena: techo mudéjar",
+      "seoDescription": "Pequeña iglesia colonial con techo mudéjar y la bala de cañón del ataque de 1741. Historia y consejos para la visita.",
+      "layout": "Mosaic",
+      "photos": [
+        {
+          "file": "File:Iglesia de Santo Toribio, Cartagena 01.jpg",
+          "caption": "Fachada de la iglesia de Santo Toribio"
+        },
+        {
+          "file": "File:Altar Iglesia de Santo Toribio.JPG",
+          "caption": "Retablo del altar mayor"
+        },
+        {
+          "file": "File:Iglesia de Santo Toribio, Cartagena 02.jpg",
+          "caption": "Portada de piedra y puerta de madera"
+        },
+        {
+          "file": "File:Church, Cartagena, Colombia Street Scenes (24336170711).jpg",
+          "caption": "La iglesia entre casas de colores"
+        },
+        {
+          "file": "File:Iglesia de Santo Toribio San Diego. Portón. Cartagena.jpg",
+          "caption": "Detalle del portón"
+        },
+        {
+          "file": "File:Iglesia de Santo Toribio de Mogrovejo.JPG",
+          "caption": "Perspectiva de la iglesia desde la calle"
+        }
+      ]
+    },
+    {
+      "name": "Fuerte de San Sebastián del Pastelillo",
+      "type": "HistoricSite",
+      "categories": [
+        "monumentos-y-sitios-historicos",
+        "naturaleza-y-miradores"
+      ],
+      "shortDescription": "Pequeño fuerte colonial en la isla de Manga, frente a Getsemaní, que protegía la bahía interior de Cartagena.",
+      "description": "El Fuerte de San Sebastián del Pastelillo se ubica en la punta de la isla de Manga, frente al Centro de Convenciones y Getsemaní. Sus muros bajos y su silueta compacta, que le valió el nombre de «pastelillo», se aprecian desde el puente Román y la bahía.\n\nHoy alberga un club de pesca con marina y restaurante, y desde allí hay una vista privilegiada de la ciudad amurallada y de los yates de la bahía.",
+      "address": "Punta de la isla de Manga, frente al Centro de Convenciones",
+      "neighborhood": "Manga",
+      "latitude": 10.414088,
+      "longitude": -75.543736,
+      "history": "Se construyó entre 1741 y 1744, por orden del virrey Sebastián de Eslava, en el sitio del antiguo fuerte de El Boquerón, que en el siglo XVI fue la primera obra defensiva de la bahía. Su forma baja, parecida a la de un pastel, explica el nombre.",
+      "visitorInfo": "El fuerte funciona como club y restaurante: el acceso puede estar sujeto a sus horarios y a consumo. La vista se disfruta también desde el puente Román.",
+      "admission": "Acceso sujeto a los horarios del club y restaurante.",
+      "suggestedDuration": "30 minutos a 1 hora",
+      "bestTimeToVisit": "Al atardecer",
+      "features": [
+        "Arquitectura militar",
+        "Vista a la ciudad amurallada",
+        "Marina",
+        "Restaurante",
+        "Atardeceres"
+      ],
+      "seoTitle": "Fuerte de San Sebastián del Pastelillo, Manga, Cartagena",
+      "seoDescription": "El pequeño fuerte colonial de la isla de Manga, frente a Getsemaní: historia y vista de la bahía y de la ciudad amurallada.",
+      "layout": "Spotlight",
+      "photos": [
+        {
+          "file": "File:Fuerte de San Sebastián del Pastelillo.JPG",
+          "caption": "Garita del fuerte al atardecer"
+        }
+      ]
+    },
+    {
+      "name": "Playa de Bocagrande",
+      "type": "Beach",
+      "categories": [
+        "playas"
+      ],
+      "shortDescription": "La playa urbana más conocida de Cartagena, frente a los edificios de Bocagrande y a pocos minutos del Centro.",
+      "description": "Bocagrande es la península de rascacielos, hoteles y centros comerciales de Cartagena, y su playa es la más cercana al Centro Histórico. Se extiende a lo largo de la avenida San Martín y la carrera Primera, con carpas, sillas y espolones que forman pequeñas ensenadas.\n\nEs una playa animada, de ambiente familiar, ideal para caminar al atardecer, comer pescado frito o tomar una limonada de coco.",
+      "address": "Carrera 1, Bocagrande",
+      "neighborhood": "Bocagrande",
+      "latitude": 10.40479,
+      "longitude": -75.55578,
+      "history": "Bocagrande debe su nombre al antiguo canal natural de acceso a la bahía, «Boca Grande», que fue cerrado en el siglo XVIII con una escollera submarina para obligar a los barcos a entrar por Bocachica. Durante el siglo XX la península se urbanizó y se convirtió en la zona hotelera moderna de la ciudad.",
+      "visitorInfo": "Pregunta el precio de carpas, sillas y servicios antes de usarlos. Hay muchos vendedores: si no quieres comprar, dilo con amabilidad. Respeta las banderas de seguridad y báñate solo en zonas permitidas.",
+      "admission": "Acceso libre a la playa; carpas y sillas con costo.",
+      "suggestedDuration": "Medio día",
+      "bestTimeToVisit": "En la mañana o al atardecer, entre semana",
+      "features": [
+        "Playa urbana",
+        "Carpas y sillas",
+        "Atardeceres",
+        "Restaurantes cercanos",
+        "Ambiente familiar"
+      ],
+      "seoTitle": "Playa de Bocagrande, Cartagena: guía y consejos",
+      "seoDescription": "La playa urbana más cercana al Centro Histórico de Cartagena: qué esperar, precios a acordar, seguridad y el mejor momento para ir.",
+      "layout": "Carousel",
+      "photos": [
+        {
+          "file": "File:Playa Bocagrande - Cartagena, Colombia - January 2016.jpg",
+          "caption": "La playa de Bocagrande vista desde lo alto"
+        },
+        {
+          "file": "File:Playas de Bocagrande, Cartagena de Indias (Colombia).jpg",
+          "caption": "La playa y los edificios en una tarde nublada"
+        },
+        {
+          "file": "File:Playa Bocagrande, Cartagena, Colombia (24285952390).jpg",
+          "caption": "Espolones y ensenadas de Bocagrande"
+        },
+        {
+          "file": "File:Playa Bocagrande, Cartagena, Colombia (24213697699).jpg",
+          "caption": "Sombrillas sobre la arena"
+        },
+        {
+          "file": "File:Playa de Bocagrande, Cartagena, Colombia.jpg",
+          "caption": "Atardecer frente a los edificios"
+        },
+        {
+          "file": "File:Bocagrande, Cartagena 01.jpg",
+          "caption": "La arena y las carpas"
+        },
+        {
+          "file": "File:Sunset on the Playa (beach) Bocagrande, Cartagena, Colombia (24315297776).jpg",
+          "caption": "Windsurf al atardecer"
+        },
+        {
+          "file": "File:Staring at the Sun - Boca Grande, Cartagena, Bolivar.jpg",
+          "caption": "Siluetas en la playa al caer el sol"
+        }
+      ]
+    },
+    {
+      "name": "Fuerte de San Fernando de Bocachica",
+      "type": "HistoricSite",
+      "categories": [
+        "monumentos-y-sitios-historicos",
+        "playas"
+      ],
+      "shortDescription": "Fortaleza del siglo XVIII en la isla de Tierrabomba que custodiaba Bocachica, la entrada a la bahía de Cartagena.",
+      "description": "El Fuerte de San Fernando se levanta a orillas del mar en Bocachica, en la isla de Tierrabomba. Su cortina circular, sus baluartes del Rey y de la Reina y sus bóvedas se recorren en una visita que combina historia y paisaje: enfrente, al otro lado del estrecho, se ve la batería de San José.\n\nEl paseo en lancha desde la ciudad, cruzando la bahía, es parte de la experiencia.",
+      "address": "Bocachica, isla de Tierrabomba",
+      "neighborhood": "Bocachica",
+      "latitude": 10.31933,
+      "longitude": -75.58111,
+      "history": "Tras el sitio de 1741, en el que la armada británica destruyó el antiguo castillo de San Luis de Bocachica, la Corona reorganizó la defensa de la bahía. Se cerró la entrada de Bocagrande con una escollera submarina y se construyó el fuerte de San Fernando, a partir de 1753, para controlar con fuego cruzado el estrecho de Bocachica, que quedó como único acceso navegable.",
+      "visitorInfo": "Se llega en lancha desde el muelle de La Bodeguita. Lleva agua, protector solar y efectivo. Consulta horarios de las lanchas y del fuerte antes de ir.",
+      "admission": "Con costo. Consulta las tarifas vigentes del fuerte y del transporte.",
+      "suggestedDuration": "Medio día, incluido el traslado",
+      "bestTimeToVisit": "En la mañana, cuando el mar suele estar más calmado",
+      "features": [
+        "Arquitectura militar",
+        "Paseo en lancha",
+        "Vista al estrecho de Bocachica",
+        "Frente a la batería de San José",
+        "Patrimonio de la Humanidad"
+      ],
+      "seoTitle": "Fuerte de San Fernando de Bocachica, Tierrabomba",
+      "seoDescription": "La fortaleza que custodiaba la entrada a la bahía de Cartagena: historia, cómo llegar en lancha y consejos para la visita a Bocachica.",
+      "layout": "Spotlight",
+      "photos": [
+        {
+          "file": "File:010 Fuerte San Fernando Cartagena Colombia.JPG",
+          "caption": "Entrada del fuerte frente al mar"
+        },
+        {
+          "file": "File:Vista lateral del Fuerte de San Fernando de Bocachica.jpg",
+          "caption": "El fuerte visto desde una canoa"
+        },
+        {
+          "file": "File:FUERTE DE SAN FERNANDO, CARTAGENA, COLOMBIA.jpg",
+          "caption": "Las murallas del fuerte desde lo alto"
+        },
+        {
+          "file": "File:Castillo San Fernando Cartagena (2).jpg",
+          "caption": "Patio interior y rampas"
+        },
+        {
+          "file": "File:Fuerte de San Fernando de Bocachica 1.jpg",
+          "caption": "Portada y garita"
+        },
+        {
+          "file": "File:Castillo San Fernando Cartagena.jpg",
+          "caption": "Bóvedas alrededor de la plaza de armas"
+        },
+        {
+          "file": "File:FUERTE DE SAN FERNANDO DE BOCACHICA - panoramio.jpg",
+          "caption": "El fuerte a la orilla de la bahía"
+        }
+      ]
+    },
+    {
+      "name": "Islas del Rosario",
+      "type": "NaturalArea",
+      "categories": [
+        "naturaleza-y-miradores",
+        "playas"
+      ],
+      "shortDescription": "Archipiélago de aguas cristalinas y arrecifes de coral, parte de un parque nacional natural frente a Cartagena.",
+      "description": "Las Islas del Rosario son un archipiélago de islas pequeñas, rodeadas de aguas turquesa y arrecifes de coral, al suroeste de Cartagena. Son un destino de playa muy popular desde la ciudad: careteo entre corales, playas de arena clara, hoteles de isla y restaurantes de pescado.\n\nForman parte del Parque Nacional Natural Corales del Rosario y de San Bernardo, que protege arrecifes, praderas marinas y manglares.",
+      "address": "Archipiélago al suroeste de la bahía de Cartagena (salida en lancha desde el muelle de La Bodeguita)",
+      "neighborhood": "Islas del Rosario",
+      "latitude": 10.175,
+      "longitude": -75.75,
+      "history": "Las islas fueron durante siglos tierra de pescadores. En 1977 se creó el parque nacional natural para proteger sus ecosistemas marinos, que hoy son de los más importantes del Caribe colombiano. Varias comunidades afrodescendientes, como la de Orika en Isla Grande, viven en el archipiélago.",
+      "visitorInfo": "Contrata el paseo con operadores formales y verifica qué incluye (traslado, almuerzo, impuesto de muelle y entrada al parque). No toques ni pises los corales, usa protector solar biodegradable y no dejes basura.",
+      "admission": "Se paga la entrada al parque nacional, el impuesto de muelle y el traslado; consulta los valores vigentes.",
+      "suggestedDuration": "Un día completo",
+      "bestTimeToVisit": "Entre diciembre y abril, con menos lluvias; sal temprano para encontrar el mar en calma",
+      "features": [
+        "Arrecifes de coral",
+        "Careteo y buceo",
+        "Playas de arena clara",
+        "Paseo en lancha",
+        "Parque Nacional Natural"
+      ],
+      "seoTitle": "Islas del Rosario desde Cartagena: guía para el paseo",
+      "seoDescription": "Arrecifes de coral, aguas turquesa y un parque nacional frente a Cartagena. Cómo llegar, qué incluye el paseo y consejos de turismo responsable.",
+      "layout": "Carousel",
+      "photos": [
+        {
+          "file": "File:Cocolise Isla Resort, Islas del Rosario (24271362500).jpg",
+          "caption": "Una de las pequeñas islas del archipiélago"
+        },
+        {
+          "file": "File:Cocolise Isla Resort, Islas del Rosario (24484623391).jpg",
+          "caption": "Aguas claras junto a un muelle"
+        },
+        {
+          "file": "File:Cocolise Isla Resort, Islas del Rosario (23940100883).jpg",
+          "caption": "Raíces de manglar"
+        },
+        {
+          "file": "File:Cocolise Isla Resort, Islas del Rosario (23940120653).jpg",
+          "caption": "Llegada en barco a las islas"
+        },
+        {
+          "file": "File:Cocolise Isla Resort, Islas del Rosario (23938766464).jpg",
+          "caption": "Muelle entre manglares"
+        },
+        {
+          "file": "File:Islas del Rosario (140).jpg",
+          "caption": "Playa y mar en calma"
+        },
+        {
+          "file": "File:Cocolise Isla Resort, Islas del Rosario (23938738774).jpg",
+          "caption": "Palmeras frente al mar"
+        }
+      ]
+    },
+    {
+      "name": "Playa Blanca (Barú)",
+      "type": "Beach",
+      "categories": [
+        "playas",
+        "naturaleza-y-miradores"
+      ],
+      "shortDescription": "Playa de arena blanca y agua turquesa en la isla de Barú, a una hora de Cartagena por carretera o en lancha.",
+      "description": "Playa Blanca es una larga playa de arena clara y aguas turquesa en la isla de Barú, al sur de Cartagena. Es de las playas más visitadas de la región: restaurantes de pescado frito, kioscos, carpas y alojamientos sencillos frente al mar.\n\nTemprano en la mañana o al final de la tarde, cuando se van las lanchas de los paseos, la playa recupera su calma.",
+      "address": "Isla de Barú, al sur de la bahía de Cartagena",
+      "neighborhood": "Barú",
+      "latitude": 10.22431,
+      "longitude": -75.60779,
+      "history": "Barú es una isla separada del continente por el Canal del Dique, abierto en la Colonia. Durante siglos fue habitada por comunidades de pescadores afrodescendientes. Con la construcción del puente sobre el canal, Playa Blanca se volvió accesible por carretera y se convirtió en uno de los destinos de playa más populares de Cartagena.",
+      "visitorInfo": "Se llega por carretera (cruzando el puente sobre el Canal del Dique) o en lancha desde la ciudad. Acuerda siempre los precios antes de recibir un servicio. En temporada alta se llena: ve entre semana si buscas tranquilidad.",
+      "admission": "Acceso libre a la playa; carpas, sillas y servicios con costo.",
+      "suggestedDuration": "Un día completo",
+      "bestTimeToVisit": "Entre semana y fuera de temporada alta",
+      "features": [
+        "Arena blanca",
+        "Agua turquesa",
+        "Pescado frito",
+        "Careteo",
+        "Alojamiento frente al mar"
+      ],
+      "seoTitle": "Playa Blanca, Barú: cómo llegar desde Cartagena",
+      "seoDescription": "Arena blanca y agua turquesa en la isla de Barú. Cómo llegar desde Cartagena por carretera o en lancha y consejos para disfrutarla.",
+      "layout": "Spotlight",
+      "photos": [
+        {
+          "file": "File:015 Playa Blanca Beach Cartagena Colombia.JPG",
+          "caption": "Arena blanca y mar turquesa"
+        },
+        {
+          "file": "File:Playa Blanca, Barú.jpg",
+          "caption": "Vista aérea de Playa Blanca"
+        },
+        {
+          "file": "File:012 Playa Blanca from the Boat.JPG",
+          "caption": "La playa vista desde el mar"
+        },
+        {
+          "file": "File:Vista 2 de Playa Blanca - Isla Barú.jpg",
+          "caption": "La orilla de Playa Blanca"
+        },
+        {
+          "file": "File:Vista 6 de Playa Blanca - Isla Barú.jpg",
+          "caption": "Kiosco de palma frente al mar"
+        },
+        {
+          "file": "File:Atardecer en Playa Blanca - Isla Barú 4.jpg",
+          "caption": "Atardecer en Playa Blanca"
+        },
+        {
+          "file": "File:Vista de Playa Blanca - Isla Barú.jpg",
+          "caption": "Aguas claras"
+        },
+        {
+          "file": "File:Playa Blanca Barú.jpg",
+          "caption": "Construcciones de palma a la orilla"
+        }
+      ]
+    },
+    {
+      "name": "La Boquilla",
+      "type": "Beach",
+      "categories": [
+        "playas",
+        "naturaleza-y-miradores"
+      ],
+      "shortDescription": "Corregimiento de pescadores al norte de Cartagena, con playas amplias, manglares y paseos en canoa.",
+      "description": "La Boquilla es un poblado de pescadores afrodescendientes al norte de la ciudad, entre el mar Caribe y la Ciénaga de la Virgen. Sus playas amplias y ventosas son ideales para caminar, practicar kitesurf o comer pescado frito con arroz de coco y patacón en los restaurantes de la orilla.\n\nSu mayor atractivo son los recorridos en canoa por los túneles de manglar, guiados por pescadores de la comunidad.",
+      "address": "Corregimiento de La Boquilla, vía al Mar, norte de Cartagena",
+      "neighborhood": "La Boquilla",
+      "latitude": 10.47604,
+      "longitude": -75.4947,
+      "history": "La Boquilla es una comunidad tradicional de pescadores que ha conservado sus prácticas de pesca artesanal en el mar y en la ciénaga. Su nombre alude a la «boquilla» o pequeña boca que comunica la Ciénaga de la Virgen con el mar. En las últimas décadas la comunidad ha impulsado el ecoturismo en los manglares.",
+      "visitorInfo": "Contrata los paseos en canoa con guías de la comunidad y acuerda el precio antes. Lleva repelente para el manglar. Está a unos 15 a 20 minutos en taxi del Centro Histórico.",
+      "admission": "Acceso libre a la playa; paseos en canoa y servicios con costo.",
+      "suggestedDuration": "Medio día",
+      "bestTimeToVisit": "En la mañana para el manglar; al atardecer para la playa",
+      "features": [
+        "Manglares",
+        "Paseos en canoa",
+        "Pescado frito",
+        "Kitesurf",
+        "Turismo comunitario"
+      ],
+      "seoTitle": "La Boquilla, Cartagena: playa, manglares y canoas",
+      "seoDescription": "Playa de pescadores al norte de Cartagena con paseos en canoa por los manglares, pescado frito y kitesurf. Consejos de turismo comunitario.",
+      "layout": "Mosaic",
+      "photos": [
+        {
+          "file": "File:Boquilla Playa panoramic.jpg",
+          "caption": "Panorámica de la playa de La Boquilla"
+        },
+        {
+          "file": "File:Boats in La Boquilla.jpg",
+          "caption": "Botes de pescadores"
+        },
+        {
+          "file": "File:Thatched Huts at La Boquilla.jpg",
+          "caption": "Kioscos de palma en la playa"
+        },
+        {
+          "file": "File:Fishing nets, La Boquilla.jpg",
+          "caption": "Redes de pesca"
+        },
+        {
+          "file": "File:Playa La Boquilla, Cartagena.jpg",
+          "caption": "La playa amplia de La Boquilla"
+        },
+        {
+          "file": "File:Tormenta caribeña.jpg",
+          "caption": "Un bote en la orilla antes de la tormenta"
+        }
+      ]
+    }
+  ]
+}

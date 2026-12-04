@@ -1,0 +1,68 @@
+@model LocalBusinessDirectory.Application.Content.BlogIndexStats
+@using LocalBusinessDirectory.Application.Content
+@inject IOptions<BlogOptions> BlogConfig
+@{
+    ViewData["Robots"] = "noindex";
+    var last = ViewData["Last"] as BlogIndexReport;
+    var stats = new (string Label, int Value)[]
+    {
+        ("Artículos", Model.Posts), ("Publicados", Model.Published), ("Programados", Model.Scheduled),
+        ("Categorías", Model.Categories), ("Etiquetas", Model.Tags), ("Autores", Model.Authors)
+    };
+}
+<div class="container-page py-8">
+    <h1 class="mb-4 text-3xl font-display font-extrabold">Blog</h1>
+    <partial name="_AdminNav" />
+
+    <p class="mb-6 max-w-3xl text-sm text-gris-600">
+        Los artículos se escriben en Markdown en <code class="rounded bg-gris-100 px-1">@BlogConfig.Value.ContentPath/posts/{año}/MM-DD-slug.md</code>
+        y se indexan en la base de datos al arrancar, al detectar cambios en los archivos@(BlogConfig.Value.WatchForChanges ? null : " (vigilante apagado)")
+        y cada @BlogConfig.Value.RescanMinutes minutos. Solo se procesan los archivos que cambiaron.
+    </p>
+
+    <div class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        @foreach (var (label, value) in stats)
+        {
+            <div class="card p-4">
+                <p class="text-xs font-semibold text-gris-500 uppercase">@label</p>
+                <p class="mt-1 font-display text-2xl font-extrabold">@Format.Number(value)</p>
+            </div>
+        }
+    </div>
+
+    <div class="card mb-6 p-5">
+        <h2 class="font-display text-lg font-bold">Última indexación</h2>
+        @if (last is null)
+        {
+            <p class="mt-2 text-sm text-gris-600">Este proceso aún no ha indexado. @(Model.LastIndexedAt is { } at ? $"Último artículo indexado: {Format.DateTime(at)}." : null)</p>
+        }
+        else
+        {
+            <p class="mt-2 text-sm text-gris-700">
+                @Format.DateTime(last.StartedAt) · @((int)last.Duration.TotalMilliseconds) ms ·
+                @last.Added nuevos · @last.Updated actualizados · @last.Removed eliminados · @last.Unchanged sin cambios
+            </p>
+            @if (last.Errors.Count > 0)
+            {
+                <div class="alert mt-4 border-rojo-200 bg-rojo-50 text-rojo-800" role="alert">
+                    <ul class="list-disc space-y-1 pl-4">
+                        @foreach (var error in last.Errors)
+                        {
+                            <li class="break-all font-mono text-xs">@error</li>
+                        }
+                    </ul>
+                </div>
+            }
+        }
+        <div class="mt-4 flex flex-wrap gap-2">
+            <form method="post" action="/admin/blog/reindexar">
+                <button class="btn-primary">Indexar cambios</button>
+            </form>
+            <form method="post" action="/admin/blog/reindexar" data-confirm="Se volverán a procesar todos los artículos. ¿Continuar?">
+                <input type="hidden" name="completo" value="true" />
+                <button class="btn-secondary">Reindexar todo</button>
+            </form>
+            <a href="/blog" class="btn-ghost">Ver el blog</a>
+        </div>
+    </div>
+</div>

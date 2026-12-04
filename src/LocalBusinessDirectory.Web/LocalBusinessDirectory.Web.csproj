@@ -17,6 +17,8 @@
     <Content Remove="package.json;package-lock.json" />
     <None Include="package.json" />
     <Content Update="App_Data\**" CopyToPublishDirectory="Never" CopyToOutputDirectory="Never" />
+    <!-- Artículos del blog: se publican junto a la aplicación y el indexador los lleva a la base de datos. -->
+    <None Include="Content\Blog\**\*.md" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="LocalBusinessDirectory.IntegrationTests" />

@@ -25,7 +25,7 @@
         <div class="text-carbon">
             <partial name="Search/_SearchBar" model='new SearchBarModel(null, city, "hero")' />
         </div>
-        <div class="-mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+        <div class="-mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 pr-14 text-sm lg:pr-0">
             <form action="/buscar" method="get" data-geo-form class="contents">
                 <input type="hidden" name="lat" data-geo-lat disabled />
                 <input type="hidden" name="lng" data-geo-lng disabled />
@@ -100,10 +100,11 @@
             <h2 id="cat-title" class="section-title">Explora por categoría</h2>
             <a href="/categorias" class="link text-sm">Ver todas</a>
         </div>
-        <div class="mt-6 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+        @* En móvil, 2 columnas con el ícono arriba: en una sola columna las 15 categorías ocupaban más de una pantalla. *@
+        <div class="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5">
             @foreach (var category in Model.Categories)
             {
-                <a href="/categorias/@category.Slug" class="card card-hover group flex items-center gap-3 p-4">
+                <a href="/categorias/@category.Slug" class="card card-hover group flex flex-col items-start gap-2 p-3 min-[420px]:flex-row min-[420px]:items-center min-[420px]:gap-3 sm:p-4">
                     <span class="icon-circle transition-colors group-hover:bg-carbon group-hover:text-amarillo-400"><partial name="UI/_Icon" model="category.Icon" /></span>
                     <span class="min-w-0">
                         <span class="block font-display text-[15px] leading-tight font-bold">@category.Name</span>

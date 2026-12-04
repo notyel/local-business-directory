@@ -1,0 +1,211 @@
+@model BlogPostViewModel
+@using LocalBusinessDirectory.Application.Content
+@inject IOptions<AppOptions> AppConfig
+@{
+    var post = Model.Post;
+    var s = post.Summary;
+    var author = post.Author;
+    var hasPhotos = post.Html.Contains("data-photo-viewer", StringComparison.Ordinal);
+    var baseUrl = AppConfig.Value.BaseUrl.TrimEnd('/');
+    var site = AppConfig.Value.SiteName;
+    var co = System.Globalization.CultureInfo.GetCultureInfo("es-CO");
+    string LongDate(DateOnly d) => d.ToString("d 'de' MMMM 'de' yyyy", co);
+    var url = Uri.EscapeDataString(Model.AbsoluteUrl);
+    var title = Uri.EscapeDataString(s.Title);
+    var networks = new (string Href, string Icon, string Name)[]
+    {
+        ($"https://wa.me/?text={title}%20{url}", "whatsapp", "WhatsApp"),
+        ($"https://www.facebook.com/sharer/sharer.php?u={url}", "facebook", "Facebook"),
+        ($"https://x.com/intent/post?url={url}&text={title}", "x-twitter", "X"),
+        ($"https://www.linkedin.com/sharing/share-offsite/?url={url}", "linkedin", "LinkedIn")
+    };
+}
+@section Styles {
+    @* reviews.css trae el visor de fotos *@
+    <css-bundle files="~/css/features/blog.css, ~/css/features/reviews.css" />
+}
+@section Scripts {
+    @if (hasPhotos)
+    {
+        <js-modules files="~/js/features/review-photos.js, ~/js/features/gallery-layouts.js" />
+    }
+}
+@section Head {
+    @if (!s.IsScheduled)
+    {
+        <link rel="alternate" type="text/markdown" href="@(Model.AbsoluteUrl).md" title="Versión en Markdown" />
+    }
+    <meta property="article:published_time" content="@s.PublishedOn.ToString("yyyy-MM-dd")" />
+    <meta property="article:modified_time" content="@s.LastModified.ToString("yyyy-MM-dd")" />
+    @if (s.CategoryName is not null)
+    {
+        <meta property="article:section" content="@s.CategoryName" />
+    }
+    @Html.JsonLdScript(new Dictionary<string, object?>
+    {
+        ["@context"] = "https://schema.org",
+        ["@type"] = "BlogPosting",
+        ["mainEntityOfPage"] = Model.AbsoluteUrl,
+        ["headline"] = s.Title,
+        ["description"] = s.Description,
+        ["image"] = post.HeroImage is null ? null : baseUrl + post.HeroImage,
+        ["datePublished"] = s.PublishedOn.ToString("yyyy-MM-dd"),
+        ["dateModified"] = s.LastModified.ToString("yyyy-MM-dd"),
+        ["wordCount"] = post.WordCount,
+        ["articleSection"] = s.CategoryName,
+        ["keywords"] = post.Tags.Count == 0 ? null : string.Join(", ", post.Tags.Select(t => t.Name)),
+        ["inLanguage"] = "es-CO",
+        ["author"] = author is null
+            ? new Dictionary<string, object?> { ["@type"] = "Organization", ["name"] = s.AuthorName }
+            : new Dictionary<string, object?> { ["@type"] = "Person", ["name"] = author.Name, ["jobTitle"] = author.JobTitle, ["url"] = baseUrl + author.Url, ["sameAs"] = author.Links.Select(l => l.Url).ToList() },
+        ["publisher"] = new Dictionary<string, object?> { ["@type"] = "Organization", ["name"] = site, ["url"] = baseUrl, ["logo"] = new Dictionary<string, object?> { ["@type"] = "ImageObject", ["url"] = baseUrl + "/brand/icon-512.png" } }
+    })
+}
+
+<article class="blog-post">
+    <header class="blog-hero">
+        <div class="container-page max-w-4xl py-8 lg:py-12">
+            <partial name="Navigation/_Breadcrumbs" model="Model.Breadcrumbs" />
+            <div class="flex flex-wrap items-center gap-2">
+                @if (s.CategorySlug is not null)
+                {
+                    <a href="@BlogPaths.Category(s.CategorySlug)" class="blog-chip">@s.CategoryName</a>
+                }
+                @if (s.IsScheduled)
+                {
+                    <span class="blog-chip blog-chip--scheduled">Programado: se publica el @LongDate(s.PublishedOn)</span>
+                }
+            </div>
+            <h1 class="blog-hero__title mt-3">@s.Title</h1>
+            <p class="blog-hero__intro">@s.Description</p>
+            <p class="blog-meta mt-5">
+                @if (author is not null)
+                {
+                    <span>Por <a href="#autor" class="font-semibold text-carbon hover:underline">@author.Name</a></span>
+                }
+                else
+                {
+                    <span>Por @s.AuthorName</span>
+                }
+                <span aria-hidden="true">·</span>
+                <time datetime="@s.PublishedOn.ToString("yyyy-MM-dd")">@LongDate(s.PublishedOn)</time>
+                <span aria-hidden="true">·</span>
+                <span>@s.ReadingMinutes min de lectura</span>
+            </p>
+            @if (s.WasUpdated)
+            {
+                <p class="blog-updated [&>svg]:mt-0.5 [&>svg]:h-4 [&>svg]:w-4">
+                    <partial name="UI/_Icon" model='"clock"' />
+                    <span>Actualizado el <time datetime="@s.UpdatedOn!.Value.ToString("yyyy-MM-dd")">@LongDate(s.UpdatedOn.Value)</time>@(post.UpdateNote is null ? null : $": {post.UpdateNote}")</span>
+                </p>
+            }
+        </div>
+    </header>
+
+    @if (post.HeroImage is not null)
+    {
+        <div class="container-page max-w-6xl">
+            <figure class="blog-post__figure">
+                <img src="@post.HeroImage" alt="@s.ImageAlt" fetchpriority="high" decoding="async" />
+            </figure>
+        </div>
+    }
+
+    <div class="container-page py-8 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-12 lg:py-12">
+        <aside class="blog-aside" aria-label="Contenido del artículo">
+            @if (post.Toc.Count > 1)
+            {
+                <nav class="blog-toc" aria-labelledby="blog-toc-title">
+                    <p id="blog-toc-title" class="blog-toc__title">En este artículo</p>
+                    <ol>
+                        @foreach (var heading in post.Toc)
+                        {
+                            <li class="@(heading.Level == 3 ? "blog-toc__sub" : null)"><a href="#@heading.Id">@heading.Text</a></li>
+                        }
+                    </ol>
+                </nav>
+            }
+            <div class="blog-share">
+                <p class="blog-toc__title">Compartir</p>
+                <div class="flex flex-wrap gap-2">
+                    @foreach (var n in networks)
+                    {
+                        <a href="@n.Href" target="_blank" rel="noopener nofollow" class="blog-icon-btn" aria-label="Compartir en @n.Name" title="@n.Name"><partial name="UI/_Icon" model="n.Icon" /></a>
+                    }
+                    <button type="button" class="blog-icon-btn" data-share data-share-done="Copiado" data-share-title="@s.Title" data-share-url="@Model.AbsoluteUrl" aria-label="Copiar enlace" title="Copiar enlace"><partial name="UI/_Icon" model='"link"' /><span data-share-label class="sr-only">Copiar enlace</span></button>
+                </div>
+            </div>
+        </aside>
+
+        <div class="min-w-0 max-w-3xl">
+            <div class="blog-prose">
+                @Html.Raw(post.Html)
+            </div>
+
+            @if (post.Tags.Count > 0)
+            {
+                <ul class="mt-8 flex flex-wrap gap-2" aria-label="Temas">
+                    @foreach (var tag in post.Tags)
+                    {
+                        <li><a href="@BlogPaths.Tag(tag.Slug)" class="blog-tag">#@tag.Name</a></li>
+                    }
+                </ul>
+            }
+
+            @if (author is not null)
+            {
+                <section id="autor" class="blog-author" aria-label="Sobre el autor">
+                    @if (author.Image is not null)
+                    {
+                        <img src="@author.Image" alt="@author.Name" width="80" height="80" loading="lazy" class="blog-author__photo" />
+                    }
+                    <div>
+                        <p class="text-xs font-bold tracking-wider text-gris-500 uppercase">Escrito por</p>
+                        <p class="mt-1 font-display text-lg font-extrabold"><a href="@author.Url" class="hover:underline">@author.Name</a></p>
+                        @if (!string.IsNullOrEmpty(author.JobTitle))
+                        {
+                            <p class="text-sm font-medium text-gris-600">@author.JobTitle</p>
+                        }
+                        <p class="mt-2 text-sm leading-relaxed text-gris-700">@author.Bio</p>
+                        <partial name="_AuthorLinks" model="author" />
+                    </div>
+                </section>
+            }
+
+            @if (!post.HideCta)
+            {
+                <section class="blog-cta" aria-labelledby="blog-cta-title">
+                    <h2 id="blog-cta-title" class="font-display text-xl font-extrabold">¿Tienes un negocio?</h2>
+                    <p class="mt-2 text-gris-700">Publícalo gratis en @site: aparece en las búsquedas de tu ciudad con dirección, horarios, WhatsApp y reseñas.</p>
+                    <div class="mt-4 flex flex-wrap gap-3">
+                        <a href="/mis-negocios/registrar" class="btn-primary">Registrar mi negocio</a>
+                        <a href="/planes" class="btn-secondary">Ver planes</a>
+                    </div>
+                </section>
+            }
+        </div>
+    </div>
+</article>
+
+@if (post.Related.Count > 0)
+{
+    <section class="border-t border-gris-200 bg-gris-50" aria-labelledby="blog-related-title">
+        <div class="container-page py-10 lg:py-14">
+            <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+                <h2 id="blog-related-title" class="font-display text-2xl font-extrabold">Sigue leyendo</h2>
+                <a href="@BlogPaths.Home" class="link inline-flex items-center gap-1 text-sm font-semibold">Ver todos los artículos <partial name="UI/_Icon" model='"arrow-right"' /></a>
+            </div>
+            <div class="blog-grid">
+                @foreach (var related in post.Related)
+                {
+                    <partial name="_PostCard" model="related" />
+                }
+            </div>
+        </div>
+    </section>
+}
+
+@if (hasPhotos)
+{
+    <partial name="UI/_PhotoViewer" />
+}

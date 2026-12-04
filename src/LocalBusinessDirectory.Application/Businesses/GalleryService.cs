@@ -230,7 +230,7 @@ public sealed class GalleryService(
             return Result.Success(new FreePhotoSearchResult(text, [], "No fue posible consultar el banco de fotos libres. Intenta de nuevo en unos minutos."));
         }
 
-        var imported = business.Images.Where(i => i.SourceUrl is not null).Select(i => i.SourceUrl!).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var imported = business.Images.Where(i => i.SourceUrl is not null).Select(i => i.SourceUrl!).ToHashSet(StringComparer.Ordinal);
         var candidates = found.Where(c => c.IsLicenseAllowed && !imported.Contains(c.SourcePageUrl)).ToList();
         return Result.Success(new FreePhotoSearchResult(text, candidates));
     }
@@ -272,7 +272,7 @@ public sealed class GalleryService(
             return Result<FreePhotoImportResult>.Invalid("No fue posible consultar el banco de fotos libres. Intenta de nuevo en unos minutos.");
         }
 
-        var imported = business.Images.Where(i => i.SourceUrl is not null).Select(i => i.SourceUrl!).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var imported = business.Images.Where(i => i.SourceUrl is not null).Select(i => i.SourceUrl!).ToHashSet(StringComparer.Ordinal);
         var skipped = new List<string>();
         var saved = new List<string>();
         foreach (var id in ids)

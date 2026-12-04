@@ -143,7 +143,8 @@ public static class Format
 {
     private static readonly CultureInfo Co = CultureInfo.GetCultureInfo("es-CO");
 
-    public static string Cop(long amount) => "$ " + amount.ToString("N0", Co);
+    // Espacio no separable: en tarjetas estrechas el "$" no debe quedar solo al final de una línea.
+    public static string Cop(long amount) => "$ " + amount.ToString("N0", Co);
 
     public static string Number(long value) => value.ToString("N0", Co);
 

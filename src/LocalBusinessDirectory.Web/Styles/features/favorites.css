@@ -1,0 +1,55 @@
+/* Panel de favoritos (Engagement/Favorites): resumen, pestañas por tipo y lista compacta con estado de apertura. */
+@reference "../reference.css";
+@layer components {
+  .fav-panel { @apply rounded-2xl border border-gris-200 bg-white; }
+  .fav-list { container-type: inline-size; }
+
+  .fav-stats { @apply grid grid-cols-2 sm:grid-cols-4; }
+  .fav-stat { @apply border-gris-100 px-4 py-3.5 sm:px-5 [&:nth-child(-n+2)]:border-b sm:[&:nth-child(-n+2)]:border-b-0 [&:nth-child(odd)]:border-r sm:[&:not(:last-child)]:border-r; }
+  .fav-stat-label { @apply text-xs text-gris-600; }
+  .fav-stat-value { @apply mt-1 text-[22px] leading-tight font-bold tabular-nums; }
+
+  .fav-tabs { @apply inline-flex gap-0.5 rounded-xl bg-gris-100 p-[3px]; }
+  .fav-tab { @apply inline-flex min-h-9 items-center gap-1.5 rounded-[9px] px-3.5 text-[13px] font-semibold text-gris-700 hover:text-carbon; }
+  .fav-tab[aria-current="page"] { @apply bg-white text-carbon shadow-sm; }
+  .fav-tab-count { @apply font-medium text-gris-500 tabular-nums; }
+
+  .fav-search { @apply relative flex w-full items-center text-gris-500 sm:w-60; }
+  .fav-search svg { @apply pointer-events-none absolute left-3 h-4 w-4; }
+  .fav-search input { @apply h-10 w-full rounded-xl border border-gris-300 bg-white pr-3 pl-9 text-sm text-carbon placeholder:text-gris-500 focus:border-carbon; }
+
+  .fav-undo { @apply flex items-center justify-between gap-3 rounded-xl bg-carbon py-1.5 pr-1.5 pl-4 text-sm text-white; }
+  .fav-undo[hidden] { @apply hidden; }
+  .fav-undo-btn { @apply min-h-9 rounded-lg px-3 font-semibold text-amarillo-400 hover:bg-white/10; }
+
+  /* Escritorio: columnas Nombre · Estado · Calificación · Acciones. Móvil: nombre arriba, estado y calificación debajo. */
+  .fav-head { @apply hidden border-b border-gris-200 px-5 py-2.5 text-[11px] font-bold tracking-wider text-gris-600 uppercase @3xl:grid; }
+  .fav-row { @apply grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 border-b border-gris-100 px-4 py-3 text-sm hover:bg-gris-50 @3xl:px-5; }
+  /* Después de .fav-row para que las columnas anchas ganen a las de móvil. */
+  .fav-head, .fav-row { @apply @3xl:grid-cols-[minmax(0,1fr)_13rem_8rem_8.5rem] @3xl:gap-4; }
+  .fav-row > :first-child { @apply col-start-1 row-start-1 @3xl:col-auto @3xl:row-auto; }
+  .fav-row > :last-child { @apply col-start-2 row-span-2 row-start-1 @3xl:col-auto @3xl:row-auto; }
+  .fav-row > .fav-status, .fav-row > .fav-rating { @apply col-start-1 pl-[52px] @3xl:col-auto @3xl:pl-0; }
+  .fav-row > .fav-rating { @apply hidden @3xl:flex; }
+  .fav-row[hidden] { @apply hidden; }
+
+  .fav-thumb { @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-gris-100 text-[15px] font-bold text-gris-700; }
+
+  .fav-status { @apply flex min-w-0 items-center gap-2 text-[13px]; }
+  .fav-dot { @apply h-2 w-2 shrink-0 rounded-full; }
+  .fav-status.is-open { @apply text-exito-700; }
+  .fav-status.is-open .fav-dot { @apply bg-exito-600; }
+  .fav-status.is-soon { @apply text-amarillo-800; }
+  .fav-status.is-soon .fav-dot { @apply bg-amarillo-500; }
+  .fav-status.is-closed { @apply text-gris-700; }
+  .fav-status.is-closed .fav-dot { @apply bg-gris-400; }
+  .fav-status-next { @apply text-gris-600; }
+
+  .fav-rating { @apply flex items-center gap-1.5 text-[13px]; }
+  .fav-rating svg { @apply h-3.5 w-3.5 fill-current; }
+
+  .fav-action { @apply hidden min-h-9 items-center rounded-lg px-2.5 text-[13px] font-medium text-carbon hover:bg-gris-100 sm:inline-flex; }
+  .fav-remove { @apply inline-flex h-11 w-11 items-center justify-center rounded-lg text-rojo-600 hover:bg-rojo-50 @3xl:h-9 @3xl:w-9; }
+
+  .fav-foot { @apply px-5 py-2.5 text-[13px] text-gris-600; }
+}

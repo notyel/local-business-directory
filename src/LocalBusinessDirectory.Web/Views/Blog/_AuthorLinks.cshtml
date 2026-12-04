@@ -1,0 +1,25 @@
+@model LocalBusinessDirectory.Application.Content.BlogAuthorDto
+@{
+    // Perfiles públicos del autor. El ícono sale del nombre de la red cuando hay uno de marca; si no, un enlace genérico.
+    string Icon(string label) => label.ToLowerInvariant() switch
+    {
+        "x" or "twitter" => "x-twitter",
+        "facebook" => "facebook",
+        "instagram" => "instagram",
+        "linkedin" => "linkedin",
+        "youtube" => "youtube",
+        "tiktok" => "tiktok",
+        _ => "external"
+    };
+}
+@if (Model.Links.Count > 0)
+{
+    <ul class="mt-3 flex flex-wrap gap-2">
+        @foreach (var link in Model.Links)
+        {
+            <li>
+                <a href="@link.Url" target="_blank" rel="noopener me" class="blog-icon-btn" aria-label="@Model.Name en @link.Label" title="@link.Label"><partial name="UI/_Icon" model="Icon(link.Label)" /></a>
+            </li>
+        }
+    </ul>
+}

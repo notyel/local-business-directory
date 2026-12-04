@@ -1,37 +1,153 @@
-@model PagedResult<BusinessCardDto>
+@model LocalBusinessDirectory.Application.Engagement.FavoriteListDto
 @{
+    // Panel de favoritos: resumen por tipo, pestañas (?tipo=negocios|lugares), buscador sobre la página actual y una
+    // lista compacta con el estado de apertura de cada ficha. Quitar un favorito oculta la fila y ofrece deshacer
+    // (features/favorites-panel.js); sin JS el formulario hace POST y vuelve a esta página.
     Layout = "_AccountLayout";
     ViewData["AccountHeading"] = "Favoritos";
-    ViewData["AccountIntro"] = "Los negocios y lugares que guardaste para volver a encontrarlos rápido.";
+    ViewData["AccountIntro"] = "Sigue el estado de los negocios y lugares que guardaste.";
+    var items = Model.Items;
+    var type = Model.Kind switch { ListingKind.Business => "negocios", ListingKind.Place => "lugares", _ => null };
+    string UrlFor(string? tipo, int page = 1)
+    {
+        var query = new List<string>();
+        if (tipo is not null) { query.Add($"tipo={tipo}"); }
+        if (page > 1) { query.Add($"pagina={page}"); }
+        return query.Count == 0 ? "/favoritos" : "/favoritos?" + string.Join("&", query);
+    }
+    var here = UrlFor(type, items.Page);
+    var tabs = new (string? Type, string Label, int Count)[]
+    {
+        (null, "Todos", Model.TotalCount), ("negocios", "Negocios", Model.BusinessCount), ("lugares", "Lugares", Model.PlaceCount)
+    };
+    var openNow = items.Items.Count(c => c.OpenState == OpenState.Open);
+    var nowCo = TimeOnly.FromDateTime(OpeningHours.ToColombiaTime(DateTime.UtcNow)).ToTimeSpan();
 }
 @if (Model.TotalCount == 0)
 {
-    <div class="card p-10 text-center">
+    <div class="fav-panel p-10 text-center">
         <p class="text-lg font-semibold">Aún no tienes favoritos.</p>
-        <p class="mt-2 text-slate-600">Guarda negocios con el botón «Guardar» de su ficha para encontrarlos rápido.</p>
+        <p class="mt-2 text-gris-600">Guarda negocios con el botón «Guardar» de su ficha para encontrarlos rápido.</p>
         <a href="/buscar" class="btn-primary mt-4">Explorar negocios</a>
     </div>
 }
 else
 {
-    <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-        @foreach (var card in Model.Items)
-        {
-            <div class="relative">
-                <partial name="Cards/_ListingCard" model="card" />
-                <form method="post" action="/favoritos/@card.Id" class="absolute right-3 top-3">
-                    <input type="hidden" name="favorite" value="false" />
-                    <input type="hidden" name="returnUrl" value="/favoritos" />
-                    <button type="submit" class="rounded-full bg-white/90 p-2 text-red-600 shadow hover:bg-white" title="Quitar de favoritos" aria-label="Quitar @card.Name de favoritos"><partial name="UI/_Icon" model='"x"' /></button>
-                </form>
+    <div class="space-y-5" data-fav-panel>
+        <section aria-label="Resumen de favoritos" class="fav-panel fav-stats">
+            <div class="fav-stat"><p class="fav-stat-label">Guardados</p><p class="fav-stat-value" data-fav-count="all">@Model.TotalCount</p></div>
+            <div class="fav-stat"><p class="fav-stat-label">Negocios</p><p class="fav-stat-value" data-fav-count="Business">@Model.BusinessCount</p></div>
+            <div class="fav-stat"><p class="fav-stat-label">Lugares</p><p class="fav-stat-value" data-fav-count="Place">@Model.PlaceCount</p></div>
+            <div class="fav-stat">
+                <p class="fav-stat-label">Abiertos ahora@(items.TotalPages > 1 ? " (esta página)" : "")</p>
+                <p class="fav-stat-value text-exito-700" data-fav-count="open">@openNow</p>
             </div>
-        }
+        </section>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <nav aria-label="Filtrar favoritos" class="fav-tabs">
+                @foreach (var tab in tabs)
+                {
+                    <a href="@UrlFor(tab.Type)" class="fav-tab" aria-current="@(tab.Type == type ? "page" : null)">@tab.Label <span class="fav-tab-count">@tab.Count</span></a>
+                }
+            </nav>
+            <label class="fav-search">
+                <span class="sr-only">Buscar en esta página de favoritos</span>
+                <partial name="UI/_Icon" model='"search"' />
+                <input type="search" placeholder="Buscar por nombre" autocomplete="off" data-fav-search />
+            </label>
+        </div>
+
+        <div class="fav-undo" role="status" aria-live="polite" hidden data-fav-undo>
+            <span data-fav-undo-text></span>
+            <button type="button" class="fav-undo-btn" data-fav-undo-btn>Deshacer</button>
+        </div>
+
+        <section aria-label="Lista de favoritos" class="fav-panel fav-list overflow-hidden">
+            @if (items.Items.Count == 0)
+            {
+                <p class="px-5 py-10 text-center text-gris-600">No tienes @(type == "lugares" ? "lugares" : "negocios") en favoritos.</p>
+            }
+            else
+            {
+                <div class="fav-head" aria-hidden="true"><span>Nombre</span><span>Estado</span><span>Calificación</span><span class="text-right">Acciones</span></div>
+                <ul data-fav-list>
+                    @foreach (var card in items.Items)
+                    {
+                        var open = card.OpenState == OpenState.Open;
+                        var closingSoon = open && card.NextChange is { DaysAhead: 0 } c && c.Time.ToTimeSpan() - nowCo < TimeSpan.FromHours(1);
+                        var tone = closingSoon ? "is-soon" : open ? "is-open" : "is-closed";
+                        var thumb = card.LogoUrl ?? card.CoverUrl;
+                        <li class="fav-row" data-fav-row data-name="@card.Name.ToLowerInvariant()" data-kind="@card.Kind" data-open="@(open ? "true" : "false")">
+                            <div class="flex min-w-0 items-center gap-3">
+                                @if (thumb is not null)
+                                {
+                                    <img src="@thumb" alt="" class="fav-thumb object-cover" loading="lazy" width="40" height="40" />
+                                }
+                                else
+                                {
+                                    <span class="fav-thumb" aria-hidden="true">@card.Name[..1].ToUpperInvariant()</span>
+                                }
+                                <div class="min-w-0">
+                                    <p class="flex min-w-0 items-center gap-1.5 font-semibold">
+                                        <a href="@card.Url" class="truncate hover:underline">@card.Name</a>
+                                        @if (card.IsVerified && !card.IsPlace)
+                                        {
+                                            <span class="shrink-0 text-info-600" title="Negocio verificado"><partial name="UI/_Icon" model='"badge-check"' /><span class="sr-only">Verificado</span></span>
+                                        }
+                                    </p>
+                                    <p class="truncate text-[13px] text-gris-600">@(card.IsPlace ? "Lugar" : "Negocio") · @card.CategoryName · @card.MunicipalityName</p>
+                                </div>
+                            </div>
+                            <div class="fav-status @tone">
+                                @if (card.OpenState == OpenState.Unknown)
+                                {
+                                    <span class="text-gris-500">Sin horario</span>
+                                }
+                                else
+                                {
+                                    <span class="fav-dot" aria-hidden="true"></span>
+                                    <span><strong class="font-semibold">@(closingSoon ? "Cierra pronto" : open ? "Abierto" : "Cerrado")</strong>@if (card.NextChange is { } change) { <span class="fav-status-next"> · @Format.NextChange(change)</span> }</span>
+                                }
+                            </div>
+                            <div class="fav-rating">
+                                @if (card.ReviewCount > 0)
+                                {
+                                    <span class="text-amarillo-500" aria-hidden="true"><partial name="UI/_Icon" model='"star"' /></span>
+                                    <strong class="font-semibold">@Format.Rating(card.RatingAverage)</strong>
+                                    <span class="text-gris-500">(@Format.Number(card.ReviewCount))</span>
+                                    <span class="sr-only">de 5, @Format.Plural(card.ReviewCount, "reseña", "reseñas")</span>
+                                }
+                                else
+                                {
+                                    <span class="text-gris-500">Sin reseñas</span>
+                                }
+                            </div>
+                            <div class="flex items-center justify-end gap-1">
+                                <a href="@card.Url" class="fav-action">Ver ficha</a>
+                                <form method="post" action="/favoritos/@card.Id" data-fav-remove>
+                                    <input type="hidden" name="favorite" value="false" />
+                                    <input type="hidden" name="returnUrl" value="@here" />
+                                    <button type="submit" class="fav-remove" title="Quitar de favoritos" aria-label="Quitar @card.Name de favoritos">
+                                        <svg viewBox="0 0 24 24" class="h-[18px] w-[18px] fill-current" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" /></svg>
+                                    </button>
+                                </form>
+                            </div>
+                        </li>
+                    }
+                </ul>
+                <p class="hidden px-5 py-8 text-center text-gris-600" data-fav-empty>Ningún favorito de esta página coincide con la búsqueda.</p>
+                <div class="fav-foot">
+                    <span>Mostrando @items.Items.Count de @items.TotalCount</span>
+                </div>
+            }
+        </section>
+        <partial name="Navigation/_Pager" model='new PagerModel(items.Page, items.TotalPages, p => UrlFor(type, p))' />
     </div>
-    <partial name="Navigation/_Pager" model='new PagerModel(Model.Page, Model.TotalPages, p => $"/favoritos?pagina={p}")' />
 }
 @section Styles {
-    <css-bundle files="~/css/features/listing-cards.css" />
+    <css-bundle files="~/css/features/favorites.css" />
 }
 @section Scripts {
-    <js-modules files="~/js/features/favorites.js, ~/js/features/card-gallery.js, ~/js/features/tracking.js" />
+    <js-modules files="~/js/features/favorites-panel.js" />
 }

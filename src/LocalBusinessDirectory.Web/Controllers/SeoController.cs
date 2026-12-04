@@ -1,5 +1,6 @@
 using System.Text;
 using System.Xml;
+using LocalBusinessDirectory.Application.Content;
 using LocalBusinessDirectory.Application.Monetization;
 using LocalBusinessDirectory.Application.Seo;
 using LocalBusinessDirectory.Web.Infrastructure;
@@ -42,7 +43,7 @@ public sealed class SeoController(ISeoService seo, IOptions<AppOptions> options,
     /// sus secciones y los precios vigentes de los planes, para que respondan con datos correctos y citen la fuente.
     /// </summary>
     [HttpGet("llms.txt")]
-    public async Task<IActionResult> Llms([FromServices] IPlanAdminService plans, [FromServices] IOptions<LegalOptions> legal, CancellationToken cancellationToken)
+    public async Task<IActionResult> Llms([FromServices] IPlanAdminService plans, [FromServices] IBlogService blog, [FromServices] IOptions<LegalOptions> legal, CancellationToken cancellationToken)
     {
         var text = await cache.GetOrCreateAsync("seo:llms", async entry =>
         {
@@ -82,6 +83,15 @@ public sealed class SeoController(ISeoService seo, IOptions<AppOptions> options,
                 .AppendLine($"- [Directorio por departamento]({BaseUrl}/directorio): Negocios por departamento, municipio y categoría (por ejemplo /directorio/bolivar/cartagena-de-indias).")
                 .AppendLine($"- [Lugares de interés]({BaseUrl}/lugares): Monumentos, sitios históricos, plazas, parques, playas y museos con historia, horarios y cómo llegar.")
                 .AppendLine()
+                .AppendLine("## Blog")
+                .AppendLine()
+                .AppendLine($"- [Blog]({BaseUrl}/blog): Guías para dueños de negocios locales. Cada artículo tiene su versión en Markdown agregando .md al final de su URL.");
+            foreach (var post in await blog.GetLatestAsync(10, cancellationToken))
+            {
+                sb.AppendLine($"- [{post.Title}]({BaseUrl}{post.Url}.md): {post.Description}");
+            }
+
+            sb.AppendLine()
                 .AppendLine("## Para negocios")
                 .AppendLine()
                 .AppendLine($"- [Planes y precios]({BaseUrl}/planes): Plan gratis y planes pagos con precio mensual, comparativa, destacados por municipio, departamento o país y preguntas frecuentes.")
@@ -112,6 +122,7 @@ public sealed class SeoController(ISeoService seo, IOptions<AppOptions> options,
             {
                 w.WriteStartElement("sitemapindex", Ns);
                 WriteSitemap(w, $"{BaseUrl}/sitemaps/directorio.xml");
+                WriteSitemap(w, $"{BaseUrl}/sitemaps/blog.xml");
                 for (var i = 1; i <= count; i++)
                 {
                     WriteSitemap(w, $"{BaseUrl}/sitemaps/negocios-{i}.xml");
@@ -130,6 +141,24 @@ public sealed class SeoController(ISeoService seo, IOptions<AppOptions> options,
         {
             entry.AbsoluteExpirationRelativeToNow = CacheDuration;
             return UrlSet(await seo.GetDirectoryUrlsAsync(cancellationToken));
+        });
+        return Content(xml!, "application/xml", Encoding.UTF8);
+    }
+
+    /// <summary>Artículos publicados del blog (los programados no entran hasta su fecha), más la portada y sus categorías.</summary>
+    [HttpGet("sitemaps/blog.xml")]
+    public async Task<IActionResult> BlogSitemap([FromServices] IBlogService blog, [FromServices] IBlogIndexStatus status, CancellationToken cancellationToken)
+    {
+        // La clave cambia con el día (programados que se publican) y con cada indexación de este proceso.
+        var xml = await cache.GetOrCreateAsync($"sitemap:blog:{blog.Today:yyyyMMdd}:{status.Version}", async entry =>
+        {
+            entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(15);
+            var posts = await blog.GetSitemapAsync(cancellationToken);
+            var categories = (await blog.ListAsync(new BlogQuery(), 1, cancellationToken)).Categories;
+            var urls = new List<SitemapUrl> { new(BlogPaths.Home, posts.Count > 0 ? posts.Max(p => p.LastModified).ToDateTime(TimeOnly.MinValue) : null) };
+            urls.AddRange(categories.Select(c => new SitemapUrl(BlogPaths.Category(c.Slug), null)));
+            urls.AddRange(posts.Select(p => new SitemapUrl(p.Path, p.LastModified.ToDateTime(TimeOnly.MinValue))));
+            return UrlSet(urls);
         });
         return Content(xml!, "application/xml", Encoding.UTF8);
     }

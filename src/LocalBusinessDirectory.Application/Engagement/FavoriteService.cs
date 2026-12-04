@@ -8,12 +8,21 @@ namespace LocalBusinessDirectory.Application.Engagement;
 
 public sealed record FavoriteToggleResult(bool IsFavorite, int FavoriteCount);
 
+/// <summary>Página de favoritos del panel: la lista (filtrada por tipo si se pide) y los totales por tipo de todos los guardados.</summary>
+public sealed record FavoriteListDto(PagedResult<BusinessCardDto> Items, ListingKind? Kind, int BusinessCount, int PlaceCount)
+{
+    public int TotalCount => BusinessCount + PlaceCount;
+}
+
 public interface IFavoriteRepository
 {
     Task<Favorite?> FindAsync(Guid userId, Guid businessId, CancellationToken cancellationToken = default);
     void Add(Favorite favorite);
     void Remove(Favorite favorite);
-    Task<PagedResult<Guid>> ListBusinessIdsAsync(Guid userId, int page, int pageSize, CancellationToken cancellationToken = default);
+    Task<PagedResult<Guid>> ListBusinessIdsAsync(Guid userId, int page, int pageSize, CancellationToken cancellationToken = default, ListingKind? kind = null);
+
+    /// <summary>Cuántas fichas publicadas de cada tipo tiene guardadas el usuario.</summary>
+    Task<IReadOnlyDictionary<ListingKind, int>> CountByKindAsync(Guid userId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Guid>> ListAllBusinessIdsAsync(Guid userId, int max, CancellationToken cancellationToken = default);
 }
 
@@ -24,7 +33,7 @@ public interface IFavoriteService
 
     /// <summary>Fichas guardadas por el usuario (estado del corazón en las tarjetas), hasta las 1000 más recientes.</summary>
     Task<IReadOnlySet<Guid>> GetFavoriteIdsAsync(Guid userId, CancellationToken cancellationToken = default);
-    Task<PagedResult<BusinessCardDto>> ListAsync(Guid userId, int page, CancellationToken cancellationToken = default);
+    Task<FavoriteListDto> ListAsync(Guid userId, int page, ListingKind? kind = null, CancellationToken cancellationToken = default);
 }
 
 public sealed class FavoriteService(
@@ -76,11 +85,13 @@ public sealed class FavoriteService(
     public async Task<IReadOnlySet<Guid>> GetFavoriteIdsAsync(Guid userId, CancellationToken cancellationToken = default) =>
         (await favorites.ListAllBusinessIdsAsync(userId, 1000, cancellationToken)).ToHashSet();
 
-    public async Task<PagedResult<BusinessCardDto>> ListAsync(Guid userId, int page, CancellationToken cancellationToken = default)
+    public async Task<FavoriteListDto> ListAsync(Guid userId, int page, ListingKind? kind = null, CancellationToken cancellationToken = default)
     {
         var (p, size) = Paging.Normalize(page, 20);
-        var ids = await favorites.ListBusinessIdsAsync(userId, p, size, cancellationToken);
+        var ids = await favorites.ListBusinessIdsAsync(userId, p, size, cancellationToken, kind);
         var cards = await directory.GetCardsAsync(ids.Items, cancellationToken);
-        return new PagedResult<BusinessCardDto>(cards, ids.Page, ids.PageSize, ids.TotalCount);
+        var counts = await favorites.CountByKindAsync(userId, cancellationToken);
+        return new FavoriteListDto(new PagedResult<BusinessCardDto>(cards, ids.Page, ids.PageSize, ids.TotalCount), kind,
+            counts.GetValueOrDefault(ListingKind.Business), counts.GetValueOrDefault(ListingKind.Place));
     }
 }

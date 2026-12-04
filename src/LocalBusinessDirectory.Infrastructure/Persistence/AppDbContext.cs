@@ -1,6 +1,7 @@
 using LocalBusinessDirectory.Application.Common;
 using LocalBusinessDirectory.Domain.Businesses;
 using LocalBusinessDirectory.Domain.Catalog;
+using LocalBusinessDirectory.Domain.Content;
 using LocalBusinessDirectory.Domain.Engagement;
 using LocalBusinessDirectory.Domain.Geography;
 using LocalBusinessDirectory.Domain.Identity;
@@ -50,6 +51,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<FeaturedListing> FeaturedListings => Set<FeaturedListing>();
     public DbSet<AdCampaign> AdCampaigns => Set<AdCampaign>();
     public DbSet<BillingOrder> BillingOrders => Set<BillingOrder>();
+
+    public DbSet<BlogPost> BlogPosts => Set<BlogPost>();
+    public DbSet<BlogCategory> BlogCategories => Set<BlogCategory>();
+    public DbSet<BlogTag> BlogTags => Set<BlogTag>();
+    public DbSet<BlogPostTag> BlogPostTags => Set<BlogPostTag>();
+    public DbSet<BlogAuthor> BlogAuthors => Set<BlogAuthor>();
 
     public DbSet<BusinessEvent> BusinessEvents => Set<BusinessEvent>();
     public DbSet<EmailMessage> EmailMessages => Set<EmailMessage>();

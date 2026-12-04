@@ -784,11 +784,12 @@ public sealed class EngagementController(
     }
 
     [HttpGet("favoritos")]
-    public async Task<IActionResult> Favorites([FromQuery(Name = "pagina")] int page, CancellationToken cancellationToken)
+    public async Task<IActionResult> Favorites([FromQuery(Name = "pagina")] int page, [FromQuery(Name = "tipo")] string? type, CancellationToken cancellationToken)
     {
         ViewData["Title"] = "Mis favoritos";
         ViewData["Robots"] = "noindex";
-        return View(await favorites.ListAsync(CurrentUserId, page, cancellationToken));
+        ListingKind? kind = type switch { "negocios" => ListingKind.Business, "lugares" => ListingKind.Place, _ => null };
+        return View(await favorites.ListAsync(CurrentUserId, page, kind, cancellationToken));
     }
 
     [HttpGet("negocios/{slug}/reportar")]

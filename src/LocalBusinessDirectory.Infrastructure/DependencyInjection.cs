@@ -3,6 +3,7 @@ using LocalBusinessDirectory.Application.Analytics;
 using LocalBusinessDirectory.Application.Businesses;
 using LocalBusinessDirectory.Application.Catalog;
 using LocalBusinessDirectory.Application.Common;
+using LocalBusinessDirectory.Application.Content;
 using LocalBusinessDirectory.Application.Directory;
 using LocalBusinessDirectory.Application.Engagement;
 using LocalBusinessDirectory.Application.Geography;
@@ -11,6 +12,7 @@ using LocalBusinessDirectory.Application.Moderation;
 using LocalBusinessDirectory.Application.Monetization;
 using LocalBusinessDirectory.Application.Notifications;
 using LocalBusinessDirectory.Application.Seo;
+using LocalBusinessDirectory.Infrastructure.Blog;
 using LocalBusinessDirectory.Infrastructure.Persistence;
 using LocalBusinessDirectory.Infrastructure.Repositories;
 using LocalBusinessDirectory.Infrastructure.Services;
@@ -62,6 +64,7 @@ public static class DependencyInjection
         services.AddOptions<BootstrapOptions>().Bind(configuration.GetSection(BootstrapOptions.SectionName));
         services.AddOptions<BillingOptions>().Bind(configuration.GetSection(BillingOptions.SectionName));
         services.AddOptions<AnalyticsOptions>().Bind(configuration.GetSection(AnalyticsOptions.SectionName));
+        services.AddOptions<BlogOptions>().Bind(configuration.GetSection(BlogOptions.SectionName));
 
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ISessionRepository, SessionRepository>();
@@ -86,6 +89,9 @@ public static class DependencyInjection
         services.AddScoped<IAnalyticsRepository, AnalyticsRepository>();
         services.AddScoped<ISeoRepository, SeoRepository>();
         services.AddScoped<IDashboardRepository, DashboardRepository>();
+        services.AddScoped<IBlogRepository, BlogRepository>();
+        services.AddSingleton<BlogMarkdownProcessor>();
+        services.AddScoped<IBlogIndexer, BlogIndexer>();
 
         services.AddSingleton<IFileStorage, LocalFileStorage>();
         services.AddSingleton<LocalFileStorage>(sp => (LocalFileStorage)sp.GetRequiredService<IFileStorage>());
@@ -103,6 +109,7 @@ public static class DependencyInjection
         services.AddScoped<IEmailDispatcher, EmailDispatcher>();
         services.AddHostedService<EmailDispatcherHostedService>();
         services.AddHostedService<MaintenanceHostedService>();
+        services.AddHostedService<BlogIndexHostedService>();
         return services;
     }
 }

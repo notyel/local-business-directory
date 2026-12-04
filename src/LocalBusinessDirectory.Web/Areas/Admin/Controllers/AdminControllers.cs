@@ -472,3 +472,43 @@ public sealed class AuditController(IAuditService audit) : AdminController
         return View(await audit.SearchAsync(accion, entidad, id, pagina, cancellationToken));
     }
 }
+
+/// <summary>Estado del índice del blog y reindexación manual (p. ej. tras subir artículos con el vigilante apagado).</summary>
+[Route("admin/blog")]
+public sealed class BlogAdminController(
+    LocalBusinessDirectory.Application.Content.IBlogService blog,
+    LocalBusinessDirectory.Application.Content.IBlogIndexer indexer,
+    LocalBusinessDirectory.Application.Content.IBlogIndexStatus status,
+    IAuditService audit,
+    IUnitOfWork unitOfWork) : AdminController
+{
+    [HttpGet("")]
+    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    {
+        ViewData["Title"] = "Blog";
+        ViewData["Last"] = status.Last;
+        return View(await blog.GetStatsAsync(cancellationToken));
+    }
+
+    [HttpPost("reindexar")]
+    public async Task<IActionResult> Reindex(bool completo, CancellationToken cancellationToken)
+    {
+        var report = await indexer.SyncAsync(force: completo, cancellationToken);
+        audit.Record(CurrentActor, "blog.reindex", "Blog", null, new { completo, report.Added, report.Updated, report.Removed, Errors = report.Errors.Count });
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        if (report.Skipped)
+        {
+            FlashError("Otra indexación está en curso. Intenta de nuevo en unos segundos.");
+        }
+        else if (report.Errors.Count > 0)
+        {
+            FlashError($"Indexación terminada con {report.Errors.Count} archivo(s) con errores. Revisa el detalle.");
+        }
+        else
+        {
+            Flash($"Blog indexado: {report.Added} nuevos, {report.Updated} actualizados, {report.Removed} eliminados, {report.Unchanged} sin cambios.");
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+}

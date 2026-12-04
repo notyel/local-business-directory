@@ -30,6 +30,7 @@ StartupConfiguration.Apply(builder);
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(configuration);
 builder.Services.Configure<AppOptions>(configuration.GetSection(AppOptions.SectionName));
+builder.Services.AddSingleton<LocalBusinessDirectory.Application.Content.IBlogTokenProvider, SiteBlogTokenProvider>();
 builder.Services.Configure<LegalOptions>(configuration.GetSection(LegalOptions.SectionName));
 builder.Services.Configure<GoogleMapsOptions>(configuration.GetSection(GoogleMapsOptions.SectionName));
 builder.Services.AddSingleton<IAppUrls, AppUrls>();

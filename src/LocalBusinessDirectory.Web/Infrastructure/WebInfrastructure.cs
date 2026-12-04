@@ -163,3 +163,14 @@ public static class FlashMessages
     public const string Success = "flash:success";
     public const string Error = "flash:error";
 }
+
+/// <summary>Marcadores del sitio para los artículos del blog: <c>{{sitio.nombre}}</c> y <c>{{sitio.url}}</c>.</summary>
+public sealed class SiteBlogTokenProvider(IOptions<AppOptions> options) : LocalBusinessDirectory.Application.Content.IBlogTokenProvider
+{
+    public Task<IReadOnlyDictionary<string, string>> GetTokensAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["sitio.nombre"] = options.Value.SiteName,
+            ["sitio.url"] = options.Value.BaseUrl.TrimEnd('/')
+        });
+}

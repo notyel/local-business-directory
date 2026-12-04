@@ -1,0 +1,4 @@
+# Los scripts se versionan con LF
+*.sql text eol=lf
+*.ps1 text eol=lf
+database/**/*.json text eol=lf

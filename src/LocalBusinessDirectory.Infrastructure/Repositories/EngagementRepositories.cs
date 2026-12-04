@@ -145,12 +145,21 @@ public sealed class FavoriteRepository(AppDbContext db) : IFavoriteRepository
 
     public void Remove(Favorite favorite) => db.Favorites.Remove(favorite);
 
-    public Task<PagedResult<Guid>> ListBusinessIdsAsync(Guid userId, int page, int pageSize, CancellationToken cancellationToken = default) =>
-        db.Favorites.AsNoTracking()
-            .Where(f => f.UserId == userId && f.Business.Status == BusinessStatus.Published)
+    public Task<PagedResult<Guid>> ListBusinessIdsAsync(Guid userId, int page, int pageSize, CancellationToken cancellationToken = default, ListingKind? kind = null) =>
+        Published(userId)
+            .Where(f => kind == null || f.Business.Kind == kind)
             .OrderByDescending(f => f.CreatedAt)
             .Select(f => f.BusinessId)
             .ToPagedAsync(page, pageSize, cancellationToken);
+
+    public async Task<IReadOnlyDictionary<ListingKind, int>> CountByKindAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        await Published(userId)
+            .GroupBy(f => f.Business.Kind)
+            .Select(g => new { g.Key, Count = g.Count() })
+            .ToDictionaryAsync(g => g.Key, g => g.Count, cancellationToken);
+
+    private IQueryable<Favorite> Published(Guid userId) =>
+        db.Favorites.AsNoTracking().Where(f => f.UserId == userId && f.Business.Status == BusinessStatus.Published);
 
     public async Task<IReadOnlyList<Guid>> ListAllBusinessIdsAsync(Guid userId, int max, CancellationToken cancellationToken = default) =>
         await db.Favorites.AsNoTracking()

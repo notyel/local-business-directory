@@ -3,6 +3,7 @@ using LocalBusinessDirectory.Application.Analytics;
 using LocalBusinessDirectory.Application.Businesses;
 using LocalBusinessDirectory.Application.Catalog;
 using LocalBusinessDirectory.Application.Common;
+using LocalBusinessDirectory.Application.Content;
 using LocalBusinessDirectory.Application.Directory;
 using LocalBusinessDirectory.Application.Engagement;
 using LocalBusinessDirectory.Application.Geography;
@@ -52,6 +53,10 @@ public static class DependencyInjection
         services.AddScoped<IAdvertisingService, AdvertisingService>();
         services.AddScoped<IAnalyticsService, AnalyticsService>();
         services.AddScoped<ISeoService, SeoService>();
+
+        services.AddSingleton<IBlogIndexStatus, BlogIndexStatus>();
+        services.AddScoped<IBlogService, BlogService>();
+        services.AddScoped<IBlogTokenProvider, PlanBlogTokenProvider>();
         return services;
     }
 }

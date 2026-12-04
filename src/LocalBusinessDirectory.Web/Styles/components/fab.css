@@ -6,9 +6,12 @@
     bottom: calc(4rem + env(safe-area-inset-bottom) + 1rem);
   }
   @media (min-width: 64rem) { .fav-fab { bottom: 1.5rem; } }
+  /* Móvil: se esconde al bajar por la página (features/favorites-fab.js) y es un poco más pequeño. */
+  .fav-fab { transition: transform 0.25s ease, opacity 0.2s ease; }
+  .fav-fab.is-tucked { transform: translateY(calc(100% + 6rem)); opacity: 0; pointer-events: none; }
 
   .fav-fab-button {
-    @apply relative grid h-14 w-14 cursor-pointer place-items-center rounded-full bg-rojo-500 text-white shadow-lg ring-4 ring-white/70 transition hover:bg-rojo-600 focus-visible:outline-none focus-visible:ring-amarillo-300 active:scale-95;
+    @apply relative grid h-12 w-12 lg:h-14 lg:w-14 cursor-pointer place-items-center rounded-full bg-rojo-500 text-white shadow-lg ring-4 ring-white/70 transition hover:bg-rojo-600 focus-visible:outline-none focus-visible:ring-amarillo-300 active:scale-95;
     box-shadow: 0 10px 24px -8px rgb(233 45 53 / 0.6);
   }
   .fav-fab-heart { @apply h-6 w-6; fill: currentColor; transition: transform 0.2s ease, opacity 0.2s ease; }
@@ -36,6 +39,6 @@
   .fav-fab-option-icon > svg { @apply h-4 w-4; }
 
   @media (prefers-reduced-motion: reduce) {
-    .fav-fab-panel, .fav-fab-heart, .fav-fab-x { transition: none; }
+    .fav-fab, .fav-fab-panel, .fav-fab-heart, .fav-fab-x { transition: none; }
   }
 }

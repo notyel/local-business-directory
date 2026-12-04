@@ -1,0 +1,44 @@
+@model LocalBusinessDirectory.Application.Content.BlogPostSummary
+@{
+    // Tarjeta de artículo. Con ViewData["Featured"] = true ocupa todo el ancho (artículo destacado de la portada).
+    var featured = ViewData["Featured"] as bool? == true;
+    var co = System.Globalization.CultureInfo.GetCultureInfo("es-CO");
+}
+<article class="blog-card @(featured ? "blog-card--featured" : null)">
+    <a href="@Model.Url" class="blog-card__media" tabindex="-1" aria-hidden="true">
+        @if (!string.IsNullOrEmpty(Model.ThumbnailImage))
+        {
+            <img src="@Model.ThumbnailImage" alt="" loading="@(featured ? "eager" : "lazy")" decoding="async" />
+        }
+        else
+        {
+            <span class="blog-card__placeholder [&>svg]:h-12 [&>svg]:w-12"><partial name="UI/_Icon" model='"book-open"' /></span>
+        }
+    </a>
+    <div class="blog-card__body">
+        <div class="flex flex-wrap items-center gap-2">
+            @if (Model.CategorySlug is not null)
+            {
+                <a href="@LocalBusinessDirectory.Application.Content.BlogPaths.Category(Model.CategorySlug)" class="blog-chip">@Model.CategoryName</a>
+            }
+            @if (Model.IsScheduled)
+            {
+                <span class="blog-chip blog-chip--scheduled">Programado: @Model.PublishedOn.ToString("d 'de' MMMM", co)</span>
+            }
+        </div>
+        @if (featured)
+        {
+            <h2 class="blog-card__title"><a href="@Model.Url">@Model.Title</a></h2>
+        }
+        else
+        {
+            <h3 class="blog-card__title"><a href="@Model.Url">@Model.Title</a></h3>
+        }
+        <p class="blog-card__excerpt">@Model.Description</p>
+        <p class="blog-meta">
+            <time datetime="@Model.PublishedOn.ToString("yyyy-MM-dd")">@Model.PublishedOn.ToString("d MMM yyyy", co)</time>
+            <span aria-hidden="true">·</span>
+            <span>@Model.ReadingMinutes min de lectura</span>
+        </p>
+    </div>
+</article>
