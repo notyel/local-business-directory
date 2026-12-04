@@ -6,6 +6,7 @@ namespace LocalBusinessDirectory.Infrastructure.Persistence;
 /// <summary>Fábrica usada por las herramientas de EF Core (migraciones). La cadena se toma de LBD_CONNECTION_STRING.</summary>
 public sealed class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<AppDbContext>
 {
+    /// <inheritdoc />
     public AppDbContext CreateDbContext(string[] args)
     {
         var connectionString = Environment.GetEnvironmentVariable("LBD_CONNECTION_STRING")

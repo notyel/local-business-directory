@@ -14,13 +14,17 @@ namespace LocalBusinessDirectory.Infrastructure.Repositories;
 /// Consultas del blog sobre las tablas indexadas. La búsqueda usa la columna <c>search_vector</c> (tsvector generado,
 /// índice GIN) con <c>websearch_to_tsquery</c>: admite frases entre comillas, <c>-excluir</c> y <c>o</c>.
 /// </summary>
+/// <param name="db">Contexto de base de datos.</param>
 public sealed class BlogRepository(AppDbContext db) : IBlogRepository
 {
+    private readonly AppDbContext _db = db ?? throw new ArgumentNullException(nameof(db));
+
     private const string TextSearchConfig = "spanish";
 
     /// <summary>Umbral de <c>word_similarity</c> para sugerir títulos cuando la búsqueda no encuentra nada.</summary>
     private const double SimilarityThreshold = 0.35;
 
+    /// <inheritdoc />
     public async Task<PagedResult<BlogPostSummary>> ListAsync(BlogQuery query, DateOnly today, bool includeScheduled, int page, int pageSize, CancellationToken cancellationToken = default)
     {
         var posts = Visible(today, includeScheduled);
@@ -55,13 +59,14 @@ public sealed class BlogRepository(AppDbContext db) : IBlogRepository
             ordered = posts.OrderByDescending(p => p.PublishedOn).ThenBy(p => p.Title);
         }
 
-        var total = await posts.CountAsync(cancellationToken);
+        var total = await posts.CountAsync(cancellationToken).ConfigureAwait(false);
         var items = total == 0
             ? []
-            : await ordered.Skip((page - 1) * pageSize).Take(pageSize).Select(Summary(today)).ToListAsync(cancellationToken);
+            : await ordered.Skip((page - 1) * pageSize).Take(pageSize).Select(Summary(today)).ToListAsync(cancellationToken).ConfigureAwait(false);
         return new PagedResult<BlogPostSummary>(items, page, pageSize, total);
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<BlogPostSummary>> ListSimilarTitlesAsync(string text, DateOnly today, bool includeScheduled, int count, CancellationToken cancellationToken = default)
     {
         var term = text.ToLowerInvariant();
@@ -72,9 +77,10 @@ public sealed class BlogRepository(AppDbContext db) : IBlogRepository
             .Take(count)
             .Select(x => x.Post)
             .Select(Summary(today))
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    /// <inheritdoc />
     public async Task<BlogPostDetail?> GetBySlugAsync(string slug, DateOnly today, bool includeScheduled, int relatedCount, CancellationToken cancellationToken = default)
     {
         var row = await Visible(today, includeScheduled)
@@ -90,13 +96,13 @@ public sealed class BlogRepository(AppDbContext db) : IBlogRepository
                 Author = p.Author == null ? null : new { p.Author.Slug, p.Author.Name, p.Author.JobTitle, p.Author.Bio, p.Author.Image, p.Author.LinksJson }
             })
             .AsSplitQuery()
-            .FirstOrDefaultAsync(cancellationToken);
+            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
         if (row is null)
         {
             return null;
         }
 
-        var related = await GetRelatedAsync(row.Summary.Id, row.CategoryId, today, relatedCount, cancellationToken);
+        var related = await GetRelatedAsync(row.Summary.Id, row.CategoryId, today, relatedCount, cancellationToken).ConfigureAwait(false);
         var author = row.Author is { } a
             ? new BlogAuthorDto(a.Slug, a.Name, a.JobTitle, a.Bio, a.Image, Deserialize<BlogAuthorLink>(a.LinksJson))
             : null;
@@ -110,75 +116,82 @@ public sealed class BlogRepository(AppDbContext db) : IBlogRepository
     /// </summary>
     private async Task<IReadOnlyList<BlogPostSummary>> GetRelatedAsync(Guid postId, Guid? categoryId, DateOnly today, int count, CancellationToken cancellationToken)
     {
-        var tagIds = db.BlogPostTags.Where(t => t.PostId == postId).Select(t => t.TagId);
+        var tagIds = _db.BlogPostTags.Where(t => t.PostId == postId).Select(t => t.TagId);
         return await Visible(today, includeScheduled: false)
             .Where(p => p.Id != postId)
             .OrderByDescending(p => p.Tags.Count(t => tagIds.Contains(t.TagId)) * 2 + (categoryId != null && p.CategoryId == categoryId ? 1 : 0))
             .ThenByDescending(p => p.PublishedOn)
             .Take(count)
             .Select(Summary(today))
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    /// <inheritdoc />
     public Task<BlogTerm?> GetCategoryAsync(string slug, CancellationToken cancellationToken = default) =>
-        db.BlogCategories.Where(c => c.Slug == slug).Select(c => new BlogTerm(c.Slug, c.Name, 0)).FirstOrDefaultAsync(cancellationToken);
+        _db.BlogCategories.Where(c => c.Slug == slug).Select(c => new BlogTerm(c.Slug, c.Name, 0)).FirstOrDefaultAsync(cancellationToken);
 
+    /// <inheritdoc />
     public Task<BlogTerm?> GetTagAsync(string slug, CancellationToken cancellationToken = default) =>
-        db.BlogTags.Where(t => t.Slug == slug).Select(t => new BlogTerm(t.Slug, t.Name, 0)).FirstOrDefaultAsync(cancellationToken);
+        _db.BlogTags.Where(t => t.Slug == slug).Select(t => new BlogTerm(t.Slug, t.Name, 0)).FirstOrDefaultAsync(cancellationToken);
 
+    /// <inheritdoc />
     public async Task<BlogAuthorDto?> GetAuthorAsync(string slug, CancellationToken cancellationToken = default)
     {
-        var author = await db.BlogAuthors.AsNoTracking().FirstOrDefaultAsync(a => a.Slug == slug, cancellationToken);
+        var author = await _db.BlogAuthors.AsNoTracking().FirstOrDefaultAsync(a => a.Slug == slug, cancellationToken).ConfigureAwait(false);
         return author is null ? null : new BlogAuthorDto(author.Slug, author.Name, author.JobTitle, author.Bio, author.Image, Deserialize<BlogAuthorLink>(author.LinksJson));
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<BlogTerm>> ListCategoriesAsync(DateOnly today, bool includeScheduled, CancellationToken cancellationToken = default) =>
         (await Visible(today, includeScheduled)
             .Where(p => p.Category != null)
             .GroupBy(p => new { p.Category!.Slug, p.Category.Name })
             .Select(g => new { g.Key.Slug, g.Key.Name, Count = g.Count() })
             .OrderByDescending(t => t.Count).ThenBy(t => t.Name)
-            .ToListAsync(cancellationToken))
+            .ToListAsync(cancellationToken).ConfigureAwait(false))
         .Select(t => new BlogTerm(t.Slug, t.Name, t.Count)).ToList();
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<BlogTerm>> ListTopTagsAsync(DateOnly today, bool includeScheduled, int count, CancellationToken cancellationToken = default)
     {
         var visibleIds = Visible(today, includeScheduled).Select(p => p.Id);
-        var rows = await db.BlogPostTags
+        var rows = await _db.BlogPostTags
             .Where(t => visibleIds.Contains(t.PostId))
             .GroupBy(t => new { t.Tag!.Slug, t.Tag.Name })
             .Select(g => new { g.Key.Slug, g.Key.Name, Count = g.Count() })
             .OrderByDescending(t => t.Count).ThenBy(t => t.Name)
             .Take(count)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
         return rows.Select(t => new BlogTerm(t.Slug, t.Name, t.Count)).ToList();
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<(string Path, DateOnly LastModified)>> ListSitemapAsync(DateOnly today, CancellationToken cancellationToken = default)
     {
         var rows = await Visible(today, includeScheduled: false)
             .OrderByDescending(p => p.PublishedOn)
             .Select(p => new { p.Slug, p.PublishedOn, p.UpdatedOn })
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
         return rows.Select(r => (BlogPaths.Post(r.PublishedOn, r.Slug), r.UpdatedOn is { } u && u > r.PublishedOn ? u : r.PublishedOn)).ToList();
     }
 
+    /// <inheritdoc />
     public async Task<BlogIndexStats> GetStatsAsync(DateOnly today, CancellationToken cancellationToken = default)
     {
-        var posts = await db.BlogPosts.CountAsync(cancellationToken);
-        var published = await db.BlogPosts.CountAsync(p => p.PublishedOn <= today, cancellationToken);
+        var posts = await _db.BlogPosts.CountAsync(cancellationToken).ConfigureAwait(false);
+        var published = await _db.BlogPosts.CountAsync(p => p.PublishedOn <= today, cancellationToken).ConfigureAwait(false);
         return new BlogIndexStats(
             posts,
             published,
             posts - published,
-            await db.BlogCategories.CountAsync(cancellationToken),
-            await db.BlogTags.CountAsync(cancellationToken),
-            await db.BlogAuthors.CountAsync(cancellationToken),
-            await db.BlogPosts.MaxAsync(p => (DateTime?)p.IndexedAt, cancellationToken));
+            await _db.BlogCategories.CountAsync(cancellationToken).ConfigureAwait(false),
+            await _db.BlogTags.CountAsync(cancellationToken).ConfigureAwait(false),
+            await _db.BlogAuthors.CountAsync(cancellationToken).ConfigureAwait(false),
+            await _db.BlogPosts.MaxAsync(p => (DateTime?)p.IndexedAt, cancellationToken).ConfigureAwait(false));
     }
 
     private IQueryable<BlogPost> Visible(DateOnly today, bool includeScheduled) =>
-        includeScheduled ? db.BlogPosts.AsNoTracking() : db.BlogPosts.AsNoTracking().Where(p => p.PublishedOn <= today);
+        includeScheduled ? _db.BlogPosts.AsNoTracking() : _db.BlogPosts.AsNoTracking().Where(p => p.PublishedOn <= today);
 
     private static Expression<Func<BlogPost, BlogPostSummary>> Summary(DateOnly today) => p => new BlogPostSummary(
         p.Id, p.Slug, p.Title, p.Description, p.PublishedOn, p.UpdatedOn,

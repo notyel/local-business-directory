@@ -1,7 +1,7 @@
 @inject IOptions<AppOptions> AppConfig
 @inject IOptions<LegalOptions> Legal
-@inject UserLocation Location
-@inject ScriptImportMap ImportMap
+@inject IUserLocation Location
+@inject IScriptImportMap ImportMap
 @{
     var siteName = AppConfig.Value.SiteName;
     var title = ViewData["Title"] as string;

@@ -15,11 +15,12 @@ public sealed class FreePhotosApp : TestApp
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
-        builder.ConfigureTestServices(services => services.AddSingleton<IFreePhotoSource, FakeFreePhotoSource>());
+        builder.ConfigureTestServices(services => services.AddSingleton(FreePhotoSourceMock.Create().Object));
     }
 }
 
-public sealed class FakeFreePhotoSource : IFreePhotoSource
+/// <summary>Banco de fotos simulado: una foto publicable y otra con licencia no comercial.</summary>
+public static class FreePhotoSourceMock
 {
     public static readonly FreePhotoCandidate Allowed = new("File:Torre del Reloj, Cartagena 01.jpg", "File:Torre del Reloj, Cartagena 01.jpg",
         "https://thumb.wikimedia.org/t/330px-Torre.jpg", "https://thumb.wikimedia.org/t/1280px-Torre.jpg", 1280, 853,
@@ -31,35 +32,38 @@ public sealed class FakeFreePhotoSource : IFreePhotoSource
         SourcePageUrl = "https://commons.wikimedia.org/wiki/File:Reloj_NC.jpg"
     };
 
-    public Task<IReadOnlyList<FreePhotoCandidate>> SearchAsync(string query, double? latitude, double? longitude, int limit, CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<FreePhotoCandidate>>([Allowed, NonCommercial]);
-
-    public Task<IReadOnlyList<FreePhotoCandidate>> GetManyAsync(IReadOnlyCollection<string> ids, CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<FreePhotoCandidate>>(new[] { Allowed, NonCommercial }.Where(c => ids.Contains(c.Id)).ToList());
-
-    public Task<Stream?> DownloadAsync(FreePhotoCandidate candidate, CancellationToken cancellationToken = default)
+    public static Mock<IFreePhotoSource> Create()
     {
         // Basta la firma JPEG para la validación del servicio.
         var bytes = new byte[256];
         bytes[0] = 0xFF;
         bytes[1] = 0xD8;
         bytes[2] = 0xFF;
-        return Task.FromResult<Stream?>(new MemoryStream(bytes));
+
+        var mock = new Mock<IFreePhotoSource>(MockBehavior.Strict);
+        mock.Setup(s => s.SearchAsync(It.IsAny<string>(), It.IsAny<double?>(), It.IsAny<double?>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([Allowed, NonCommercial]);
+        mock.Setup(s => s.GetManyAsync(It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((IReadOnlyCollection<string> ids, CancellationToken _) => new[] { Allowed, NonCommercial }.Where(c => ids.Contains(c.Id)).ToList());
+        mock.Setup(s => s.DownloadAsync(It.IsAny<FreePhotoCandidate>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => new MemoryStream(bytes));
+        return mock;
     }
 }
 
-public sealed class PlaceFreePhotosTests(FreePhotosApp app) : IClassFixture<FreePhotosApp>
+[TestClass]
+public sealed class PlaceFreePhotosTests : AppTestBase<FreePhotosApp>
 {
-    [Fact]
+    [TestMethod]
     public async Task Admin_imports_free_photos_into_a_place_with_credits_shown_on_its_profile()
     {
-        var adminId = await app.EnsureAdminAsync();
-        var place = await app.CreateBusinessAsync(adminId, b =>
+        var adminId = await App.EnsureAdminAsync();
+        var place = await App.CreateBusinessAsync(adminId, b =>
         {
             b.Kind = ListingKind.Place;
             b.Name = Samples.UniqueName("Torre del Reloj");
         }, asAdmin: true);
-        var client = app.CreateBrowser();
+        var client = App.CreateBrowser();
         await Html.LoginAsync(client, TestApp.AdminEmail);
 
         var galleryUrl = $"/mis-negocios/{place.Id}/galeria?fotos-libres=true";
@@ -72,38 +76,38 @@ public sealed class PlaceFreePhotosTests(FreePhotosApp app) : IClassFixture<Free
 
         var response = await Html.PostFormAsync(client, galleryUrl, $"/mis-negocios/{place.Id}/galeria/fotos-libres", new Dictionary<string, string>
         {
-            ["photo"] = FakeFreePhotoSource.Allowed.Id
+            ["photo"] = FreePhotoSourceMock.Allowed.Id
         });
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.AreEqual(HttpStatusCode.Redirect, response.StatusCode);
 
-        var image = await app.WithDbAsync(db => db.BusinessImages.SingleAsync(i => i.BusinessId == place.Id && i.Kind == ImageKind.Gallery));
-        Assert.Equal("Torre del Reloj, Cartagena", image.Caption);
-        Assert.Equal("Bernard Gagnon · CC BY-SA 4.0 · Wikimedia Commons", image.Credit);
-        Assert.Equal(FakeFreePhotoSource.Allowed.SourcePageUrl, image.SourceUrl);
+        var image = await App.WithDbAsync(db => db.BusinessImages.SingleAsync(i => i.BusinessId == place.Id && i.Kind == ImageKind.Gallery));
+        Assert.AreEqual("Torre del Reloj, Cartagena", image.Caption);
+        Assert.AreEqual("Bernard Gagnon · CC BY-SA 4.0 · Wikimedia Commons", image.Credit);
+        Assert.AreEqual(FreePhotoSourceMock.Allowed.SourcePageUrl, image.SourceUrl);
 
         // Ya importada: no vuelve a ofrecerse.
         Assert.DoesNotContain("value=\"File:Torre del Reloj, Cartagena 01.jpg\"", await client.GetStringAsync(galleryUrl));
 
-        var profile = await app.CreateBrowser().GetStringAsync($"/lugares/{place.Slug}");
+        var profile = await App.CreateBrowser().GetStringAsync($"/lugares/{place.Slug}");
         Assert.Contains("Créditos de las fotos", profile);
         Assert.Contains("Bernard Gagnon · CC BY-SA 4.0 · Wikimedia Commons", profile);
-        Assert.Contains(FakeFreePhotoSource.Allowed.SourcePageUrl, profile);
+        Assert.Contains(FreePhotoSourceMock.Allowed.SourcePageUrl, profile);
     }
 
-    [Fact]
+    [TestMethod]
     public async Task Free_photo_import_is_only_for_places()
     {
-        var owner = await app.CreateUserAsync(Samples.Email("free-photos-owner"));
-        var business = await app.CreateBusinessAsync(owner);
-        var client = app.CreateBrowser();
-        await Html.LoginAsync(client, (await app.WithDbAsync(db => db.Users.Where(u => u.Id == owner).Select(u => u.Email).SingleAsync())));
+        var owner = await App.CreateUserAsync(Samples.Email("free-photos-owner"));
+        var business = await App.CreateBusinessAsync(owner);
+        var client = App.CreateBrowser();
+        await Html.LoginAsync(client, (await App.WithDbAsync(db => db.Users.Where(u => u.Id == owner).Select(u => u.Email).SingleAsync())));
 
         var galleryUrl = $"/mis-negocios/{business.Id}/galeria?fotos-libres=true";
         Assert.DoesNotContain("Fotos con licencia libre", await client.GetStringAsync(galleryUrl));
         var response = await Html.PostFormAsync(client, galleryUrl, $"/mis-negocios/{business.Id}/galeria/fotos-libres", new Dictionary<string, string>
         {
-            ["photo"] = FakeFreePhotoSource.Allowed.Id
+            ["photo"] = FreePhotoSourceMock.Allowed.Id
         });
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.AreEqual(HttpStatusCode.NotFound, response.StatusCode);
     }
 }

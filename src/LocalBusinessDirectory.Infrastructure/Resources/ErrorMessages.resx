@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ConfigureConnectionStringsDefault" xml:space="preserve">
+    <value>Configure ConnectionStrings:Default.</value>
+  </data>
+  <data name="ElArchivoDebeEmpezarConElFrontMatter" xml:space="preserve">
+    <value>El archivo debe empezar con el front matter entre líneas '---'.</value>
+  </data>
+  <data name="ElArchivoDebeLlamarseMMDDSlugMd" xml:space="preserve">
+    <value>El archivo '{0}' debe llamarse MM-DD-slug.md (por ejemplo 08-29-mi-articulo.md).</value>
+  </data>
+  <data name="ElFrontMatterNoEsYAMLValidoLinea" xml:space="preserve">
+    <value>El front matter no es YAML válido (línea {0}): {1}</value>
+  </data>
+  <data name="ElFrontMatterNoSeCierraConUna" xml:space="preserve">
+    <value>El front matter no se cierra con una línea '---'.</value>
+  </data>
+  <data name="ElNombreDelArchivoNoEsUnSlug" xml:space="preserve">
+    <value>El nombre del archivo '{0}' no es un slug válido (minúsculas, números y guiones).</value>
+  </data>
+  <data name="ElSlugNoEsValidoUseMinusculasSin" xml:space="preserve">
+    <value>El slug '{0}' no es válido: use minúsculas sin tildes, números y guiones.</value>
+  </data>
+  <data name="ElSlugYaLoUsa" xml:space="preserve">
+    <value>{0}: el slug '{1}' ya lo usa {2}.</value>
+  </data>
+  <data name="ElTituloSuperaCaracteres" xml:space="preserve">
+    <value>El título supera {0} caracteres.</value>
+  </data>
+  <data name="FaltaElNombreNameDelAutor" xml:space="preserve">
+    <value>Falta el nombre (name) del autor.</value>
+  </data>
+  <data name="FaltaElTituloTitleEnElFrontMatter" xml:space="preserve">
+    <value>Falta el título (title) en el front matter.</value>
+  </data>
+  <data name="FaltaLaDescripcionDescriptionEnElFrontMatter" xml:space="preserve">
+    <value>Falta la descripción (description) en el front matter.</value>
+  </data>
+  <data name="FaltaLaFechaDateYElNombreDel" xml:space="preserve">
+    <value>Falta la fecha (date) y el nombre del archivo no la trae (MM-DD-slug.md).</value>
+  </data>
+  <data name="LaDescripcionSuperaCaracteres" xml:space="preserve">
+    <value>La descripción supera {0} caracteres.</value>
+  </data>
+  <data name="LaFechaDeActualizacionNoEsValida" xml:space="preserve">
+    <value>La fecha de actualización '{0}' no es válida.</value>
+  </data>
+  <data name="LaFechaNoEsValidaUseAAAAMM" xml:space="preserve">
+    <value>La fecha '{0}' no es válida (use AAAA-MM-DD).</value>
+  </data>
+  <data name="NoExisteUnPlanPredeterminadoEjecuteLaSemilla" xml:space="preserve">
+    <value>No existe un plan predeterminado. Ejecute la semilla de la base de datos.</value>
+  </data>
+  <data name="NoSeEncontroElRecursoDivipolaJson" xml:space="preserve">
+    <value>No se encontró el recurso divipola.json.</value>
+  </data>
+  <data name="RutaDeAlmacenamientoInvalida" xml:space="preserve">
+    <value>Ruta de almacenamiento inválida.</value>
+  </data>
+  <data name="SoloParaConsultasLINQ" xml:space="preserve">
+    <value>Solo para consultas LINQ.</value>
+  </data>
+</root>

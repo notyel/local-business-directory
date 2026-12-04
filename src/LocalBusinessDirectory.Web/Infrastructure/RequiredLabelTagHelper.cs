@@ -13,11 +13,14 @@ namespace LocalBusinessDirectory.Web.Infrastructure;
 public sealed class RequiredLabelTagHelper : TagHelper
 {
     // Después del LabelTagHelper nativo, que escribe el texto de la etiqueta.
+    /// <inheritdoc />
     public override int Order => 100;
 
+    /// <summary>Propiedad del modelo asociada.</summary>
     [HtmlAttributeName("asp-for")]
     public ModelExpression For { get; set; } = null!;
 
+    /// <inheritdoc />
     public override void Process(TagHelperContext context, TagHelperOutput output)
     {
         if (output.Attributes.ContainsName("data-no-required-mark"))

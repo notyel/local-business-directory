@@ -1,29 +1,31 @@
 using LocalBusinessDirectory.Application.Common;
+using LocalBusinessDirectory.Application.Resources;
 using LocalBusinessDirectory.Domain.Businesses;
 using LocalBusinessDirectory.Domain.Common;
 
 namespace LocalBusinessDirectory.Application.Businesses;
 
-/// <summary>Categorías propias del menú de un negocio: crear, renombrar, ordenar, eliminar y asignar productos.</summary>
+// Categorías propias del menú de un negocio: crear, renombrar, ordenar, eliminar y asignar productos.
 public sealed partial class BusinessService
 {
+    /// <inheritdoc />
     public async Task<Result> AddOfferingCategoryAsync(Actor actor, Guid businessId, string name, CancellationToken cancellationToken = default)
     {
-        var business = await businesses.FindWithServicesAsync(businessId, cancellationToken);
+        var business = await _businesses.FindWithServicesAsync(businessId, cancellationToken).ConfigureAwait(false);
         if (business is null || !CanManage(actor, business))
         {
             return Result.NotFound();
         }
 
-        var limits = await planLimits.GetForBusinessAsync(business.Id, cancellationToken);
+        var limits = await _planLimits.GetForBusinessAsync(business.Id, cancellationToken).ConfigureAwait(false);
         if (limits.MaxProductCategories <= 0)
         {
-            return Result.Invalid($"Tu plan {limits.PlanName} no incluye categorías de productos. Mejora tu plan para organizar tu menú.");
+            return Result.Invalid(ErrorMessages.Format(ErrorMessages.TuPlanNoIncluyeCategoriasDeProductosMejora, limits.PlanName));
         }
 
         if (business.OfferingCategories.Count >= limits.MaxProductCategories)
         {
-            return Result.Invalid($"Tu plan {limits.PlanName} permite hasta {limits.MaxProductCategories} categorías.");
+            return Result.Invalid(ErrorMessages.Format(ErrorMessages.TuPlanPermiteHastaCategorias, limits.PlanName, limits.MaxProductCategories));
         }
 
         var validation = ValidateCategoryName(business, name, null);
@@ -37,15 +39,16 @@ public sealed partial class BusinessService
             BusinessId = business.Id,
             Name = CleanName(name),
             SortOrder = business.OfferingCategories.Count == 0 ? 0 : business.OfferingCategories.Max(c => c.SortOrder) + 1,
-            CreatedAt = clock.UtcNow
+            CreatedAt = _clock.UtcNow
         });
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 
+    /// <inheritdoc />
     public async Task<Result> RenameOfferingCategoryAsync(Actor actor, Guid businessId, Guid categoryId, string name, CancellationToken cancellationToken = default)
     {
-        var business = await businesses.FindWithServicesAsync(businessId, cancellationToken);
+        var business = await _businesses.FindWithServicesAsync(businessId, cancellationToken).ConfigureAwait(false);
         var category = business?.OfferingCategories.FirstOrDefault(c => c.Id == categoryId);
         if (business is null || category is null || !CanManage(actor, business))
         {
@@ -59,13 +62,14 @@ public sealed partial class BusinessService
         }
 
         category.Name = CleanName(name);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 
+    /// <inheritdoc />
     public async Task<Result> DeleteOfferingCategoryAsync(Actor actor, Guid businessId, Guid categoryId, CancellationToken cancellationToken = default)
     {
-        var business = await businesses.FindWithServicesAsync(businessId, cancellationToken);
+        var business = await _businesses.FindWithServicesAsync(businessId, cancellationToken).ConfigureAwait(false);
         var category = business?.OfferingCategories.FirstOrDefault(c => c.Id == categoryId);
         if (business is null || category is null || !CanManage(actor, business))
         {
@@ -78,13 +82,14 @@ public sealed partial class BusinessService
         }
 
         business.OfferingCategories.Remove(category);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 
+    /// <inheritdoc />
     public async Task<Result> MoveOfferingCategoryAsync(Actor actor, Guid businessId, Guid categoryId, int direction, CancellationToken cancellationToken = default)
     {
-        var business = await businesses.FindWithServicesAsync(businessId, cancellationToken);
+        var business = await _businesses.FindWithServicesAsync(businessId, cancellationToken).ConfigureAwait(false);
         if (business is null || !CanManage(actor, business))
         {
             return Result.NotFound();
@@ -106,15 +111,16 @@ public sealed partial class BusinessService
                 ordered[i].SortOrder = i;
             }
 
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
 
         return Result.Success();
     }
 
+    /// <inheritdoc />
     public async Task<Result<int>> AssignOfferingsAsync(Actor actor, Guid businessId, IReadOnlyCollection<Guid> serviceIds, Guid? categoryId, CancellationToken cancellationToken = default)
     {
-        var business = await businesses.FindWithServicesAsync(businessId, cancellationToken);
+        var business = await _businesses.FindWithServicesAsync(businessId, cancellationToken).ConfigureAwait(false);
         if (business is null || !CanManage(actor, business))
         {
             return Result<int>.NotFound();
@@ -125,16 +131,16 @@ public sealed partial class BusinessService
             return Result<int>.NotFound();
         }
 
-        var limits = await planLimits.GetForBusinessAsync(business.Id, cancellationToken);
+        var limits = await _planLimits.GetForBusinessAsync(business.Id, cancellationToken).ConfigureAwait(false);
         if (limits.MaxProductCategories <= 0)
         {
-            return Result<int>.Invalid($"Tu plan {limits.PlanName} no incluye categorías de productos.");
+            return Result<int>.Invalid(ErrorMessages.Format(ErrorMessages.TuPlanNoIncluyeCategoriasDeProductos, limits.PlanName));
         }
 
         var selected = business.Services.Where(s => serviceIds.Contains(s.Id)).ToList();
         if (selected.Count == 0)
         {
-            return Result<int>.Invalid("Selecciona al menos un producto o servicio.");
+            return Result<int>.Invalid(ErrorMessages.SeleccionaAlMenosUnProductoOServicio);
         }
 
         foreach (var service in selected)
@@ -142,27 +148,28 @@ public sealed partial class BusinessService
             service.CategoryId = categoryId;
         }
 
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success(selected.Count);
     }
 
+    /// <inheritdoc />
     public async Task<Result<int>> CreateCategoriesFromDescriptionsAsync(Actor actor, Guid businessId, CancellationToken cancellationToken = default)
     {
-        var business = await businesses.FindWithServicesAsync(businessId, cancellationToken);
+        var business = await _businesses.FindWithServicesAsync(businessId, cancellationToken).ConfigureAwait(false);
         if (business is null || !CanManage(actor, business))
         {
             return Result<int>.NotFound();
         }
 
-        var limits = await planLimits.GetForBusinessAsync(business.Id, cancellationToken);
+        var limits = await _planLimits.GetForBusinessAsync(business.Id, cancellationToken).ConfigureAwait(false);
         if (limits.MaxProductCategories <= 0)
         {
-            return Result<int>.Invalid($"Tu plan {limits.PlanName} no incluye categorías de productos.");
+            return Result<int>.Invalid(ErrorMessages.Format(ErrorMessages.TuPlanNoIncluyeCategoriasDeProductos, limits.PlanName));
         }
 
         if (business.OfferingCategories.Count > 0)
         {
-            return Result<int>.Invalid("Tu menú ya tiene categorías. Asigna los productos desde la lista.");
+            return Result<int>.Invalid(ErrorMessages.TuMenuYaTieneCategoriasAsignaLosProductos);
         }
 
         var groups = MenuGrouping.SuggestFromDescriptions(
@@ -172,10 +179,10 @@ public sealed partial class BusinessService
             .ToList();
         if (groups.Count == 0)
         {
-            return Result<int>.Invalid("No encontramos grupos repetidos en las descripciones de tus productos.");
+            return Result<int>.Invalid(ErrorMessages.NoEncontramosGruposRepetidosEnLasDescripcionesDe);
         }
 
-        var now = clock.UtcNow;
+        var now = _clock.UtcNow;
         for (var i = 0; i < groups.Count; i++)
         {
             var category = new OfferingCategory { BusinessId = business.Id, Name = CleanName(groups[i]), SortOrder = i, CreatedAt = now };
@@ -188,8 +195,8 @@ public sealed partial class BusinessService
             }
         }
 
-        audit.Record(actor, "business.menu-categories-from-descriptions", "Business", business.Id, new { Count = groups.Count });
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        _audit.Record(actor, "business.menu-categories-from-descriptions", "Business", business.Id, new { Count = groups.Count });
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success(groups.Count);
     }
 
@@ -204,12 +211,12 @@ public sealed partial class BusinessService
         var clean = CleanName(name);
         if (clean.Length is < 2 or > OfferingCategory.NameMaxLength)
         {
-            return Result.Invalid($"El nombre de la categoría debe tener entre 2 y {OfferingCategory.NameMaxLength} caracteres.", "Name");
+            return Result.Invalid(ErrorMessages.Format(ErrorMessages.ElNombreDeLaCategoriaDebeTenerEntre, OfferingCategory.NameMaxLength), "Name");
         }
 
         var normalized = TextUtils.NormalizeForComparison(clean);
         return business.OfferingCategories.Any(c => c.Id != excludeId && TextUtils.NormalizeForComparison(c.Name) == normalized)
-            ? Result.Invalid($"Ya tienes una categoría llamada «{clean}».", "Name")
+            ? Result.Invalid(ErrorMessages.Format(ErrorMessages.YaTienesUnaCategoriaLlamada, clean), "Name")
             : Result.Success();
     }
 }
@@ -226,6 +233,8 @@ public static class MenuGrouping
     /// Descripciones cortas repetidas en dos o más productos ("Combos", "Snacks"): el dueño las usó como categoría.
     /// Se devuelven en el orden en que aparecen en el catálogo; hacen falta al menos dos grupos para sugerirlas.
     /// </summary>
+    /// <param name="services">Colección de servicios.</param>
+    /// <returns>Los elementos encontrados.</returns>
     public static IReadOnlyList<string> SuggestFromDescriptions(IReadOnlyList<ServiceDto> services)
     {
         var groups = services
@@ -238,8 +247,14 @@ public static class MenuGrouping
     }
 
     /// <summary>Recorta y deja un solo espacio entre palabras.</summary>
+    /// <param name="value">Valor.</param>
+    /// <returns>El texto resultante.</returns>
     public static string Collapse(string value) => string.Join(' ', value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
+    /// <summary>Indica si dos textos son del mismo grupo.</summary>
+    /// <param name="description">Descripción.</param>
+    /// <param name="group">Grupo.</param>
+    /// <returns><c>true</c> si se cumple la condición; en otro caso, <c>false</c>.</returns>
     public static bool SameGroup(string? description, string group) =>
         !string.IsNullOrWhiteSpace(description) && TextUtils.NormalizeForComparison(description) == TextUtils.NormalizeForComparison(group);
 
@@ -247,6 +262,9 @@ public static class MenuGrouping
     /// Secciones del menú público en el orden de las categorías; los productos sin categoría van al final.
     /// Sin categorías (o si el plan no las incluye) todo queda en una sola sección.
     /// </summary>
+    /// <param name="services">Colección de servicios.</param>
+    /// <param name="categories">Categorías.</param>
+    /// <returns>Los elementos encontrados.</returns>
     public static IReadOnlyList<MenuSection> BuildSections(IReadOnlyList<ServiceDto> services, IReadOnlyList<(Guid Id, string Name)> categories)
     {
         var known = categories.Select(c => c.Id).ToHashSet();

@@ -15,6 +15,7 @@ using LocalBusinessDirectory.Application.Seo;
 using LocalBusinessDirectory.Infrastructure.Blog;
 using LocalBusinessDirectory.Infrastructure.Persistence;
 using LocalBusinessDirectory.Infrastructure.Repositories;
+using LocalBusinessDirectory.Infrastructure.Resources;
 using LocalBusinessDirectory.Infrastructure.Services;
 using LocalBusinessDirectory.Mailing.Configuration;
 using LocalBusinessDirectory.Mailing.Extensions;
@@ -25,12 +26,17 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace LocalBusinessDirectory.Infrastructure;
 
+/// <summary>Registro de los servicios de la capa.</summary>
 public static class DependencyInjection
 {
+    /// <summary>Registra persistencia, correo, archivos y tareas en segundo plano.</summary>
+    /// <param name="services">Colección de servicios.</param>
+    /// <param name="configuration">Configuración de la aplicación.</param>
+    /// <returns>La misma colección, para encadenar llamadas.</returns>
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         var connectionString = configuration.GetConnectionString("Default")
-                               ?? throw new InvalidOperationException("Configure ConnectionStrings:Default.");
+                               ?? throw new InvalidOperationException(ErrorMessages.ConfigureConnectionStringsDefault);
 
         services.AddSingleton<AuditableInterceptor>();
         services.AddSingleton<QueryMetricsInterceptor>();
@@ -46,9 +52,10 @@ public static class DependencyInjection
                 .ConfigureWarnings(w => w.Ignore(CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning));
         });
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
-        services.AddScoped<DatabaseSeeder>();
+        services.AddScoped<IDatabaseSeeder, DatabaseSeeder>();
 
-        services.AddOptions<EmailOptions>().Bind(configuration.GetSection(EmailOptions.SectionName));
+        services.AddOptions<DatabaseOptions>().Bind(configuration.GetSection(DatabaseOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
+        services.AddOptions<EmailOptions>().Bind(configuration.GetSection(EmailOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
         services.AddMailing(configuration);
         services.PostConfigure<MailingSettings>(mailing =>
         {
@@ -58,13 +65,13 @@ public static class DependencyInjection
                 mailing.SiteUrl = baseUrl.TrimEnd('/');
             }
         });
-        services.AddOptions<StorageOptions>().Bind(configuration.GetSection(StorageOptions.SectionName));
-        services.AddOptions<MaintenanceOptions>().Bind(configuration.GetSection(MaintenanceOptions.SectionName));
-        services.AddOptions<SecurityOptions>().Bind(configuration.GetSection(SecurityOptions.SectionName));
-        services.AddOptions<BootstrapOptions>().Bind(configuration.GetSection(BootstrapOptions.SectionName));
-        services.AddOptions<BillingOptions>().Bind(configuration.GetSection(BillingOptions.SectionName));
-        services.AddOptions<AnalyticsOptions>().Bind(configuration.GetSection(AnalyticsOptions.SectionName));
-        services.AddOptions<BlogOptions>().Bind(configuration.GetSection(BlogOptions.SectionName));
+        services.AddOptions<StorageOptions>().Bind(configuration.GetSection(StorageOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
+        services.AddOptions<MaintenanceOptions>().Bind(configuration.GetSection(MaintenanceOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
+        services.AddOptions<SecurityOptions>().Bind(configuration.GetSection(SecurityOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
+        services.AddOptions<BootstrapOptions>().Bind(configuration.GetSection(BootstrapOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
+        services.AddOptions<BillingOptions>().Bind(configuration.GetSection(BillingOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
+        services.AddOptions<AnalyticsOptions>().Bind(configuration.GetSection(AnalyticsOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
+        services.AddOptions<BlogOptions>().Bind(configuration.GetSection(BlogOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
 
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ISessionRepository, SessionRepository>();
@@ -90,11 +97,11 @@ public static class DependencyInjection
         services.AddScoped<ISeoRepository, SeoRepository>();
         services.AddScoped<IDashboardRepository, DashboardRepository>();
         services.AddScoped<IBlogRepository, BlogRepository>();
-        services.AddSingleton<BlogMarkdownProcessor>();
+        services.AddSingleton<IBlogMarkdownProcessor, BlogMarkdownProcessor>();
         services.AddScoped<IBlogIndexer, BlogIndexer>();
 
-        services.AddSingleton<IFileStorage, LocalFileStorage>();
-        services.AddSingleton<LocalFileStorage>(sp => (LocalFileStorage)sp.GetRequiredService<IFileStorage>());
+        services.AddSingleton<ILocalFileStorage, LocalFileStorage>();
+        services.AddSingleton<IFileStorage>(sp => sp.GetRequiredService<ILocalFileStorage>());
         services.AddHttpClient<IFreePhotoSource, WikimediaCommonsPhotoSource>(client =>
         {
             // Wikimedia pide un User-Agent que identifique la aplicación (política de uso de la API) y rechaza (429)

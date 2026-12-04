@@ -6,6 +6,9 @@ using Markdig.Syntax.Inlines;
 namespace LocalBusinessDirectory.Infrastructure.Blog;
 
 /// <summary>Lugar de interés publicado en el directorio que un artículo puede enlazar.</summary>
+/// <param name="Name">Nombre.</param>
+/// <param name="Url">Dirección.</param>
+/// <param name="MunicipalityCode">Código DIVIPOLA del municipio.</param>
 public sealed record BlogPlaceRef(string Name, string Url, string MunicipalityCode);
 
 /// <summary>

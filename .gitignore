@@ -16,7 +16,8 @@ node_modules/
 src/LocalBusinessDirectory.Web/App_Data/
 
 # Cuentas de prueba y configuración local de Claude
-.claude/
+.claude/*
+!.claude/skills/
 
 # Paquete de fotos de los lugares (se regenera con database/Tools/Sync-PlaceMedia.ps1)
 database/Media/places.zip

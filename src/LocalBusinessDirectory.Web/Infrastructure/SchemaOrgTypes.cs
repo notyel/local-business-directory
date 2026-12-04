@@ -101,6 +101,8 @@ public static class SchemaOrgTypes
     };
 
     /// <summary>Valor para <c>@type</c>: una cadena si es un solo tipo, o una lista si se combinan.</summary>
+    /// <param name="slug">Slug.</param>
+    /// <returns>El valor calculado.</returns>
     public static object ForCategory(string? slug) =>
         slug is not null && ByCategorySlug.TryGetValue(slug, out var types) ? (types.Length == 1 ? types[0] : types) : "LocalBusiness";
 }
@@ -114,6 +116,12 @@ public static class SeoText
     /// Meta descripción de una ficha de negocio. La descripción corta suele tener 60–80 caracteres; se completa con la
     /// categoría y la ubicación («Panadería en Centro, Cartagena de Indias…»), que es lo que la gente busca, hasta ~160.
     /// </summary>
+    /// <param name="shortDescription">Descripción corta.</param>
+    /// <param name="category">Categoría.</param>
+    /// <param name="neighborhood">Barrio.</param>
+    /// <param name="municipality">Municipio.</param>
+    /// <param name="department">Departamento.</param>
+    /// <returns>El texto resultante.</returns>
     public static string BusinessDescription(string shortDescription, string category, string? neighborhood, string municipality, string department)
     {
         var text = shortDescription.Trim();

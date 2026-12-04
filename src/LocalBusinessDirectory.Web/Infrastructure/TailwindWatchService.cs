@@ -1,3 +1,4 @@
+using LocalBusinessDirectory.Web.Resources;
 using System.Diagnostics;
 
 namespace LocalBusinessDirectory.Web.Infrastructure;
@@ -8,16 +9,22 @@ namespace LocalBusinessDirectory.Web.Infrastructure;
 /// clases nuevas de las vistas y los cambios en <c>Styles/</c> no llegaban a <c>wwwroot/css/site.css</c>. Al
 /// regenerarse ese archivo, la recarga del navegador lo detecta y actualiza los estilos sin recargar la página.
 /// </summary>
+/// <param name="environment">Dependencia <see cref="IWebHostEnvironment"/>.</param>
+/// <param name="logger">Registro de eventos.</param>
 public sealed class TailwindWatchService(IWebHostEnvironment environment, ILogger<TailwindWatchService> logger) : IHostedService
 {
+    private readonly IWebHostEnvironment _environment = environment ?? throw new ArgumentNullException(nameof(environment));
+    private readonly ILogger<TailwindWatchService> _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+
     private Process? process;
 
+    /// <inheritdoc />
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        var root = environment.ContentRootPath;
+        var root = _environment.ContentRootPath;
         if (!Directory.Exists(Path.Combine(root, "node_modules")))
         {
-            logger.LogWarning("Tailwind no se vigila: falta node_modules (ejecuta 'npm install' en {Root}).", root);
+            _logger.LogWarning(LogMessages.TailwindNoSeVigilaFaltaNodeModulesEjecuta, root);
             return Task.CompletedTask;
         }
 
@@ -45,16 +52,17 @@ public sealed class TailwindWatchService(IWebHostEnvironment environment, ILogge
             process.ErrorDataReceived += (_, e) => Log(e.Data);
             process.BeginOutputReadLine();
             process.BeginErrorReadLine();
-            logger.LogInformation("Tailwind en modo watch (Styles/app.css y Styles/features → wwwroot/css).");
+            _logger.LogInformation(LogMessages.TailwindEnModoWatchStylesAppCssY);
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "No se pudo iniciar 'npm run watch:css'.");
+            _logger.LogWarning(ex, LogMessages.NoSePudoIniciarNpmRunWatchCss);
         }
 
         return Task.CompletedTask;
     }
 
+    /// <inheritdoc />
     public Task StopAsync(CancellationToken cancellationToken)
     {
         try
@@ -66,7 +74,7 @@ public sealed class TailwindWatchService(IWebHostEnvironment environment, ILogge
         }
         catch (Exception ex)
         {
-            logger.LogDebug(ex, "Error al detener Tailwind.");
+            _logger.LogDebug(ex, LogMessages.ErrorAlDetenerTailwind);
         }
         finally
         {
@@ -81,7 +89,7 @@ public sealed class TailwindWatchService(IWebHostEnvironment environment, ILogge
     {
         if (!string.IsNullOrWhiteSpace(line))
         {
-            logger.LogInformation("[tailwind] {Line}", line.Trim());
+            _logger.LogInformation("[tailwind] {Line}", line.Trim());
         }
     }
 }

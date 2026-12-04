@@ -3,6 +3,7 @@ using LocalBusinessDirectory.Application.Businesses;
 using LocalBusinessDirectory.Application.Common;
 using LocalBusinessDirectory.Application.Identity;
 using LocalBusinessDirectory.Application.Notifications;
+using LocalBusinessDirectory.Application.Resources;
 using LocalBusinessDirectory.Domain.Businesses;
 using LocalBusinessDirectory.Domain.Monetization;
 using Microsoft.Extensions.Caching.Memory;
@@ -10,24 +11,38 @@ using Microsoft.Extensions.Options;
 
 namespace LocalBusinessDirectory.Application.Monetization;
 
+/// <summary>Límites del plan de cada negocio.</summary>
 public interface IPlanLimitService
 {
+    /// <summary>Límites vigentes de un negocio.</summary>
+    /// <param name="businessId">Identificador del negocio.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Los datos solicitados (<see cref="PlanLimits"/>).</returns>
     Task<PlanLimits> GetForBusinessAsync(Guid businessId, CancellationToken cancellationToken = default);
 }
 
+/// <summary>Implementación de <see cref="IPlanLimitService"/>.</summary>
+/// <param name="billing">Dependencia <see cref="IBillingRepository"/>.</param>
+/// <param name="plans">Dependencia <see cref="IPlanRepository"/>.</param>
+/// <param name="clock">Dependencia <see cref="IClock"/>.</param>
 public sealed class PlanLimitService(IBillingRepository billing, IPlanRepository plans, IClock clock) : IPlanLimitService
 {
+    private readonly IBillingRepository _billing = billing ?? throw new ArgumentNullException(nameof(billing));
+    private readonly IPlanRepository _plans = plans ?? throw new ArgumentNullException(nameof(plans));
+    private readonly IClock _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+
+    /// <inheritdoc />
     public async Task<PlanLimits> GetForBusinessAsync(Guid businessId, CancellationToken cancellationToken = default)
     {
-        var now = clock.UtcNow;
-        var plan = await billing.GetCurrentPlanAsync(businessId, now, cancellationToken);
+        var now = _clock.UtcNow;
+        var plan = await _billing.GetCurrentPlanAsync(businessId, now, cancellationToken).ConfigureAwait(false);
         if (plan is not null)
         {
-            var endsAt = await billing.GetCurrentSubscriptionEndAsync(businessId, now, cancellationToken);
+            var endsAt = await _billing.GetCurrentSubscriptionEndAsync(businessId, now, cancellationToken).ConfigureAwait(false);
             return ToLimits(plan, endsAt);
         }
 
-        return ToLimits(await plans.GetDefaultAsync(cancellationToken), null);
+        return ToLimits(await _plans.GetDefaultAsync(cancellationToken).ConfigureAwait(false), null);
     }
 
     private static PlanLimits ToLimits(SubscriptionPlan plan, DateTime? endsAt) =>
@@ -41,18 +56,81 @@ public sealed class PlanLimitService(IBillingRepository billing, IPlanRepository
         };
 }
 
+/// <summary>Solicitudes de planes y destacados, y sus pagos.</summary>
 public interface IBillingService
 {
+    /// <summary>Plan y pagos de un negocio.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="businessId">Identificador del negocio.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación; si tiene éxito, incluye el valor (<c>BusinessBillingDto</c>).</returns>
     Task<Result<BusinessBillingDto>> GetBusinessBillingAsync(Actor actor, Guid businessId, CancellationToken cancellationToken = default);
+
+    /// <summary>Solicita un plan para un negocio.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="businessId">Identificador del negocio.</param>
+    /// <param name="planId">Identificador del plan.</param>
+    /// <param name="months">Meses.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación; si tiene éxito, incluye el valor (<c>string</c>).</returns>
     Task<Result<string>> RequestSubscriptionAsync(Actor actor, Guid businessId, int planId, int months, CancellationToken cancellationToken = default);
+
+    /// <summary>Solicita destacar un negocio.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="businessId">Identificador del negocio.</param>
+    /// <param name="offerId">Identificador de la oferta.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación; si tiene éxito, incluye el valor (<c>string</c>).</returns>
     Task<Result<string>> RequestFeaturedAsync(Actor actor, Guid businessId, int offerId, CancellationToken cancellationToken = default);
+
+    /// <summary>Órdenes del usuario.</summary>
+    /// <param name="userId">Identificador del usuario.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Los elementos encontrados.</returns>
     Task<IReadOnlyList<OrderRow>> ListMyOrdersAsync(Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Busca órdenes.</summary>
+    /// <param name="status">Estado.</param>
+    /// <param name="kind">Tipo.</param>
+    /// <param name="query">Consulta.</param>
+    /// <param name="page">Número de página.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>La página de resultados.</returns>
     Task<PagedResult<OrderRow>> SearchOrdersAsync(OrderStatus? status, OrderKind? kind, string? query, int page, CancellationToken cancellationToken = default);
+
+    /// <summary>Confirma el pago y activa lo comprado.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="orderId">Identificador de la orden.</param>
+    /// <param name="input">Datos recibidos.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación, con los errores si no se pudo completar.</returns>
     Task<Result> ConfirmPaymentAsync(Actor actor, Guid orderId, ConfirmPaymentInput input, CancellationToken cancellationToken = default);
+
+    /// <summary>Anula una orden pendiente.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="orderId">Identificador de la orden.</param>
+    /// <param name="reason">Motivo.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación, con los errores si no se pudo completar.</returns>
     Task<Result> CancelOrderAsync(Actor actor, Guid orderId, string? reason, CancellationToken cancellationToken = default);
+
+    /// <summary>Instrucciones de pago.</summary>
     string PaymentInstructions { get; }
 }
 
+/// <summary>Implementación de <see cref="IBillingService"/>.</summary>
+/// <param name="billing">Dependencia <see cref="IBillingRepository"/>.</param>
+/// <param name="plans">Dependencia <see cref="IPlanRepository"/>.</param>
+/// <param name="businesses">Dependencia <see cref="IBusinessRepository"/>.</param>
+/// <param name="users">Dependencia <see cref="IUserRepository"/>.</param>
+/// <param name="planLimits">Dependencia <see cref="IPlanLimitService"/>.</param>
+/// <param name="emailQueue">Dependencia <see cref="IEmailQueue"/>.</param>
+/// <param name="urls">Dependencia <see cref="IAppUrls"/>.</param>
+/// <param name="audit">Dependencia <see cref="IAuditService"/>.</param>
+/// <param name="unitOfWork">Dependencia <see cref="IUnitOfWork"/>.</param>
+/// <param name="clock">Dependencia <see cref="IClock"/>.</param>
+/// <param name="cache">Dependencia <see cref="IMemoryCache"/>.</param>
+/// <param name="options">Opciones.</param>
 public sealed class BillingService(
     IBillingRepository billing,
     IPlanRepository plans,
@@ -67,29 +145,45 @@ public sealed class BillingService(
     IMemoryCache cache,
     IOptions<BillingOptions> options) : IBillingService
 {
-    public string PaymentInstructions => options.Value.PaymentInstructions;
+    private readonly IBillingRepository _billing = billing ?? throw new ArgumentNullException(nameof(billing));
+    private readonly IPlanRepository _plans = plans ?? throw new ArgumentNullException(nameof(plans));
+    private readonly IBusinessRepository _businesses = businesses ?? throw new ArgumentNullException(nameof(businesses));
+    private readonly IUserRepository _users = users ?? throw new ArgumentNullException(nameof(users));
+    private readonly IPlanLimitService _planLimits = planLimits ?? throw new ArgumentNullException(nameof(planLimits));
+    private readonly IEmailQueue _emailQueue = emailQueue ?? throw new ArgumentNullException(nameof(emailQueue));
+    private readonly IAppUrls _urls = urls ?? throw new ArgumentNullException(nameof(urls));
+    private readonly IAuditService _audit = audit ?? throw new ArgumentNullException(nameof(audit));
+    private readonly IUnitOfWork _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
+    private readonly IClock _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+    private readonly IMemoryCache _cache = cache ?? throw new ArgumentNullException(nameof(cache));
+    private readonly IOptions<BillingOptions> _options = options ?? throw new ArgumentNullException(nameof(options));
 
+    /// <inheritdoc />
+    public string PaymentInstructions => _options.Value.PaymentInstructions;
+
+    /// <inheritdoc />
     public async Task<Result<BusinessBillingDto>> GetBusinessBillingAsync(Actor actor, Guid businessId, CancellationToken cancellationToken = default)
     {
-        var business = await businesses.FindAsync(businessId, cancellationToken);
+        var business = await _businesses.FindAsync(businessId, cancellationToken).ConfigureAwait(false);
         if (business is null || !BusinessService.CanManage(actor, business))
         {
             return Result<BusinessBillingDto>.NotFound();
         }
 
-        var current = await planLimits.GetForBusinessAsync(businessId, cancellationToken);
-        var planList = (await plans.ListAsync(true, cancellationToken)).OrderBy(p => p.SortOrder).Select(PlanAdminService.ToDto).ToList();
-        var offers = (await plans.ListOffersAsync(true, cancellationToken)).Select(PlanAdminService.ToDto).ToList();
+        var current = await _planLimits.GetForBusinessAsync(businessId, cancellationToken).ConfigureAwait(false);
+        var planList = (await _plans.ListAsync(true, cancellationToken).ConfigureAwait(false)).OrderBy(p => p.SortOrder).Select(PlanAdminService.ToDto).ToList();
+        var offers = (await _plans.ListOffersAsync(true, cancellationToken).ConfigureAwait(false)).Select(PlanAdminService.ToDto).ToList();
         return Result.Success(new BusinessBillingDto(
             business.Id, business.Name, business.Slug, current, planList, offers,
-            await billing.ListSubscriptionsAsync(businessId, cancellationToken),
-            await billing.ListFeaturedAsync(businessId, cancellationToken),
-            await billing.HasPendingSubscriptionAsync(businessId, cancellationToken)));
+            await _billing.ListSubscriptionsAsync(businessId, cancellationToken).ConfigureAwait(false),
+            await _billing.ListFeaturedAsync(businessId, cancellationToken).ConfigureAwait(false),
+            await _billing.HasPendingSubscriptionAsync(businessId, cancellationToken).ConfigureAwait(false)));
     }
 
+    /// <inheritdoc />
     public async Task<Result<string>> RequestSubscriptionAsync(Actor actor, Guid businessId, int planId, int months, CancellationToken cancellationToken = default)
     {
-        var business = await businesses.FindAsync(businessId, cancellationToken);
+        var business = await _businesses.FindAsync(businessId, cancellationToken).ConfigureAwait(false);
         if (business is null || !BusinessService.CanManage(actor, business))
         {
             return Result<string>.NotFound();
@@ -97,39 +191,40 @@ public sealed class BillingService(
 
         if (!BusinessSubscription.AllowedMonths.Contains(months))
         {
-            return Result<string>.Invalid("Duración no permitida.");
+            return Result<string>.Invalid(ErrorMessages.DuracionNoPermitida);
         }
 
-        var plan = await plans.FindAsync(planId, cancellationToken);
+        var plan = await _plans.FindAsync(planId, cancellationToken).ConfigureAwait(false);
         if (plan is null || !plan.IsActive || plan.IsDefault || plan.MonthlyPriceCop <= 0)
         {
-            return Result<string>.Invalid("El plan seleccionado no está disponible.");
+            return Result<string>.Invalid(ErrorMessages.ElPlanSeleccionadoNoEstaDisponible);
         }
 
-        if (await billing.HasPendingSubscriptionAsync(businessId, cancellationToken))
+        if (await _billing.HasPendingSubscriptionAsync(businessId, cancellationToken).ConfigureAwait(false))
         {
-            return Result<string>.Invalid("Ya tienes una orden de suscripción pendiente de pago para este negocio. Págala o anúlala antes de crear otra.");
+            return Result<string>.Invalid(ErrorMessages.YaTienesUnaOrdenDeSuscripcionPendienteDe);
         }
 
         var order = NewOrder(actor.UserId, business, OrderKind.Subscription, $"Plan {plan.Name} por {months} mes(es) — {business.Name}", plan.MonthlyPriceCop * months);
-        billing.AddOrder(order);
-        billing.AddSubscription(new BusinessSubscription
+        _billing.AddOrder(order);
+        _billing.AddSubscription(new BusinessSubscription
         {
             BusinessId = businessId,
             PlanId = plan.Id,
             Months = months,
             OrderId = order.Id,
-            CreatedAt = clock.UtcNow
+            CreatedAt = _clock.UtcNow
         });
-        await QueueOrderCreatedAsync(order, cancellationToken);
-        audit.Record(actor, "billing.subscription-request", "BillingOrder", order.Id, new { plan.Code, months });
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await QueueOrderCreatedAsync(order, cancellationToken).ConfigureAwait(false);
+        _audit.Record(actor, "billing.subscription-request", "BillingOrder", order.Id, new { plan.Code, months });
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success(order.DisplayNumber);
     }
 
+    /// <inheritdoc />
     public async Task<Result<string>> RequestFeaturedAsync(Actor actor, Guid businessId, int offerId, CancellationToken cancellationToken = default)
     {
-        var business = await businesses.FindAsync(businessId, cancellationToken);
+        var business = await _businesses.FindAsync(businessId, cancellationToken).ConfigureAwait(false);
         if (business is null || !BusinessService.CanManage(actor, business))
         {
             return Result<string>.NotFound();
@@ -137,18 +232,18 @@ public sealed class BillingService(
 
         if (business.Status != BusinessStatus.Published)
         {
-            return Result<string>.Invalid("Solo los negocios publicados pueden destacarse.");
+            return Result<string>.Invalid(ErrorMessages.SoloLosNegociosPublicadosPuedenDestacarse);
         }
 
-        var offer = await plans.FindOfferAsync(offerId, cancellationToken);
+        var offer = await _plans.FindOfferAsync(offerId, cancellationToken).ConfigureAwait(false);
         if (offer is null || !offer.IsActive)
         {
-            return Result<string>.Invalid("La oferta seleccionada no está disponible.");
+            return Result<string>.Invalid(ErrorMessages.LaOfertaSeleccionadaNoEstaDisponible);
         }
 
         var order = NewOrder(actor.UserId, business, OrderKind.Featured, $"{offer.Name} ({offer.DurationDays} días) — {business.Name}", offer.PriceCop);
-        billing.AddOrder(order);
-        billing.AddFeatured(new FeaturedListing
+        _billing.AddOrder(order);
+        _billing.AddFeatured(new FeaturedListing
         {
             BusinessId = businessId,
             OfferId = offer.Id,
@@ -156,26 +251,29 @@ public sealed class BillingService(
             DepartmentCode = offer.Scope == FeaturedScope.Department ? business.MunicipalityCode[..2] : null,
             MunicipalityCode = offer.Scope == FeaturedScope.Municipality ? business.MunicipalityCode : null,
             OrderId = order.Id,
-            CreatedAt = clock.UtcNow
+            CreatedAt = _clock.UtcNow
         });
-        await QueueOrderCreatedAsync(order, cancellationToken);
-        audit.Record(actor, "billing.featured-request", "BillingOrder", order.Id, new { offer.Name });
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await QueueOrderCreatedAsync(order, cancellationToken).ConfigureAwait(false);
+        _audit.Record(actor, "billing.featured-request", "BillingOrder", order.Id, new { offer.Name });
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success(order.DisplayNumber);
     }
 
+    /// <inheritdoc />
     public Task<IReadOnlyList<OrderRow>> ListMyOrdersAsync(Guid userId, CancellationToken cancellationToken = default) =>
-        billing.ListOrdersForUserAsync(userId, cancellationToken);
+        _billing.ListOrdersForUserAsync(userId, cancellationToken);
 
+    /// <inheritdoc />
     public Task<PagedResult<OrderRow>> SearchOrdersAsync(OrderStatus? status, OrderKind? kind, string? query, int page, CancellationToken cancellationToken = default)
     {
         var (p, size) = Paging.Normalize(page, 25);
-        return billing.SearchOrdersAsync(status, kind, query?.Trim(), p, size, cancellationToken);
+        return _billing.SearchOrdersAsync(status, kind, query?.Trim(), p, size, cancellationToken);
     }
 
+    /// <inheritdoc />
     public async Task<Result> ConfirmPaymentAsync(Actor actor, Guid orderId, ConfirmPaymentInput input, CancellationToken cancellationToken = default)
     {
-        var order = await billing.FindOrderAsync(orderId, cancellationToken);
+        var order = await _billing.FindOrderAsync(orderId, cancellationToken).ConfigureAwait(false);
         if (order is null)
         {
             return Result.NotFound();
@@ -183,15 +281,15 @@ public sealed class BillingService(
 
         if (order.Status != OrderStatus.Pending)
         {
-            return Result.Invalid("Solo se pueden confirmar órdenes pendientes.");
+            return Result.Invalid(ErrorMessages.SoloSePuedenConfirmarOrdenesPendientes);
         }
 
         if (string.IsNullOrWhiteSpace(input.PaymentReference))
         {
-            return Result.Invalid("Ingresa la referencia del pago.", nameof(ConfirmPaymentInput.PaymentReference));
+            return Result.Invalid(ErrorMessages.IngresaLaReferenciaDelPago, nameof(ConfirmPaymentInput.PaymentReference));
         }
 
-        var now = clock.UtcNow;
+        var now = _clock.UtcNow;
         order.Status = OrderStatus.Paid;
         order.PaidAt = now;
         order.PaymentMethod = input.PaymentMethod;
@@ -202,10 +300,10 @@ public sealed class BillingService(
         switch (order.Kind)
         {
             case OrderKind.Subscription:
-                var subscription = await billing.FindSubscriptionByOrderAsync(order.Id, cancellationToken);
+                var subscription = await _billing.FindSubscriptionByOrderAsync(order.Id, cancellationToken).ConfigureAwait(false);
                 if (subscription is not null && subscription.Status == EntitlementStatus.PendingPayment)
                 {
-                    var latestEnd = await billing.GetLatestActiveSubscriptionEndAsync(subscription.BusinessId, subscription.PlanId, now, cancellationToken);
+                    var latestEnd = await _billing.GetLatestActiveSubscriptionEndAsync(subscription.BusinessId, subscription.PlanId, now, cancellationToken).ConfigureAwait(false);
                     var start = latestEnd is { } end && end > now ? end : now;
                     subscription.StartsAt = start;
                     subscription.EndsAt = start.AddMonths(subscription.Months);
@@ -214,10 +312,10 @@ public sealed class BillingService(
 
                 break;
             case OrderKind.Featured:
-                var featured = await billing.FindFeaturedByOrderAsync(order.Id, cancellationToken);
+                var featured = await _billing.FindFeaturedByOrderAsync(order.Id, cancellationToken).ConfigureAwait(false);
                 if (featured is not null && featured.Status == EntitlementStatus.PendingPayment)
                 {
-                    var latestEnd = await billing.GetLatestActiveFeaturedEndAsync(featured.BusinessId, featured.Scope, now, cancellationToken);
+                    var latestEnd = await _billing.GetLatestActiveFeaturedEndAsync(featured.BusinessId, featured.Scope, now, cancellationToken).ConfigureAwait(false);
                     var start = latestEnd is { } end && end > now ? end : now;
                     featured.StartsAt = start;
                     featured.EndsAt = start.AddDays(featured.Offer.DurationDays);
@@ -230,30 +328,31 @@ public sealed class BillingService(
                 break;
         }
 
-        var user = await users.FindByIdAsync(order.UserId, cancellationToken);
+        var user = await _users.FindByIdAsync(order.UserId, cancellationToken).ConfigureAwait(false);
         if (user is not null && EmailQueue.IsValidAddress(user.Email))
         {
-            emailQueue.Enqueue(user.Email, EmailTemplates.OrderPaid(user.DisplayName, order.DisplayNumber, order.Description, urls.Billing()));
+            _emailQueue.Enqueue(user.Email, EmailTemplates.OrderPaid(user.DisplayName, order.DisplayNumber, order.Description, _urls.Billing()));
         }
 
-        audit.Record(actor, "billing.confirm-payment", "BillingOrder", order.Id, new { order.Number, order.AmountCop, input.PaymentMethod, input.PaymentReference });
+        _audit.Record(actor, "billing.confirm-payment", "BillingOrder", order.Id, new { order.Number, order.AmountCop, input.PaymentMethod, input.PaymentReference });
         try
         {
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
         catch (ConcurrencyConflictException)
         {
             // Dos administradores confirmaron (o uno canceló) la misma orden a la vez: solo cuenta la primera operación.
-            return Result.Invalid("Otra persona procesó esta orden al mismo tiempo. Recarga la página para ver su estado.");
+            return Result.Invalid(ErrorMessages.OtraPersonaProcesoEstaOrdenAlMismoTiempo);
         }
 
         InvalidateFeaturedCache();
         return Result.Success();
     }
 
+    /// <inheritdoc />
     public async Task<Result> CancelOrderAsync(Actor actor, Guid orderId, string? reason, CancellationToken cancellationToken = default)
     {
-        var order = await billing.FindOrderAsync(orderId, cancellationToken);
+        var order = await _billing.FindOrderAsync(orderId, cancellationToken).ConfigureAwait(false);
         if (order is null || (!actor.IsAdmin && order.UserId != actor.UserId))
         {
             return Result.NotFound();
@@ -261,31 +360,31 @@ public sealed class BillingService(
 
         if (order.Status != OrderStatus.Pending)
         {
-            return Result.Invalid("Solo se pueden anular órdenes pendientes.");
+            return Result.Invalid(ErrorMessages.SoloSePuedenAnularOrdenesPendientes);
         }
 
         order.Status = OrderStatus.Cancelled;
         order.Notes = string.IsNullOrWhiteSpace(reason) ? order.Notes : reason.Trim();
-        var subscription = await billing.FindSubscriptionByOrderAsync(order.Id, cancellationToken);
+        var subscription = await _billing.FindSubscriptionByOrderAsync(order.Id, cancellationToken).ConfigureAwait(false);
         if (subscription is not null)
         {
             subscription.Status = EntitlementStatus.Cancelled;
         }
 
-        var featured = await billing.FindFeaturedByOrderAsync(order.Id, cancellationToken);
+        var featured = await _billing.FindFeaturedByOrderAsync(order.Id, cancellationToken).ConfigureAwait(false);
         if (featured is not null)
         {
             featured.Status = EntitlementStatus.Cancelled;
         }
 
-        audit.Record(actor, "billing.cancel-order", "BillingOrder", order.Id, new { reason });
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        _audit.Record(actor, "billing.cancel-order", "BillingOrder", order.Id, new { reason });
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 
     internal static void InvalidateFeaturedCache(IMemoryCache cache) => cache.Remove(FeaturedCacheKeys.Version);
 
-    private void InvalidateFeaturedCache() => InvalidateFeaturedCache(cache);
+    private void InvalidateFeaturedCache() => InvalidateFeaturedCache(_cache);
 
     private BillingOrder NewOrder(Guid userId, Business business, OrderKind kind, string description, long amount) => new()
     {
@@ -294,46 +393,90 @@ public sealed class BillingService(
         Kind = kind,
         Description = description.Length > 300 ? description[..300] : description,
         AmountCop = amount,
-        CreatedAt = clock.UtcNow
+        CreatedAt = _clock.UtcNow
     };
 
     private async Task QueueOrderCreatedAsync(BillingOrder order, CancellationToken cancellationToken)
     {
-        var user = await users.FindByIdAsync(order.UserId, cancellationToken);
+        var user = await _users.FindByIdAsync(order.UserId, cancellationToken).ConfigureAwait(false);
         if (user is null)
         {
             return;
         }
 
         // El número de orden se asigna en la base de datos: el correo incluye el identificador al guardarse.
-        await unitOfWork.SaveChangesAsync(cancellationToken);
-        emailQueue.Enqueue(user.Email, EmailTemplates.OrderCreated(user.DisplayName, order.DisplayNumber, order.Description, order.AmountCop, PaymentInstructions, urls.Billing()));
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        _emailQueue.Enqueue(user.Email, EmailTemplates.OrderCreated(user.DisplayName, order.DisplayNumber, order.Description, order.AmountCop, PaymentInstructions, _urls.Billing()));
     }
 }
 
+/// <summary>Claves de caché de los destacados.</summary>
 public static class FeaturedCacheKeys
 {
+    /// <summary>Versión.</summary>
     public const string Version = "featured:version";
 }
 
+/// <summary>Administración de planes y ofertas.</summary>
 public interface IPlanAdminService
 {
+    /// <summary>Lista los planes.</summary>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Los elementos encontrados.</returns>
     Task<IReadOnlyList<PlanDto>> ListPlansAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Obtiene un plan para editarlo.</summary>
+    /// <param name="id">Identificador.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>El valor encontrado, o <c>null</c> si no existe.</returns>
     Task<PlanInput?> GetPlanAsync(int id, CancellationToken cancellationToken = default);
+
+    /// <summary>Crea o actualiza un plan.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="id">Identificador.</param>
+    /// <param name="input">Datos recibidos.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación, con los errores si no se pudo completar.</returns>
     Task<Result> SavePlanAsync(Actor actor, int? id, PlanInput input, CancellationToken cancellationToken = default);
+
+    /// <summary>Lista las ofertas.</summary>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Los elementos encontrados.</returns>
     Task<IReadOnlyList<FeaturedOfferDto>> ListOffersAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Obtiene una oferta para editarla.</summary>
+    /// <param name="id">Identificador.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>El valor encontrado, o <c>null</c> si no existe.</returns>
     Task<FeaturedOfferInput?> GetOfferAsync(int id, CancellationToken cancellationToken = default);
+
+    /// <summary>Crea o actualiza una oferta.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="id">Identificador.</param>
+    /// <param name="input">Datos recibidos.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación, con los errores si no se pudo completar.</returns>
     Task<Result> SaveOfferAsync(Actor actor, int? id, FeaturedOfferInput input, CancellationToken cancellationToken = default);
 }
 
+/// <summary>Implementación de <see cref="IPlanAdminService"/>.</summary>
+/// <param name="plans">Dependencia <see cref="IPlanRepository"/>.</param>
+/// <param name="audit">Dependencia <see cref="IAuditService"/>.</param>
+/// <param name="unitOfWork">Dependencia <see cref="IUnitOfWork"/>.</param>
 public sealed class PlanAdminService(IPlanRepository plans, IAuditService audit, IUnitOfWork unitOfWork) : IPlanAdminService
 {
-    public async Task<IReadOnlyList<PlanDto>> ListPlansAsync(CancellationToken cancellationToken = default) =>
-        (await plans.ListAsync(false, cancellationToken)).OrderBy(p => p.SortOrder).Select(ToDto).ToList();
+    private readonly IPlanRepository _plans = plans ?? throw new ArgumentNullException(nameof(plans));
+    private readonly IAuditService _audit = audit ?? throw new ArgumentNullException(nameof(audit));
+    private readonly IUnitOfWork _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<PlanDto>> ListPlansAsync(CancellationToken cancellationToken = default) =>
+        (await _plans.ListAsync(false, cancellationToken).ConfigureAwait(false)).OrderBy(p => p.SortOrder).Select(ToDto).ToList();
+
+    /// <inheritdoc />
     public async Task<PlanInput?> GetPlanAsync(int id, CancellationToken cancellationToken = default)
     {
-        var plan = await plans.FindAsync(id, cancellationToken);
+        var plan = await _plans.FindAsync(id, cancellationToken).ConfigureAwait(false);
         return plan is null ? null : new PlanInput
         {
             Code = plan.Code,
@@ -354,27 +497,28 @@ public sealed class PlanAdminService(IPlanRepository plans, IAuditService audit,
         };
     }
 
+    /// <inheritdoc />
     public async Task<Result> SavePlanAsync(Actor actor, int? id, PlanInput input, CancellationToken cancellationToken = default)
     {
         var code = input.Code?.Trim().ToLowerInvariant() ?? string.Empty;
-        if (await plans.CodeExistsAsync(code, id, cancellationToken))
+        if (await _plans.CodeExistsAsync(code, id, cancellationToken).ConfigureAwait(false))
         {
-            return Result.Invalid("Ya existe un plan con este código.", nameof(PlanInput.Code));
+            return Result.Invalid(ErrorMessages.YaExisteUnPlanConEsteCodigo, nameof(PlanInput.Code));
         }
 
         SubscriptionPlan plan;
         if (id is { } existingId)
         {
-            plan = await plans.FindAsync(existingId, cancellationToken) ?? throw new InvalidOperationException();
+            plan = await _plans.FindAsync(existingId, cancellationToken).ConfigureAwait(false) ?? throw new InvalidOperationException(ErrorMessages.Format(ErrorMessages.NoExisteElPlan, existingId));
             if (plan.IsDefault && !input.IsActive)
             {
-                return Result.Invalid("El plan predeterminado no puede desactivarse.", nameof(PlanInput.IsActive));
+                return Result.Invalid(ErrorMessages.ElPlanPredeterminadoNoPuedeDesactivarse, nameof(PlanInput.IsActive));
             }
         }
         else
         {
             plan = new SubscriptionPlan();
-            plans.Add(plan);
+            _plans.Add(plan);
         }
 
         plan.Code = code;
@@ -392,17 +536,19 @@ public sealed class PlanAdminService(IPlanRepository plans, IAuditService audit,
         plan.MaxProductCategories = input.MaxProductCategories;
         plan.IsActive = input.IsActive;
         plan.SortOrder = input.SortOrder;
-        audit.Record(actor, id is null ? "plan.create" : "plan.update", "SubscriptionPlan", plan.Code);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        _audit.Record(actor, id is null ? "plan.create" : "plan.update", "SubscriptionPlan", plan.Code);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<FeaturedOfferDto>> ListOffersAsync(CancellationToken cancellationToken = default) =>
-        (await plans.ListOffersAsync(false, cancellationToken)).Select(ToDto).ToList();
+        (await _plans.ListOffersAsync(false, cancellationToken).ConfigureAwait(false)).Select(ToDto).ToList();
 
+    /// <inheritdoc />
     public async Task<FeaturedOfferInput?> GetOfferAsync(int id, CancellationToken cancellationToken = default)
     {
-        var offer = await plans.FindOfferAsync(id, cancellationToken);
+        var offer = await _plans.FindOfferAsync(id, cancellationToken).ConfigureAwait(false);
         return offer is null ? null : new FeaturedOfferInput
         {
             Name = offer.Name,
@@ -413,22 +559,23 @@ public sealed class PlanAdminService(IPlanRepository plans, IAuditService audit,
         };
     }
 
+    /// <inheritdoc />
     public async Task<Result> SaveOfferAsync(Actor actor, int? id, FeaturedOfferInput input, CancellationToken cancellationToken = default)
     {
         if (!Enum.IsDefined(input.Scope))
         {
-            return Result.Invalid("Ámbito inválido.", nameof(FeaturedOfferInput.Scope));
+            return Result.Invalid(ErrorMessages.AmbitoInvalido, nameof(FeaturedOfferInput.Scope));
         }
 
         FeaturedOffer offer;
         if (id is { } existingId)
         {
-            offer = await plans.FindOfferAsync(existingId, cancellationToken) ?? throw new InvalidOperationException();
+            offer = await _plans.FindOfferAsync(existingId, cancellationToken).ConfigureAwait(false) ?? throw new InvalidOperationException(ErrorMessages.Format(ErrorMessages.NoExisteLaOferta, existingId));
         }
         else
         {
             offer = new FeaturedOffer();
-            plans.AddOffer(offer);
+            _plans.AddOffer(offer);
         }
 
         offer.Name = input.Name.Trim();
@@ -436,8 +583,8 @@ public sealed class PlanAdminService(IPlanRepository plans, IAuditService audit,
         offer.DurationDays = input.DurationDays;
         offer.PriceCop = input.PriceCop;
         offer.IsActive = input.IsActive;
-        audit.Record(actor, id is null ? "featured-offer.create" : "featured-offer.update", "FeaturedOffer", offer.Name);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        _audit.Record(actor, id is null ? "featured-offer.create" : "featured-offer.update", "FeaturedOffer", offer.Name);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 

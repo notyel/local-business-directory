@@ -9,9 +9,15 @@ namespace LocalBusinessDirectory.Infrastructure.Services;
 /// coordenadas, devuelve autor y licencia de cada archivo y descarga solo miniaturas servidas por los hosts de
 /// medios de Wikimedia (upload.wikimedia.org y thumb.wikimedia.org) en JPEG, PNG o WebP.
 /// </summary>
+/// <param name="http">Contexto HTTP.</param>
 public sealed class WikimediaCommonsPhotoSource(HttpClient http) : IFreePhotoSource
 {
+    private readonly HttpClient _http = http ?? throw new ArgumentNullException(nameof(http));
+
+    /// <summary>Dirección de la API.</summary>
     public const string ApiUrl = "https://commons.wikimedia.org/w/api.php";
+
+    /// <summary>Proveedor.</summary>
     public const string Provider = "Wikimedia Commons";
     private static readonly string[] MediaHosts = ["upload.wikimedia.org", "thumb.wikimedia.org"];
 
@@ -22,6 +28,7 @@ public sealed class WikimediaCommonsPhotoSource(HttpClient http) : IFreePhotoSou
 
     private static readonly HashSet<string> AllowedMimes = new(StringComparer.OrdinalIgnoreCase) { "image/jpeg", "image/png", "image/webp" };
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<FreePhotoCandidate>> SearchAsync(string query, double? latitude, double? longitude, int limit, CancellationToken cancellationToken = default)
     {
         limit = Math.Clamp(limit, 1, 50);
@@ -31,7 +38,7 @@ public sealed class WikimediaCommonsPhotoSource(HttpClient http) : IFreePhotoSou
             ["gsrnamespace"] = "6",
             ["gsrlimit"] = limit.ToString(CultureInfo.InvariantCulture),
             ["gsrsearch"] = $"{query} filetype:bitmap"
-        }, cancellationToken);
+        }, cancellationToken).ConfigureAwait(false);
 
         var results = byText.ToList();
         if (latitude is not null && longitude is not null)
@@ -43,13 +50,14 @@ public sealed class WikimediaCommonsPhotoSource(HttpClient http) : IFreePhotoSou
                 ["ggsradius"] = "400",
                 ["ggslimit"] = limit.ToString(CultureInfo.InvariantCulture),
                 ["ggscoord"] = string.Create(CultureInfo.InvariantCulture, $"{latitude.Value}|{longitude.Value}")
-            }, cancellationToken);
+            }, cancellationToken).ConfigureAwait(false);
             results.AddRange(byLocation);
         }
 
         return results.DistinctBy(c => c.Id, StringComparer.Ordinal).Take(limit).ToList();
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<FreePhotoCandidate>> GetManyAsync(IReadOnlyCollection<string> ids, CancellationToken cancellationToken = default)
     {
         // Una sola consulta por lote (la API admite hasta 50 títulos): Commons limita la frecuencia de peticiones.
@@ -60,10 +68,11 @@ public sealed class WikimediaCommonsPhotoSource(HttpClient http) : IFreePhotoSou
             return [];
         }
 
-        var found = await QueryAsync(new Dictionary<string, string> { ["titles"] = string.Join('|', valid) }, cancellationToken);
+        var found = await QueryAsync(new Dictionary<string, string> { ["titles"] = string.Join('|', valid) }, cancellationToken).ConfigureAwait(false);
         return found.Where(c => valid.Contains(c.Id, StringComparer.Ordinal)).ToList();
     }
 
+    /// <inheritdoc />
     public async Task<Stream?> DownloadAsync(FreePhotoCandidate candidate, CancellationToken cancellationToken = default)
     {
         if (!IsMediaUrl(candidate.ImageUrl))
@@ -71,7 +80,7 @@ public sealed class WikimediaCommonsPhotoSource(HttpClient http) : IFreePhotoSou
             return null;
         }
 
-        var response = await http.GetAsync(candidate.ImageUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        var response = await _http.GetAsync(candidate.ImageUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
         if (!response.IsSuccessStatusCode || response.RequestMessage?.RequestUri is not { } final || !IsMediaUrl(final.ToString())
             || response.Content.Headers.ContentLength > ImageSignature.MaxBytes)
         {
@@ -79,7 +88,7 @@ public sealed class WikimediaCommonsPhotoSource(HttpClient http) : IFreePhotoSou
             return null;
         }
 
-        return new ResponseStream(response, await response.Content.ReadAsStreamAsync(cancellationToken));
+        return new ResponseStream(response, await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false));
     }
 
     private async Task<IReadOnlyList<FreePhotoCandidate>> QueryAsync(Dictionary<string, string> parameters, CancellationToken cancellationToken)
@@ -93,13 +102,15 @@ public sealed class WikimediaCommonsPhotoSource(HttpClient http) : IFreePhotoSou
         parameters["iiextmetadatafilter"] = "Artist|Credit|LicenseShortName|LicenseUrl";
 
         using var content = new FormUrlEncodedContent(parameters);
-        var url = $"{ApiUrl}?{await content.ReadAsStringAsync(cancellationToken)}";
-        await using var stream = await http.GetStreamAsync(url, cancellationToken);
-        using var json = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken);
+        var url = $"{ApiUrl}?{await content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false)}";
+        await using var stream = await _http.GetStreamAsync(url, cancellationToken).ConfigureAwait(false);
+        using var json = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
         return Parse(json.RootElement);
     }
 
     /// <summary>Convierte la respuesta de la API en candidatos válidos (formato, tamaño mínimo y URL del host de medios).</summary>
+    /// <param name="root">Raíz.</param>
+    /// <returns>Los elementos encontrados.</returns>
     public static IReadOnlyList<FreePhotoCandidate> Parse(JsonElement root)
     {
         if (!root.TryGetProperty("query", out var query) || !query.TryGetProperty("pages", out var pages) || pages.ValueKind != JsonValueKind.Array)
@@ -167,14 +178,17 @@ public sealed class WikimediaCommonsPhotoSource(HttpClient http) : IFreePhotoSou
     /// <summary>Flujo de la respuesta que libera también el <see cref="HttpResponseMessage"/> al cerrarse.</summary>
     private sealed class ResponseStream(HttpResponseMessage response, Stream inner) : Stream
     {
+    private readonly HttpResponseMessage _response = response ?? throw new ArgumentNullException(nameof(response));
+    private readonly Stream _inner = inner ?? throw new ArgumentNullException(nameof(inner));
+
         public override bool CanRead => true;
         public override bool CanSeek => false;
         public override bool CanWrite => false;
         public override long Length => throw new NotSupportedException();
         public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
         public override void Flush() { }
-        public override int Read(byte[] buffer, int offset, int count) => inner.Read(buffer, offset, count);
-        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) => inner.ReadAsync(buffer, cancellationToken);
+        public override int Read(byte[] buffer, int offset, int count) => _inner.Read(buffer, offset, count);
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) => _inner.ReadAsync(buffer, cancellationToken);
         public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
         public override void SetLength(long value) => throw new NotSupportedException();
         public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
@@ -183,8 +197,8 @@ public sealed class WikimediaCommonsPhotoSource(HttpClient http) : IFreePhotoSou
         {
             if (disposing)
             {
-                inner.Dispose();
-                response.Dispose();
+                _inner.Dispose();
+                _response.Dispose();
             }
 
             base.Dispose(disposing);
@@ -192,9 +206,9 @@ public sealed class WikimediaCommonsPhotoSource(HttpClient http) : IFreePhotoSou
 
         public override async ValueTask DisposeAsync()
         {
-            await inner.DisposeAsync();
-            response.Dispose();
-            await base.DisposeAsync();
+            await _inner.DisposeAsync().ConfigureAwait(false);
+            _response.Dispose();
+            await base.DisposeAsync().ConfigureAwait(false);
         }
     }
 }

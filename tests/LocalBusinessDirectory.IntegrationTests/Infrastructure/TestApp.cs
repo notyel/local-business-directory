@@ -26,7 +26,7 @@ public sealed class TestClock : IClock
 /// Aplicación completa sobre una base de datos PostgreSQL+PostGIS efímera (se crea, migra y elimina por ejecución).
 /// La conexión base se toma de LBD_TEST_CONNECTION o del clúster local de desarrollo (.tools/pgpass.txt, puerto 5433).
 /// </summary>
-public class TestApp : WebApplicationFactory<Program>, IAsyncLifetime
+public class TestApp : WebApplicationFactory<Program>
 {
     public const string AdminEmail = "admin@pruebas.test";
     public const string DefaultPassword = "Clave-Segura-2026!";
@@ -101,13 +101,14 @@ public class TestApp : WebApplicationFactory<Program>, IAsyncLifetime
         _ = Server;
     }
 
-    async Task IAsyncLifetime.DisposeAsync()
+    public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
+        GC.SuppressFinalize(this);
         NpgsqlConnection.ClearAllPools();
         await using var connection = new NpgsqlConnection(BaseConnectionString());
         await connection.OpenAsync();
-        await using var command = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{_databaseName}\" WITH (FORCE)", connection);
+        await using var command = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{_databaseName}\" WITH (FORCE)", connection) { CommandTimeout = 180 }; // El borrado fuerza un checkpoint, lento si el disco está ocupado.
         await command.ExecuteNonQueryAsync();
         try
         {
@@ -152,7 +153,7 @@ public class TestApp : WebApplicationFactory<Program>, IAsyncLifetime
             ConfirmPassword = password,
             AcceptTerms = true
         }, RequestContext.Empty);
-        Assert.True(result.Succeeded, result.FirstError);
+        Assert.IsTrue(result.Succeeded, result.FirstError);
         if (verified)
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -183,7 +184,7 @@ public class TestApp : WebApplicationFactory<Program>, IAsyncLifetime
         input.PrimaryCategoryId = await CategoryIdAsync("restaurantes");
         customize?.Invoke(input);
         var result = await service.RegisterAsync(new Actor(ownerId, asAdmin), input);
-        Assert.True(result.Succeeded, string.Join(" | ", result.Errors.Select(e => $"{e.Field}: {e.Message}")));
+        Assert.IsTrue(result.Succeeded, string.Join(" | ", result.Errors.Select(e => $"{e.Field}: {e.Message}")));
         return result.Value!;
     }
 
@@ -194,10 +195,10 @@ public class TestApp : WebApplicationFactory<Program>, IAsyncLifetime
         await using var scope = Scope();
         var billing = scope.ServiceProvider.GetRequiredService<IBillingService>();
         var planId = await WithDbAsync(db => db.SubscriptionPlans.Where(p => p.Code == planCode).Select(p => p.Id).SingleAsync());
-        Assert.True((await billing.RequestSubscriptionAsync(new Actor(ownerId, false), businessId, planId, 1)).Succeeded);
+        Assert.IsTrue((await billing.RequestSubscriptionAsync(new Actor(ownerId, false), businessId, planId, 1)).Succeeded);
         var orderId = await WithDbAsync(db => db.BillingOrders.Where(o => o.BusinessId == businessId && o.Status == Domain.Monetization.OrderStatus.Pending)
             .OrderByDescending(o => o.CreatedAt).Select(o => o.Id).FirstAsync());
-        Assert.True((await billing.ConfirmPaymentAsync(new Actor(adminId, true), orderId, new ConfirmPaymentInput { PaymentReference = $"PLAN-{planCode}" })).Succeeded);
+        Assert.IsTrue((await billing.ConfirmPaymentAsync(new Actor(adminId, true), orderId, new ConfirmPaymentInput { PaymentReference = $"PLAN-{planCode}" })).Succeeded);
     }
 
     public async Task<int> CategoryIdAsync(string slug) =>
@@ -225,12 +226,6 @@ public class TestApp : WebApplicationFactory<Program>, IAsyncLifetime
         var password = File.ReadAllText(Path.Combine(directory.FullName, ".tools", "pgpass.txt")).Trim();
         return $"Host=localhost;Port=5433;Database=postgres;Username=postgres;Password={password}";
     }
-}
-
-[CollectionDefinition(Name)]
-public sealed class AppCollection : ICollectionFixture<TestApp>
-{
-    public const string Name = "app";
 }
 
 public static class Samples
@@ -267,10 +262,10 @@ public static class Html
     public static async Task<string> GetTokenAsync(HttpClient client, string url)
     {
         var response = await client.GetAsync(url);
-        Assert.True(response.StatusCode == HttpStatusCode.OK, $"GET {url} devolvió {(int)response.StatusCode}");
+        Assert.IsTrue(response.StatusCode == HttpStatusCode.OK, $"GET {url} devolvió {(int)response.StatusCode}");
         var html = await response.Content.ReadAsStringAsync();
         var match = TokenRegex.Match(html);
-        Assert.True(match.Success, $"No se encontró token antifalsificación en {url}");
+        Assert.IsTrue(match.Success, $"No se encontró token antifalsificación en {url}");
         return WebUtility.HtmlDecode(match.Groups[1].Value);
     }
 
@@ -288,6 +283,6 @@ public static class Html
             ["Email"] = email,
             ["Password"] = password
         });
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.AreEqual(HttpStatusCode.Redirect, response.StatusCode);
     }
 }

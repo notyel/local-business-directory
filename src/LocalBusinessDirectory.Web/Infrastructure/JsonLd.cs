@@ -12,6 +12,9 @@ namespace LocalBusinessDirectory.Web.Infrastructure;
 /// </summary>
 public static class JsonLd
 {
+    /// <summary>Convierte los datos estructurados a JSON-LD.</summary>
+    /// <param name="data">Datos.</param>
+    /// <returns>El texto resultante.</returns>
     public static string Serialize(object data)
     {
         var node = JsonSerializer.SerializeToNode(data);
@@ -22,6 +25,9 @@ public static class JsonLd
     /// Escribe el bloque <c>&lt;script type="application/ld+json"&gt;</c> con el nonce de la CSP. Se arma a mano para que
     /// el tipo salga literal (Razor lo codificaba como <c>ld&amp;#x2B;json</c>, que algunos lectores no reconocen).
     /// </summary>
+    /// <param name="html">Contenido HTML.</param>
+    /// <param name="data">Datos.</param>
+    /// <returns>Los datos solicitados (<see cref="IHtmlContent"/>).</returns>
     public static IHtmlContent JsonLdScript(this IHtmlHelper html, object data) =>
         new HtmlString($"<script type=\"application/ld+json\" nonce=\"{html.ViewContext.HttpContext.CspNonce()}\">{Serialize(data)}</script>");
 

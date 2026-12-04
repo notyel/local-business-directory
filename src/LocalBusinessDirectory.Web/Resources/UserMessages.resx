@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AgregadoATusFavoritos" xml:space="preserve">
+    <value>Agregado a tus favoritos.</value>
+  </data>
+  <data name="BienvenidoTeEnviamosUnCorreoParaVerificarTu" xml:space="preserve">
+    <value>¡Bienvenido! Te enviamos un correo para verificar tu cuenta.</value>
+  </data>
+  <data name="BienvenidoTuCuentaSeCreoCon" xml:space="preserve">
+    <value>¡Bienvenido! Tu cuenta se creó con {0}.</value>
+  </data>
+  <data name="BlogIndexadoNuevosActualizadosEliminadosSinCambios" xml:space="preserve">
+    <value>Blog indexado: {0} nuevos, {1} actualizados, {2} eliminados, {3} sin cambios.</value>
+  </data>
+  <data name="CampanaGuardadaActivalaCuandoEsteListaYSu" xml:space="preserve">
+    <value>Campaña guardada. Actívala cuando esté lista (y su orden, si tiene, esté pagada).</value>
+  </data>
+  <data name="CategoriaActualizada" xml:space="preserve">
+    <value>Categoría actualizada.</value>
+  </data>
+  <data name="CategoriaCreada" xml:space="preserve">
+    <value>Categoría creada.</value>
+  </data>
+  <data name="CreamosLaOrdenElDestacadoSeActivaAl" xml:space="preserve">
+    <value>Creamos la orden {0}. El destacado se activa al confirmar el pago.</value>
+  </data>
+  <data name="CreamosLaOrdenTeEnviamosLasInstruccionesDe" xml:space="preserve">
+    <value>Creamos la orden {0}. Te enviamos las instrucciones de pago por correo; el plan se activa al confirmar el pago.</value>
+  </data>
+  <data name="CreamosYOrdenamosTusProductos" xml:space="preserve">
+    <value>Creamos {0} y ordenamos tus productos.</value>
+  </data>
+  <data name="ElLugarDeInteresYaEstaPublicadoAgrega" xml:space="preserve">
+    <value>El lugar de interés ya está publicado. Agrega fotos y horarios de visita para completar su perfil.</value>
+  </data>
+  <data name="ElNegocioSeDespublicoYYaNoAparece" xml:space="preserve">
+    <value>El negocio se despublicó y ya no aparece en el directorio.</value>
+  </data>
+  <data name="ElNegocioVuelveAEstarPublicado" xml:space="preserve">
+    <value>El negocio vuelve a estar publicado.</value>
+  </data>
+  <data name="ElServicioSeActualizo" xml:space="preserve">
+    <value>El servicio se actualizó.</value>
+  </data>
+  <data name="ElServicioSeAgrego" xml:space="preserve">
+    <value>El servicio se agregó.</value>
+  </data>
+  <data name="ElServicioSeElimino" xml:space="preserve">
+    <value>El servicio se eliminó.</value>
+  </data>
+  <data name="EliminadoDeTusFavoritos" xml:space="preserve">
+    <value>Eliminado de tus favoritos.</value>
+  </data>
+  <data name="EstadoDeLaCampanaActualizado" xml:space="preserve">
+    <value>Estado de la campaña actualizado.</value>
+  </data>
+  <data name="GraciasPorTuReporteNuestroEquipoLoRevisara" xml:space="preserve">
+    <value>Gracias por tu reporte. Nuestro equipo lo revisará.</value>
+  </data>
+  <data name="GraciasPorTuReporteRevisaremosLaResena" xml:space="preserve">
+    <value>Gracias por tu reporte. Revisaremos la reseña.</value>
+  </data>
+  <data name="GraciasTuResenaSePublico" xml:space="preserve">
+    <value>¡Gracias! Tu reseña se publicó.</value>
+  </data>
+  <data name="ImagenActualizada" xml:space="preserve">
+    <value>Imagen actualizada.</value>
+  </data>
+  <data name="LaCategoriaSeCreo" xml:space="preserve">
+    <value>La categoría se creó.</value>
+  </data>
+  <data name="LaCategoriaSeEliminoSusProductosQuedaronSin" xml:space="preserve">
+    <value>La categoría se eliminó. Sus productos quedaron sin categoría.</value>
+  </data>
+  <data name="LaCategoriaSeRenombro" xml:space="preserve">
+    <value>La categoría se renombró.</value>
+  </data>
+  <data name="LaExcepcionDeHorarioSeAgrego" xml:space="preserve">
+    <value>La excepción de horario se agregó.</value>
+  </data>
+  <data name="LaExcepcionSeElimino" xml:space="preserve">
+    <value>La excepción se eliminó.</value>
+  </data>
+  <data name="LaFotoDelProductoSeElimino" xml:space="preserve">
+    <value>La foto del producto se eliminó.</value>
+  </data>
+  <data name="LaFotoDelProductoSeSubio" xml:space="preserve">
+    <value>La foto del producto se subió.</value>
+  </data>
+  <data name="LaFotoSeActualizo" xml:space="preserve">
+    <value>La foto se actualizó.</value>
+  </data>
+  <data name="LaImagenSeElimino" xml:space="preserve">
+    <value>La imagen se eliminó.</value>
+  </data>
+  <data name="LaImagenSeSubioCorrectamente" xml:space="preserve">
+    <value>La imagen se subió correctamente.</value>
+  </data>
+  <data name="LaOrdenSeAnulo" xml:space="preserve">
+    <value>La orden se anuló.</value>
+  </data>
+  <data name="LaSesionSeCerro" xml:space="preserve">
+    <value>La sesión se cerró.</value>
+  </data>
+  <data name="LosCambiosSeGuardaron" xml:space="preserve">
+    <value>Los cambios se guardaron.</value>
+  </data>
+  <data name="LosHorariosSeGuardaron" xml:space="preserve">
+    <value>Los horarios se guardaron.</value>
+  </data>
+  <data name="Moviste" xml:space="preserve">
+    <value>Moviste {0}.</value>
+  </data>
+  <data name="NoHabiaOtrasSesionesAbiertas" xml:space="preserve">
+    <value>No había otras sesiones abiertas.</value>
+  </data>
+  <data name="OfertaGuardada" xml:space="preserve">
+    <value>Oferta guardada.</value>
+  </data>
+  <data name="OrdenAnulada" xml:space="preserve">
+    <value>Orden anulada.</value>
+  </data>
+  <data name="PagoConfirmadoYServicioActivado" xml:space="preserve">
+    <value>Pago confirmado y servicio activado.</value>
+  </data>
+  <data name="PlanGuardado" xml:space="preserve">
+    <value>Plan guardado.</value>
+  </data>
+  <data name="QuedoVinculadoATuCuenta" xml:space="preserve">
+    <value>{0} quedó vinculado a tu cuenta.</value>
+  </data>
+  <data name="RecibimosTuSolicitudTeNotificaremosPorCorreoCuando" xml:space="preserve">
+    <value>Recibimos tu solicitud. Te notificaremos por correo cuando un administrador la revise.</value>
+  </data>
+  <data name="ReclamacionAprobadaLaPropiedadFueTransferida" xml:space="preserve">
+    <value>Reclamación aprobada: la propiedad fue transferida.</value>
+  </data>
+  <data name="ReclamacionRechazada" xml:space="preserve">
+    <value>Reclamación rechazada.</value>
+  </data>
+  <data name="ReporteDescartado" xml:space="preserve">
+    <value>Reporte descartado.</value>
+  </data>
+  <data name="ReporteResuelto" xml:space="preserve">
+    <value>Reporte resuelto.</value>
+  </data>
+  <data name="ResenaOcultada" xml:space="preserve">
+    <value>Reseña ocultada.</value>
+  </data>
+  <data name="ResenaRestaurada" xml:space="preserve">
+    <value>Reseña restaurada.</value>
+  </data>
+  <data name="RolDeAdministradorOtorgado" xml:space="preserve">
+    <value>Rol de administrador otorgado.</value>
+  </data>
+  <data name="RolDeAdministradorRetirado" xml:space="preserve">
+    <value>Rol de administrador retirado.</value>
+  </data>
+  <data name="SeCerraronSesionEs" xml:space="preserve">
+    <value>Se cerraron {0} sesión(es).</value>
+  </data>
+  <data name="SeConSusCreditosALaGaleria" xml:space="preserve">
+    <value>Se {0} con sus créditos a la galería.</value>
+  </data>
+  <data name="SeDesvinculoDeTuCuenta" xml:space="preserve">
+    <value>{0} se desvinculó de tu cuenta.</value>
+  </data>
+  <data name="TeEnviamosUnNuevoCorreoDeVerificacionRevisa" xml:space="preserve">
+    <value>Te enviamos un nuevo correo de verificación. Revisa tu bandeja de entrada.</value>
+  </data>
+  <data name="TuContrasenaSeActualizoYSeCerraronTus" xml:space="preserve">
+    <value>Tu contraseña se actualizó y se cerraron tus otras sesiones.</value>
+  </data>
+  <data name="TuContrasenaSeActualizoYaPuedesIngresar" xml:space="preserve">
+    <value>Tu contraseña se actualizó. Ya puedes ingresar.</value>
+  </data>
+  <data name="TuCuentaYTusDatosPersonalesFueronEliminados" xml:space="preserve">
+    <value>Tu cuenta y tus datos personales fueron eliminados.</value>
+  </data>
+  <data name="TuGaleriaAhoraUsaLaPlantilla" xml:space="preserve">
+    <value>Tu galería ahora usa la plantilla {0}.</value>
+  </data>
+  <data name="TuNegocioYaEstaPublicadoCompletaHorariosFotos" xml:space="preserve">
+    <value>¡Tu negocio ya está publicado! Completa horarios, fotos y servicios para destacar.</value>
+  </data>
+  <data name="TuNombreSeActualizo" xml:space="preserve">
+    <value>Tu nombre se actualizó.</value>
+  </data>
+  <data name="TuResenaSeElimino" xml:space="preserve">
+    <value>Tu reseña se eliminó.</value>
+  </data>
+  <data name="UsuarioBloqueadoYSesionesCerradas" xml:space="preserve">
+    <value>Usuario bloqueado y sesiones cerradas.</value>
+  </data>
+  <data name="UsuarioDesbloqueado" xml:space="preserve">
+    <value>Usuario desbloqueado.</value>
+  </data>
+</root>

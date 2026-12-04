@@ -15,40 +15,47 @@ using NpgsqlTypes;
 
 namespace LocalBusinessDirectory.Infrastructure.Repositories;
 
+/// <summary>Implementación de <see cref="IDirectoryRepository"/>.</summary>
+/// <param name="db">Contexto de base de datos.</param>
 public sealed class DirectoryRepository(AppDbContext db) : IDirectoryRepository
 {
+    private readonly AppDbContext _db = db ?? throw new ArgumentNullException(nameof(db));
+
     private const string TextSearchConfig = "spanish";
 
+    /// <inheritdoc />
     public async Task<PagedResult<BusinessCardData>> SearchAsync(SearchQuery q, CancellationToken cancellationToken = default)
     {
         var point = q.HasGeo ? GeoPoint.Create(q.Latitude!.Value, q.Longitude!.Value) : null;
-        var filtered = ApplyFilters(db.Businesses.AsNoTracking(), q, applyGeo: true, point);
+        var filtered = ApplyFilters(_db.Businesses.AsNoTracking(), q, applyGeo: true, point);
         if (q.ExcludeIds.Count > 0)
         {
             filtered = filtered.Where(b => !q.ExcludeIds.Contains(b.Id));
         }
 
-        var total = await filtered.CountAsync(cancellationToken);
+        var total = await filtered.CountAsync(cancellationToken).ConfigureAwait(false);
         var ordered = ApplySort(filtered, q, point);
-        var items = await ToCardsAsync(Project(ordered.Skip((q.Page - 1) * q.PageSize).Take(q.PageSize), point), cancellationToken);
+        var items = await ToCardsAsync(Project(ordered.Skip((q.Page - 1) * q.PageSize).Take(q.PageSize), point), cancellationToken).ConfigureAwait(false);
         return new PagedResult<BusinessCardData>(items, q.Page, q.PageSize, total);
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<BusinessCardData>> GetFeaturedAsync(SearchQuery filters, FeaturedScopeFilter scope, int take, CancellationToken cancellationToken = default)
     {
         var point = filters.HasGeo ? GeoPoint.Create(filters.Latitude!.Value, filters.Longitude!.Value) : null;
         var now = filters.UtcNow;
-        var query = ApplyFilters(db.Businesses.AsNoTracking(), filters, applyGeo: false, point)
-            .Where(b => db.FeaturedListings.Any(f =>
+        var query = ApplyFilters(_db.Businesses.AsNoTracking(), filters, applyGeo: false, point)
+            .Where(b => _db.FeaturedListings.Any(f =>
                 f.BusinessId == b.Id && f.Status == EntitlementStatus.Active && f.StartsAt <= now && f.EndsAt > now &&
                 (f.Scope == FeaturedScope.National ||
                  (scope.DepartmentCode != null && f.Scope == FeaturedScope.Department && f.DepartmentCode == scope.DepartmentCode) ||
                  (scope.MunicipalityCode != null && f.Scope == FeaturedScope.Municipality && f.MunicipalityCode == scope.MunicipalityCode))))
             .OrderBy(b => EF.Functions.Random())
             .Take(take);
-        return await ToCardsAsync(Project(query, point), cancellationToken);
+        return await ToCardsAsync(Project(query, point), cancellationToken).ConfigureAwait(false);
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyDictionary<Guid, ScheduleData>> GetSchedulesAsync(IReadOnlyCollection<Guid> businessIds, DateOnly fromDate, CancellationToken cancellationToken = default)
     {
         if (businessIds.Count == 0)
@@ -57,11 +64,11 @@ public sealed class DirectoryRepository(AppDbContext db) : IDirectoryRepository
         }
 
         var toDate = fromDate.AddDays(40);
-        var hours = await db.BusinessHours.AsNoTracking().Where(h => businessIds.Contains(h.BusinessId))
-            .Select(h => new { h.BusinessId, h.Day, h.OpensAt, h.ClosesAt }).ToListAsync(cancellationToken);
-        var exceptions = await db.BusinessHourExceptions.AsNoTracking()
+        var hours = await _db.BusinessHours.AsNoTracking().Where(h => businessIds.Contains(h.BusinessId))
+            .Select(h => new { h.BusinessId, h.Day, h.OpensAt, h.ClosesAt }).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var exceptions = await _db.BusinessHourExceptions.AsNoTracking()
             .Where(e => businessIds.Contains(e.BusinessId) && e.Date >= fromDate && e.Date <= toDate)
-            .Select(e => new { e.BusinessId, e.Date, e.IsClosed, e.OpensAt, e.ClosesAt }).ToListAsync(cancellationToken);
+            .Select(e => new { e.BusinessId, e.Date, e.IsClosed, e.OpensAt, e.ClosesAt }).ToListAsync(cancellationToken).ConfigureAwait(false);
 
         var hoursByBusiness = hours.ToLookup(h => h.BusinessId);
         var exceptionsByBusiness = exceptions.ToLookup(e => e.BusinessId);
@@ -70,9 +77,10 @@ public sealed class DirectoryRepository(AppDbContext db) : IDirectoryRepository
             exceptionsByBusiness[id].Select(e => new HourExceptionRule(e.Date, e.IsClosed, e.OpensAt, e.ClosesAt)).ToList()));
     }
 
+    /// <inheritdoc />
     public async Task<BusinessDetailData?> GetDetailAsync(string slug, CancellationToken cancellationToken = default)
     {
-        var core = await db.Businesses.AsNoTracking().Where(b => b.Slug == slug)
+        var core = await _db.Businesses.AsNoTracking().Where(b => b.Slug == slug)
             .Select(b => new
             {
                 b.Id, b.Kind, b.Place, b.OwnerId, b.Name, b.Slug, b.ShortDescription, b.Description, b.Status, b.StatusReason, b.IsVerified,
@@ -83,30 +91,30 @@ public sealed class DirectoryRepository(AppDbContext db) : IDirectoryRepository
                 b.Phone, b.WhatsApp, b.Email, b.Website, b.FacebookUrl, b.InstagramUrl, b.TikTokUrl, b.XUrl, b.YouTubeUrl,
                 b.LogoKey, b.CoverKey, b.RatingAverage, b.ReviewCount, b.FavoriteCount, b.UpdatedAt, b.GalleryLayout
             })
-            .FirstOrDefaultAsync(cancellationToken);
+            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
         if (core is null)
         {
             return null;
         }
 
-        var secondary = await db.BusinessCategories.AsNoTracking().Where(c => c.BusinessId == core.Id && c.Category.IsActive)
-            .Select(c => new DetailCategory(c.CategoryId, c.Category.Name, c.Category.Slug)).ToListAsync(cancellationToken);
-        var hours = await db.BusinessHours.AsNoTracking().Where(h => h.BusinessId == core.Id)
-            .Select(h => new { h.Day, h.OpensAt, h.ClosesAt }).ToListAsync(cancellationToken);
-        var exceptions = await db.BusinessHourExceptions.AsNoTracking().Where(e => e.BusinessId == core.Id)
-            .OrderBy(e => e.Date).Select(e => new { e.Date, e.IsClosed, e.OpensAt, e.ClosesAt }).ToListAsync(cancellationToken);
-        var services = await db.BusinessServices.AsNoTracking().Where(s => s.BusinessId == core.Id)
+        var secondary = await _db.BusinessCategories.AsNoTracking().Where(c => c.BusinessId == core.Id && c.Category.IsActive)
+            .Select(c => new DetailCategory(c.CategoryId, c.Category.Name, c.Category.Slug)).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var hours = await _db.BusinessHours.AsNoTracking().Where(h => h.BusinessId == core.Id)
+            .Select(h => new { h.Day, h.OpensAt, h.ClosesAt }).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var exceptions = await _db.BusinessHourExceptions.AsNoTracking().Where(e => e.BusinessId == core.Id)
+            .OrderBy(e => e.Date).Select(e => new { e.Date, e.IsClosed, e.OpensAt, e.ClosesAt }).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var services = await _db.BusinessServices.AsNoTracking().Where(s => s.BusinessId == core.Id)
             .OrderBy(s => s.SortOrder).ThenBy(s => s.Name)
-            .Select(s => new ServiceDto(s.Id, s.Name, s.Description, s.PriceFrom, s.SortOrder) { CategoryId = s.CategoryId }).ToListAsync(cancellationToken);
-        var menuCategories = await db.OfferingCategories.AsNoTracking().Where(c => c.BusinessId == core.Id)
-            .OrderBy(c => c.SortOrder).ThenBy(c => c.CreatedAt).Select(c => new { c.Id, c.Name }).ToListAsync(cancellationToken);
+            .Select(s => new ServiceDto(s.Id, s.Name, s.Description, s.PriceFrom, s.SortOrder) { CategoryId = s.CategoryId }).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var menuCategories = await _db.OfferingCategories.AsNoTracking().Where(c => c.BusinessId == core.Id)
+            .OrderBy(c => c.SortOrder).ThenBy(c => c.CreatedAt).Select(c => new { c.Id, c.Name }).ToListAsync(cancellationToken).ConfigureAwait(false);
         // Fotos de productos con su clave de almacenamiento; el servicio las recorta al plan y las convierte en URL.
-        var serviceImages = (await db.OfferingImages.AsNoTracking().Where(i => i.BusinessId == core.Id)
-            .OrderBy(i => i.SortOrder).ThenBy(i => i.CreatedAt).Select(i => new { i.Id, i.OfferingId, i.StorageKey }).ToListAsync(cancellationToken))
+        var serviceImages = (await _db.OfferingImages.AsNoTracking().Where(i => i.BusinessId == core.Id)
+            .OrderBy(i => i.SortOrder).ThenBy(i => i.CreatedAt).Select(i => new { i.Id, i.OfferingId, i.StorageKey }).ToListAsync(cancellationToken).ConfigureAwait(false))
             .ToLookup(i => i.OfferingId);
         services = services.Select(s => s with { Images = serviceImages[s.Id].Select(i => new ServiceImageDto(i.Id, i.StorageKey)).ToList() }).ToList();
-        var gallery = await db.BusinessImages.AsNoTracking().Where(i => i.BusinessId == core.Id && i.Kind == ImageKind.Gallery)
-            .OrderBy(i => i.SortOrder).ThenBy(i => i.CreatedAt).Select(i => new { i.StorageKey, i.Caption, i.Credit, i.SourceUrl }).ToListAsync(cancellationToken);
+        var gallery = await _db.BusinessImages.AsNoTracking().Where(i => i.BusinessId == core.Id && i.Kind == ImageKind.Gallery)
+            .OrderBy(i => i.SortOrder).ThenBy(i => i.CreatedAt).Select(i => new { i.StorageKey, i.Caption, i.Credit, i.SourceUrl }).ToListAsync(cancellationToken).ConfigureAwait(false);
 
         return new BusinessDetailData(
             core.Id, core.OwnerId, core.Name, core.Slug, core.ShortDescription, core.Description, core.Status, core.StatusReason, core.IsVerified,
@@ -126,32 +134,36 @@ public sealed class DirectoryRepository(AppDbContext db) : IDirectoryRepository
         };
     }
 
+    /// <inheritdoc />
     public async Task<string?> FindRedirectPathAsync(string oldSlug, CancellationToken cancellationToken = default)
     {
-        var target = await db.BusinessSlugHistory.AsNoTracking().Where(h => h.OldSlug == oldSlug)
-            .Join(db.Businesses, h => h.BusinessId, b => b.Id, (h, b) => new { b.Slug, b.Kind })
-            .FirstOrDefaultAsync(cancellationToken);
+        var target = await _db.BusinessSlugHistory.AsNoTracking().Where(h => h.OldSlug == oldSlug)
+            .Join(_db.Businesses, h => h.BusinessId, b => b.Id, (h, b) => new { b.Slug, b.Kind })
+            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
         return target is null ? null : Business.PublicPath(target.Kind, target.Slug);
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<BusinessCardData>> GetNearbyAsync(double latitude, double longitude, Guid excludeId, ListingKind? kind, double radiusMeters, int take, CancellationToken cancellationToken = default)
     {
         var point = GeoPoint.Create(latitude, longitude);
-        var query = db.Businesses.AsNoTracking()
+        var query = _db.Businesses.AsNoTracking()
             .Where(b => b.Status == BusinessStatus.Published && b.Id != excludeId && b.Location.IsWithinDistance(point, radiusMeters));
         if (kind is { } k)
         {
             query = query.Where(b => b.Kind == k);
         }
 
-        return await ToCardsAsync(Project(query.OrderBy(b => b.Location.Distance(point)).Take(take), point), cancellationToken);
+        return await ToCardsAsync(Project(query.OrderBy(b => b.Location.Distance(point)).Take(take), point), cancellationToken).ConfigureAwait(false);
     }
 
+    /// <inheritdoc />
     public async Task<IReadOnlyList<BusinessCardData>> GetCardsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default) =>
-        await ToCardsAsync(Project(db.Businesses.AsNoTracking().Where(b => ids.Contains(b.Id) && b.Status == BusinessStatus.Published), null), cancellationToken);
+        await ToCardsAsync(Project(_db.Businesses.AsNoTracking().Where(b => ids.Contains(b.Id) && b.Status == BusinessStatus.Published), null), cancellationToken).ConfigureAwait(false);
 
+    /// <inheritdoc />
     public Task<int> CountPublishedAsync(CancellationToken cancellationToken = default) =>
-        db.Businesses.CountAsync(b => b.Status == BusinessStatus.Published, cancellationToken);
+        _db.Businesses.CountAsync(b => b.Status == BusinessStatus.Published, cancellationToken);
 
     private IQueryable<Business> ApplyFilters(IQueryable<Business> query, SearchQuery q, bool applyGeo, Point? point)
     {
@@ -223,10 +235,10 @@ public sealed class DirectoryRepository(AppDbContext db) : IDirectoryRepository
     {
         var yesterday = (DayOfWeek)(((int)day + 6) % 7);
         return b =>
-            db.BusinessHourExceptions.Any(e => e.BusinessId == b.Id && e.Date == today)
-                ? db.BusinessHourExceptions.Any(e => e.BusinessId == b.Id && e.Date == today && !e.IsClosed &&
+            _db.BusinessHourExceptions.Any(e => e.BusinessId == b.Id && e.Date == today)
+                ? _db.BusinessHourExceptions.Any(e => e.BusinessId == b.Id && e.Date == today && !e.IsClosed &&
                                                       e.OpensAt <= time && (e.ClosesAt > time || e.ClosesAt <= e.OpensAt))
-                : db.BusinessHours.Any(h => h.BusinessId == b.Id &&
+                : _db.BusinessHours.Any(h => h.BusinessId == b.Id &&
                                             ((h.Day == day && h.OpensAt <= time && (h.ClosesAt > time || h.ClosesAt <= h.OpensAt)) ||
                                              (h.Day == yesterday && h.ClosesAt <= h.OpensAt && h.ClosesAt > time)));
     }
@@ -234,7 +246,7 @@ public sealed class DirectoryRepository(AppDbContext db) : IDirectoryRepository
     private IQueryable<Business> ApplySort(IQueryable<Business> query, SearchQuery q, Point? point)
     {
         var now = q.UtcNow;
-        Expression<Func<Business, int>> boost = b => db.BusinessSubscriptions
+        Expression<Func<Business, int>> boost = b => _db.BusinessSubscriptions
             .Where(s => s.BusinessId == b.Id && s.Status == EntitlementStatus.Active && s.StartsAt <= now && s.EndsAt > now)
             .Max(s => (int?)s.Plan.SearchBoost) ?? 0;
 
@@ -258,7 +270,7 @@ public sealed class DirectoryRepository(AppDbContext db) : IDirectoryRepository
             return query
                 .OrderByDescending(b => EF.Property<NpgsqlTsVector>(b, BusinessConfiguration.SearchVectorProperty)
                         .Rank(EF.Functions.WebSearchToTsQuery(TextSearchConfig, PgFunctions.Unaccent(text))) *
-                    (1 + 0.25 * (db.BusinessSubscriptions
+                    (1 + 0.25 * (_db.BusinessSubscriptions
                         .Where(s => s.BusinessId == b.Id && s.Status == EntitlementStatus.Active && s.StartsAt <= now && s.EndsAt > now)
                         .Max(s => (int?)s.Plan.SearchBoost) ?? 0)))
                 .ThenByDescending(b => b.RatingAverage)
@@ -293,7 +305,7 @@ public sealed class DirectoryRepository(AppDbContext db) : IDirectoryRepository
 
     private async Task<List<BusinessCardData>> ToCardsAsync(IQueryable<CardRow> rows, CancellationToken cancellationToken)
     {
-        var list = await rows.ToListAsync(cancellationToken);
+        var list = await rows.ToListAsync(cancellationToken).ConfigureAwait(false);
         if (list.Count == 0)
         {
             return [];
@@ -301,27 +313,27 @@ public sealed class DirectoryRepository(AppDbContext db) : IDirectoryRepository
 
         // Tres consultas en lote para toda la página: fotos, reseña destacada y servicios.
         var ids = list.Select(r => r.Id).ToList();
-        var gallery = (await db.BusinessImages.AsNoTracking()
+        var gallery = (await _db.BusinessImages.AsNoTracking()
                 .Where(i => ids.Contains(i.BusinessId) && i.Kind == ImageKind.Gallery)
                 .OrderBy(i => i.SortOrder).ThenBy(i => i.CreatedAt)
                 .Select(i => new { i.BusinessId, i.StorageKey })
-                .ToListAsync(cancellationToken))
+                .ToListAsync(cancellationToken).ConfigureAwait(false))
             .ToLookup(i => i.BusinessId, i => i.StorageKey);
 
-        var reviews = (await db.Reviews.AsNoTracking()
+        var reviews = (await _db.Reviews.AsNoTracking()
                 .Where(r => ids.Contains(r.BusinessId) && r.Status == ReviewStatus.Published && r.Rating >= MinQuotedRating)
                 .GroupBy(r => r.BusinessId)
                 .Select(g => g.OrderByDescending(r => r.Rating).ThenByDescending(r => r.CreatedAt)
                     .Select(r => new { r.BusinessId, r.Comment, r.User.DisplayName, r.Rating, r.CreatedAt })
                     .First())
-                .ToListAsync(cancellationToken))
+                .ToListAsync(cancellationToken).ConfigureAwait(false))
             .ToDictionary(r => r.BusinessId, r => new CardReview(r.Comment, r.DisplayName, r.Rating, r.CreatedAt));
 
-        var services = (await db.BusinessServices.AsNoTracking()
+        var services = (await _db.BusinessServices.AsNoTracking()
                 .Where(s => ids.Contains(s.BusinessId))
                 .OrderBy(s => s.SortOrder).ThenBy(s => s.Name)
                 .Select(s => new { s.BusinessId, s.Name, s.PriceFrom })
-                .ToListAsync(cancellationToken))
+                .ToListAsync(cancellationToken).ConfigureAwait(false))
             .ToLookup(s => s.BusinessId);
 
         return list.Select(r =>

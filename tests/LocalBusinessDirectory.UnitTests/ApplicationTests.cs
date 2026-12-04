@@ -12,97 +12,102 @@ using Microsoft.Extensions.Options;
 
 namespace LocalBusinessDirectory.UnitTests;
 
+[TestClass]
 public sealed class PasswordTests
 {
     private readonly PasswordService _service = new(Options.Create(new SecurityOptions { PasswordHashIterations = 210_000 }));
 
-    [Fact]
+    [TestMethod]
     public void Hash_is_salted_pbkdf2_and_verifies()
     {
         var user = new User();
         var first = _service.Hash(user, "Frase-Secreta-2026");
         var second = _service.Hash(user, "Frase-Secreta-2026");
-        Assert.NotEqual(first, second);
-        Assert.Equal(1, Convert.FromBase64String(first)[0]);
-        Assert.Equal(PasswordCheck.Success, _service.Verify(user, first, "Frase-Secreta-2026"));
-        Assert.Equal(PasswordCheck.Failed, _service.Verify(user, first, "frase-secreta-2026"));
+        Assert.AreNotEqual(first, second);
+        Assert.AreEqual(1, Convert.FromBase64String(first)[0]);
+        Assert.AreEqual(PasswordCheck.Success, _service.Verify(user, first, "Frase-Secreta-2026"));
+        Assert.AreEqual(PasswordCheck.Failed, _service.Verify(user, first, "frase-secreta-2026"));
     }
 
-    [Fact]
+    [TestMethod]
     public void Lower_iteration_hashes_request_rehash()
     {
         var weak = new PasswordService(Options.Create(new SecurityOptions { PasswordHashIterations = 10_000 }));
         var user = new User();
         var hash = weak.Hash(user, "Frase-Secreta-2026");
-        Assert.Equal(PasswordCheck.SuccessRehashNeeded, _service.Verify(user, hash, "Frase-Secreta-2026"));
+        Assert.AreEqual(PasswordCheck.SuccessRehashNeeded, _service.Verify(user, hash, "Frase-Secreta-2026"));
     }
 
-    [Theory]
-    [InlineData("corta", false)]
-    [InlineData("1234567890", false)]
-    [InlineData("aaaaaaaaaaaa", false)]
-    [InlineData("ana@correo.co", false)]
-    [InlineData("Una frase larga y segura", true)]
+    [TestMethod]
+    [DataRow("corta", false)]
+    [DataRow("1234567890", false)]
+    [DataRow("aaaaaaaaaaaa", false)]
+    [DataRow("ana@correo.co", false)]
+    [DataRow("Una frase larga y segura", true)]
     public void Policy_rules(string password, bool valid) =>
-        Assert.Equal(valid, PasswordPolicy.Validate(password, "ana@correo.co").Count == 0);
+        Assert.AreEqual(valid, PasswordPolicy.Validate(password, "ana@correo.co").Count == 0);
 
-    [Fact]
+    [TestMethod]
     public void Policy_rejects_too_long_passwords() =>
-        Assert.NotEmpty(PasswordPolicy.Validate(new string('x', 120) + "abcdefghij", null));
+        Assert.IsNotEmpty(PasswordPolicy.Validate(new string('x', 120) + "abcdefghij", null));
 }
 
+[TestClass]
 public sealed class SecureTokenTests
 {
-    [Fact]
+    [TestMethod]
     public void Tokens_are_random_url_safe_and_hashed()
     {
         var a = SecureTokens.Generate();
         var b = SecureTokens.Generate();
-        Assert.NotEqual(a, b);
-        Assert.Equal(43, a.Length);
-        Assert.DoesNotContain('+', a);
-        Assert.DoesNotContain('/', a);
-        Assert.Equal(64, SecureTokens.Hash(a).Length);
-        Assert.Equal(SecureTokens.Hash(a), SecureTokens.Hash(a));
-        Assert.NotEqual(SecureTokens.Hash(a), SecureTokens.Hash(b));
+        Assert.AreNotEqual(a, b);
+        Assert.AreEqual(43, a.Length);
+        Assert.DoesNotContain("+", a);
+        Assert.DoesNotContain("/", a);
+        Assert.AreEqual(64, SecureTokens.Hash(a).Length);
+        Assert.AreEqual(SecureTokens.Hash(a), SecureTokens.Hash(a));
+        Assert.AreNotEqual(SecureTokens.Hash(a), SecureTokens.Hash(b));
     }
 }
 
+[TestClass]
 public sealed class SessionCacheTests
 {
-    [Fact]
+    [TestMethod]
     public void Invalidating_a_user_discards_cached_sessions()
     {
         using var memory = new MemoryCache(new MemoryCacheOptions());
         var cache = new SessionCache(memory, Options.Create(new SecurityOptions()));
         var principal = new SessionPrincipal(Guid.NewGuid(), Guid.NewGuid(), "Ana", "a@b.co", true, [], "stamp");
         cache.Set(principal);
-        Assert.True(cache.TryGet(principal.SessionId, out var cached));
-        Assert.Equal(principal, cached);
+        Assert.IsTrue(cache.TryGet(principal.SessionId, out var cached));
+        Assert.AreEqual(principal, cached);
         cache.InvalidateUser(principal.UserId);
-        Assert.False(cache.TryGet(principal.SessionId, out _));
+        Assert.IsFalse(cache.TryGet(principal.SessionId, out _));
     }
 }
 
+[TestClass]
 public sealed class ImageSignatureTests
 {
-    [Fact]
+    [TestMethod]
     public void Detects_jpeg_png_and_webp_and_rejects_others()
     {
-        Assert.Equal("image/jpeg", ImageSignature.Detect([0xFF, 0xD8, 0xFF, 0xE0])?.ContentType);
-        Assert.Equal("image/png", ImageSignature.Detect([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00])?.ContentType);
-        Assert.Equal("image/webp", ImageSignature.Detect("RIFF\0\0\0\0WEBPVP8 "u8)?.ContentType);
-        Assert.Null(ImageSignature.Detect("<svg xmlns="u8));
-        Assert.Null(ImageSignature.Detect("GIF89a"u8));
-        Assert.Null(ImageSignature.Detect([]));
+        Assert.AreEqual("image/jpeg", ImageSignature.Detect([0xFF, 0xD8, 0xFF, 0xE0])?.ContentType);
+        Assert.AreEqual("image/png", ImageSignature.Detect([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00])?.ContentType);
+        Assert.AreEqual("image/webp", ImageSignature.Detect("RIFF\0\0\0\0WEBPVP8 "u8)?.ContentType);
+        Assert.IsNull(ImageSignature.Detect("<svg xmlns="u8));
+        Assert.IsNull(ImageSignature.Detect("GIF89a"u8));
+        Assert.IsNull(ImageSignature.Detect([]));
     }
 }
 
+[TestClass]
 public sealed class EmailTemplateTests
 {
     private static readonly TemplateRenderer Renderer = new(new MailFactory(), Options.Create(new MailingSettings { SiteUrl = "https://nayuba.test/" }));
 
-    [Fact]
+    [TestMethod]
     public void Templates_encode_user_content_and_include_text_version()
     {
         var content = Renderer.Render(EmailTemplates.VerifyEmail("<img src=x onerror=alert(1)>", "https://directorio.co/cuenta/verificar-correo?token=abc&x=1"));
@@ -114,10 +119,10 @@ public sealed class EmailTemplateTests
         Assert.Contains("Hola <img src=x onerror=alert(1)>,", content.TextBody); // texto plano: no se interpreta
     }
 
-    [Fact]
+    [TestMethod]
     public void Every_mail_type_renders_with_nayuba_branding_and_no_leftover_placeholders()
     {
-        Assert.Equal(Enum.GetValues<MailType>().Length, MailFactory.RegisteredTypes.Count);
+        Assert.AreEqual(Enum.GetValues<MailType>().Length, MailFactory.RegisteredTypes.Count);
         var requests = new[]
         {
             EmailTemplates.VerifyEmail("Ana", "https://nayuba.test/v"),
@@ -133,7 +138,7 @@ public sealed class EmailTemplateTests
             EmailTemplates.OrderPaid("Ana", "ORD-1", "Plan Profesional", "https://nayuba.test/p"),
             EmailTemplates.SubscriptionExpiring("Ana", "Café Río", "Profesional", new DateTime(2026, 12, 24), "https://nayuba.test/m")
         };
-        Assert.Equal(MailFactory.RegisteredTypes.Count, requests.Select(r => r.Type).Distinct().Count());
+        Assert.AreEqual(MailFactory.RegisteredTypes.Count, requests.Select(r => r.Type).Distinct().Count());
 
         foreach (var request in requests)
         {
@@ -149,11 +154,11 @@ public sealed class EmailTemplateTests
         }
     }
 
-    [Fact]
+    [TestMethod]
     public void Subjects_include_dynamic_values_and_optional_sections_hide_when_empty()
     {
         var review = Renderer.Render(EmailTemplates.NewReview("Ana", "Café Río", 5, "https://nayuba.test/n"));
-        Assert.Equal("Nueva reseña de 5 estrellas para Café Río", review.Subject);
+        Assert.AreEqual("Nueva reseña de 5 estrellas para Café Río", review.Subject);
         Assert.DoesNotContain("foto(s)", review.HtmlBody);
         Assert.Contains("★★★★★", review.HtmlBody);
 
@@ -168,18 +173,18 @@ public sealed class EmailTemplateTests
         Assert.StartsWith("No pudimos aprobar", rejected.Subject);
     }
 
-    [Fact]
+    [TestMethod]
     public void Smtp_message_uses_from_address_and_authenticated_sender_like_nakanaba()
     {
         var settings = new SmtpSettings { User = "contacto@ejemplo.test", FromEmail = "no-reply@ejemplo.test", FromName = "Nayuba" };
         var message = SmtpEmailSender.BuildMessage(settings, new OutgoingEmail(["ana@correo.co"], "Asunto", "<p>Hola</p>", "Hola", "abc@ejemplo.test"));
-        Assert.Equal("no-reply@ejemplo.test", ((MimeKit.MailboxAddress)message.From[0]).Address);
-        Assert.Equal("contacto@ejemplo.test", message.Sender.Address);
-        Assert.Equal("abc@ejemplo.test", message.MessageId);
-        Assert.Equal("ana@correo.co", ((MimeKit.MailboxAddress)message.To[0]).Address);
+        Assert.AreEqual("no-reply@ejemplo.test", ((MimeKit.MailboxAddress)message.From[0]).Address);
+        Assert.AreEqual("contacto@ejemplo.test", message.Sender!.Address);
+        Assert.AreEqual("abc@ejemplo.test", message.MessageId);
+        Assert.AreEqual("ana@correo.co", ((MimeKit.MailboxAddress)message.To[0]).Address);
     }
 
-    [Fact]
+    [TestMethod]
     public void Brand_images_travel_inside_the_message()
     {
         var rendered = Renderer.Render(EmailTemplates.VerifyEmail("Ana", "https://nayuba.test/verificar?token=abc"));
@@ -190,48 +195,52 @@ public sealed class EmailTemplateTests
         var message = SmtpEmailSender.BuildMessage(new SmtpSettings { FromEmail = "no-reply@ejemplo.test" },
             new OutgoingEmail(["ana@correo.co"], rendered.Subject, rendered.HtmlBody, rendered.TextBody));
         var images = message.BodyParts.OfType<MimeKit.MimePart>().Where(p => p.ContentType.MediaType == "image").ToList();
-        Assert.Equal(["nakanaba-logo-white.png", "nayuba-icono.png"], images.Select(i => i.ContentId).Order());
-        Assert.All(images, i => Assert.Equal("png", i.ContentType.MediaSubtype));
+        CollectionAssert.AreEqual(new[] { "nakanaba-logo-white.png", "nayuba-icono.png" }, images.Select(i => i.ContentId).Order().ToArray());
+        foreach (var i in images)
+        {
+            Assert.AreEqual("png", i.ContentType.MediaSubtype);
+        }
     }
 
-    [Fact]
+    [TestMethod]
     public void Cop_amounts_use_colombian_format() =>
-        Assert.Equal("$ 149.700 COP", EmailTemplates.FormatCop(149_700));
+        Assert.AreEqual("$ 149.700 COP", EmailTemplates.FormatCop(149_700));
 
-    [Theory]
-    [InlineData("ana@correo.co", true)]
-    [InlineData("ana@localhost", false)]
-    [InlineData("no es correo", false)]
-    [InlineData("", false)]
-    public void Address_validation(string address, bool valid) => Assert.Equal(valid, EmailQueue.IsValidAddress(address));
+    [TestMethod]
+    [DataRow("ana@correo.co", true)]
+    [DataRow("ana@localhost", false)]
+    [DataRow("no es correo", false)]
+    [DataRow("", false)]
+    public void Address_validation(string address, bool valid) => Assert.AreEqual(valid, EmailQueue.IsValidAddress(address));
 }
 
+[TestClass]
 public sealed class SearchRulesTests
 {
-    [Theory]
-    [InlineData(null, 5d)]
-    [InlineData(0d, 5d)]
-    [InlineData(3d, 2d)]
-    [InlineData(7d, 5d)]
-    [InlineData(30d, 25d)]
-    [InlineData(500d, 50d)]
+    [TestMethod]
+    [DataRow(null, 5d)]
+    [DataRow(0d, 5d)]
+    [DataRow(3d, 2d)]
+    [DataRow(7d, 5d)]
+    [DataRow(30d, 25d)]
+    [DataRow(500d, 50d)]
     public void Radius_is_normalized_to_allowed_values(double? requested, double expected) =>
-        Assert.Equal(expected, DirectoryService.NormalizeRadius(requested));
+        Assert.AreEqual(expected, DirectoryService.NormalizeRadius(requested));
 
-    [Fact]
+    [TestMethod]
     public void Paging_is_normalized()
     {
-        Assert.Equal((1, 20), Paging.Normalize(0, 0));
-        Assert.Equal((3, 50), Paging.Normalize(3, 1000));
-        Assert.Equal((10_000, 10), Paging.Normalize(int.MaxValue, 10));
+        Assert.AreEqual((1, 20), Paging.Normalize(0, 0));
+        Assert.AreEqual((3, 50), Paging.Normalize(3, 1000));
+        Assert.AreEqual((10_000, 10), Paging.Normalize(int.MaxValue, 10));
     }
 
-    [Fact]
+    [TestMethod]
     public void Paged_result_computes_pages()
     {
         var page = new PagedResult<int>([1, 2], 2, 2, 5);
-        Assert.Equal(3, page.TotalPages);
-        Assert.True(page.HasNext);
-        Assert.True(page.HasPrevious);
+        Assert.AreEqual(3, page.TotalPages);
+        Assert.IsTrue(page.HasNext);
+        Assert.IsTrue(page.HasPrevious);
     }
 }

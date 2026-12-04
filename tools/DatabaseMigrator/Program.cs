@@ -39,6 +39,6 @@ if (dryRun)
 
 db.Database.SetCommandTimeout(TimeSpan.FromMinutes(10));
 await db.Database.MigrateAsync();
-await scope.ServiceProvider.GetRequiredService<DatabaseSeeder>().SeedAsync();
+await scope.ServiceProvider.GetRequiredService<IDatabaseSeeder>().SeedAsync();
 Console.WriteLine("Esquema y semillas aplicados.");
 return 0;

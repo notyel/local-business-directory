@@ -1,3 +1,4 @@
+using LocalBusinessDirectory.Web.Resources;
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
@@ -20,23 +21,30 @@ namespace LocalBusinessDirectory.Web.Infrastructure;
 /// contenido (caché de un año, inmutable) y se recalcula si cambia cualquier hoja. Las hojas deben usar rutas
 /// absolutas en url(), porque se sirven desde otra carpeta.
 /// </summary>
-public sealed class CssBundles(IWebHostEnvironment environment, IMemoryCache cache)
+/// <param name="environment">Dependencia <see cref="IWebHostEnvironment"/>.</param>
+/// <param name="cache">Dependencia <see cref="IMemoryCache"/>.</param>
+public sealed class CssBundles(IWebHostEnvironment environment, IMemoryCache cache) : ICssBundles
 {
+    private readonly IWebHostEnvironment _environment = environment ?? throw new ArgumentNullException(nameof(environment));
+    private readonly IMemoryCache _cache = cache ?? throw new ArgumentNullException(nameof(cache));
+
+    /// <summary>Prefijo de la ruta.</summary>
     public const string PathPrefix = "/bundles/";
 
     private readonly ConcurrentDictionary<string, byte[]> contentByHash = new(StringComparer.Ordinal);
 
+    /// <inheritdoc />
     public string GetUrl(IReadOnlyList<string> paths) =>
-        cache.GetOrCreate(("css-bundle", string.Join('|', paths)), entry =>
+        _cache.GetOrCreate(("css-bundle", string.Join('|', paths)), entry =>
         {
-            entry.AddExpirationToken(environment.WebRootFileProvider.Watch("css/**/*.css"));
+            entry.AddExpirationToken(_environment.WebRootFileProvider.Watch("css/**/*.css"));
             var css = new StringBuilder();
             foreach (var path in paths)
             {
-                var file = environment.WebRootFileProvider.GetFileInfo(path);
+                var file = _environment.WebRootFileProvider.GetFileInfo(path);
                 if (!file.Exists)
                 {
-                    throw new FileNotFoundException($"La hoja de estilo '{path}' del bundle no existe en wwwroot.");
+                    throw new FileNotFoundException(ErrorMessages.Format(ErrorMessages.LaHojaDeEstiloDelBundleNoExiste, path));
                 }
 
                 using var reader = new StreamReader(file.CreateReadStream());
@@ -50,6 +58,7 @@ public sealed class CssBundles(IWebHostEnvironment environment, IMemoryCache cac
             return $"{PathPrefix}{hash}.css";
         })!;
 
+    /// <inheritdoc />
     public bool TryGetContent(string hash, out byte[] content) => contentByHash.TryGetValue(hash, out content!);
 
     internal static IReadOnlyList<string> ParseFiles(string files) =>
@@ -59,18 +68,26 @@ public sealed class CssBundles(IWebHostEnvironment environment, IMemoryCache cac
 }
 
 /// <summary>Sirve los CSS agrupados por <see cref="CssBundleTagHelper"/> en <c>/bundles/{hash}.css</c>.</summary>
-public sealed class CssBundleMiddleware(RequestDelegate next, CssBundles bundles)
+/// <param name="next">Siguiente elemento de la cadena.</param>
+/// <param name="bundles">Dependencia <see cref="ICssBundles"/>.</param>
+public sealed class CssBundleMiddleware(RequestDelegate next, ICssBundles bundles)
 {
+    private readonly RequestDelegate _next = next ?? throw new ArgumentNullException(nameof(next));
+    private readonly ICssBundles _bundles = bundles ?? throw new ArgumentNullException(nameof(bundles));
+
+    /// <summary>Procesa la petición.</summary>
+    /// <param name="context">Contexto de la petición.</param>
+    /// <returns>Tarea que termina cuando la operación se completa.</returns>
     public async Task InvokeAsync(HttpContext context)
     {
         var path = context.Request.Path.Value;
         if (path is null || !path.StartsWith(CssBundles.PathPrefix, StringComparison.Ordinal) || !path.EndsWith(".css", StringComparison.Ordinal))
         {
-            await next(context);
+            await _next(context);
             return;
         }
 
-        if (!bundles.TryGetContent(path[CssBundles.PathPrefix.Length..^4], out var content))
+        if (!_bundles.TryGetContent(path[CssBundles.PathPrefix.Length..^4], out var content))
         {
             context.Response.StatusCode = StatusCodes.Status404NotFound;
             return;
@@ -88,23 +105,33 @@ public sealed class CssBundleMiddleware(RequestDelegate next, CssBundles bundles
 /// al bundle; en desarrollo un &lt;link&gt; versionado por hoja, para depurar cada una y que la recarga en caliente
 /// las detecte.
 /// </summary>
+/// <param name="environment">Dependencia <see cref="IWebHostEnvironment"/>.</param>
+/// <param name="versions">Dependencia <see cref="IFileVersionProvider"/>.</param>
+/// <param name="bundles">Dependencia <see cref="ICssBundles"/>.</param>
 [HtmlTargetElement("css-bundle", Attributes = "files", TagStructure = TagStructure.WithoutEndTag)]
-public sealed class CssBundleTagHelper(IWebHostEnvironment environment, IFileVersionProvider versions, CssBundles bundles) : TagHelper
+public sealed class CssBundleTagHelper(IWebHostEnvironment environment, IFileVersionProvider versions, ICssBundles bundles) : TagHelper
 {
+    private readonly IWebHostEnvironment _environment = environment ?? throw new ArgumentNullException(nameof(environment));
+    private readonly IFileVersionProvider _versions = versions ?? throw new ArgumentNullException(nameof(versions));
+    private readonly ICssBundles _bundles = bundles ?? throw new ArgumentNullException(nameof(bundles));
+
+    /// <summary>Archivos, separados por coma.</summary>
     public string Files { get; set; } = string.Empty;
 
+    /// <summary>Contexto de la vista.</summary>
     [ViewContext]
     [HtmlAttributeNotBound]
     public ViewContext ViewContext { get; set; } = default!;
 
+    /// <inheritdoc />
     public override void Process(TagHelperContext context, TagHelperOutput output)
     {
         output.TagName = null;
         var paths = CssBundles.ParseFiles(Files);
         var pathBase = ViewContext.HttpContext.Request.PathBase;
-        var hrefs = environment.IsDevelopment()
-            ? paths.Select(p => versions.AddFileVersionToPath(pathBase, pathBase + p))
-            : [pathBase + bundles.GetUrl(paths)];
+        var hrefs = _environment.IsDevelopment()
+            ? paths.Select(p => _versions.AddFileVersionToPath(pathBase, pathBase + p))
+            : [pathBase + _bundles.GetUrl(paths)];
 
         foreach (var href in hrefs)
         {
@@ -119,15 +146,21 @@ public sealed class CssBundleTagHelper(IWebHostEnvironment environment, IFileVer
 /// sola vez aunque dos vistas (o una vista y su layout) pidan el mismo archivo, y sus <c>import</c> se resuelven con el
 /// mapa de importación versionado de <see cref="ScriptImportMap"/>.
 /// </summary>
+/// <param name="versions">Dependencia <see cref="IFileVersionProvider"/>.</param>
 [HtmlTargetElement("js-modules", Attributes = "files", TagStructure = TagStructure.WithoutEndTag)]
 public sealed class JsModulesTagHelper(IFileVersionProvider versions) : TagHelper
 {
+    private readonly IFileVersionProvider _versions = versions ?? throw new ArgumentNullException(nameof(versions));
+
+    /// <summary>Archivos, separados por coma.</summary>
     public string Files { get; set; } = string.Empty;
 
+    /// <summary>Contexto de la vista.</summary>
     [ViewContext]
     [HtmlAttributeNotBound]
     public ViewContext ViewContext { get; set; } = default!;
 
+    /// <inheritdoc />
     public override void Process(TagHelperContext context, TagHelperOutput output)
     {
         output.TagName = null;
@@ -135,7 +168,7 @@ public sealed class JsModulesTagHelper(IFileVersionProvider versions) : TagHelpe
         var nonce = http.CspNonce();
         foreach (var path in CssBundles.ParseFiles(Files))
         {
-            var src = versions.AddFileVersionToPath(http.Request.PathBase, http.Request.PathBase + path);
+            var src = _versions.AddFileVersionToPath(http.Request.PathBase, http.Request.PathBase + path);
             output.Content.AppendHtml("<script type=\"module\" src=\"").Append(src)
                 .AppendHtml("\" nonce=\"").Append(nonce).AppendHtml("\"></script>\n");
         }

@@ -5,6 +5,7 @@ using LocalBusinessDirectory.Application.Geography;
 using LocalBusinessDirectory.Application.Identity;
 using LocalBusinessDirectory.Application.Monetization;
 using LocalBusinessDirectory.Application.Notifications;
+using LocalBusinessDirectory.Application.Resources;
 using LocalBusinessDirectory.Domain.Businesses;
 using LocalBusinessDirectory.Domain.Common;
 using LocalBusinessDirectory.Domain.Geography;
@@ -12,32 +13,169 @@ using LocalBusinessDirectory.Domain.Identity;
 
 namespace LocalBusinessDirectory.Application.Businesses;
 
+/// <summary>Registro y gestión de negocios.</summary>
 public interface IBusinessService
 {
+    /// <summary>Registra un negocio.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="input">Datos recibidos.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación; si tiene éxito, incluye el valor (<c>BusinessRegistrationResult</c>).</returns>
     Task<Result<BusinessRegistrationResult>> RegisterAsync(Actor actor, BusinessInput input, CancellationToken cancellationToken = default);
+
+    /// <summary>Obtiene un negocio para editarlo.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="businessId">Identificador del negocio.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación; si tiene éxito, incluye el valor (<c>BusinessEditDto</c>).</returns>
     Task<Result<BusinessEditDto>> GetForEditAsync(Actor actor, Guid businessId, CancellationToken cancellationToken = default);
+
+    /// <summary>Actualiza un negocio.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="businessId">Identificador del negocio.</param>
+    /// <param name="input">Datos recibidos.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación; si tiene éxito, incluye el valor (<c>string</c>).</returns>
     Task<Result<string>> UpdateAsync(Actor actor, Guid businessId, BusinessInput input, CancellationToken cancellationToken = default);
+
+    /// <summary>Negocios del usuario.</summary>
+    /// <param name="userId">Identificador del usuario.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Los elementos encontrados.</returns>
     Task<IReadOnlyList<OwnedBusinessRow>> ListOwnedAsync(Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Publica o despublica un negocio.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="businessId">Identificador del negocio.</param>
+    /// <param name="published">Si está publicado.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación, con los errores si no se pudo completar.</returns>
     Task<Result> SetVisibilityAsync(Actor actor, Guid businessId, bool published, CancellationToken cancellationToken = default);
 
+    /// <summary>Obtiene el horario.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="businessId">Identificador del negocio.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación; si tiene éxito, incluye el valor (<c>ScheduleDto</c>).</returns>
     Task<Result<ScheduleDto>> GetScheduleAsync(Actor actor, Guid businessId, CancellationToken cancellationToken = default);
+
+    /// <summary>Guarda el horario semanal.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="businessId">Identificador del negocio.</param>
+    /// <param name="intervals">Intervalos.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación, con los errores si no se pudo completar.</returns>
     Task<Result> SaveWeeklyHoursAsync(Actor actor, Guid businessId, IReadOnlyList<HourIntervalInput> intervals, CancellationToken cancellationToken = default);
+
+    /// <summary>Agrega una excepción de horario.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="businessId">Identificador del negocio.</param>
+    /// <param name="input">Datos recibidos.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación, con los errores si no se pudo completar.</returns>
     Task<Result> AddExceptionAsync(Actor actor, Guid businessId, HourExceptionInput input, CancellationToken cancellationToken = default);
+
+    /// <summary>Elimina una excepción de horario.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="businessId">Identificador del negocio.</param>
+    /// <param name="exceptionId">Identificador de la excepción.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación, con los errores si no se pudo completar.</returns>
     Task<Result> RemoveExceptionAsync(Actor actor, Guid businessId, Guid exceptionId, CancellationToken cancellationToken = default);
 
+    /// <summary>Obtiene los productos y servicios.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="businessId">Identificador del negocio.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación; si tiene éxito, incluye el valor (<c>ServicesDto</c>).</returns>
     Task<Result<ServicesDto>> GetServicesAsync(Actor actor, Guid businessId, CancellationToken cancellationToken = default);
+
+    /// <summary>Agrega un producto o servicio.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="businessId">Identificador del negocio.</param>
+    /// <param name="input">Datos recibidos.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación, con los errores si no se pudo completar.</returns>
     Task<Result> AddServiceAsync(Actor actor, Guid businessId, ServiceInput input, CancellationToken cancellationToken = default);
+
+    /// <summary>Actualiza un producto o servicio.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="businessId">Identificador del negocio.</param>
+    /// <param name="serviceId">Identificador del producto o servicio.</param>
+    /// <param name="input">Datos recibidos.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación, con los errores si no se pudo completar.</returns>
     Task<Result> UpdateServiceAsync(Actor actor, Guid businessId, Guid serviceId, ServiceInput input, CancellationToken cancellationToken = default);
+
+    /// <summary>Elimina un producto o servicio.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="businessId">Identificador del negocio.</param>
+    /// <param name="serviceId">Identificador del producto o servicio.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación, con los errores si no se pudo completar.</returns>
     Task<Result> DeleteServiceAsync(Actor actor, Guid businessId, Guid serviceId, CancellationToken cancellationToken = default);
 
+    /// <summary>Crea una categoría de productos.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="businessId">Identificador del negocio.</param>
+    /// <param name="name">Nombre.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación, con los errores si no se pudo completar.</returns>
     Task<Result> AddOfferingCategoryAsync(Actor actor, Guid businessId, string name, CancellationToken cancellationToken = default);
+
+    /// <summary>Cambia el nombre de una categoría de productos.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="businessId">Identificador del negocio.</param>
+    /// <param name="categoryId">Identificador de la categoría.</param>
+    /// <param name="name">Nombre.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación, con los errores si no se pudo completar.</returns>
     Task<Result> RenameOfferingCategoryAsync(Actor actor, Guid businessId, Guid categoryId, string name, CancellationToken cancellationToken = default);
+
+    /// <summary>Elimina una categoría de productos.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="businessId">Identificador del negocio.</param>
+    /// <param name="categoryId">Identificador de la categoría.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación, con los errores si no se pudo completar.</returns>
     Task<Result> DeleteOfferingCategoryAsync(Actor actor, Guid businessId, Guid categoryId, CancellationToken cancellationToken = default);
+
+    /// <summary>Cambia el orden de una categoría de productos.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="businessId">Identificador del negocio.</param>
+    /// <param name="categoryId">Identificador de la categoría.</param>
+    /// <param name="direction">Dirección del movimiento.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación, con los errores si no se pudo completar.</returns>
     Task<Result> MoveOfferingCategoryAsync(Actor actor, Guid businessId, Guid categoryId, int direction, CancellationToken cancellationToken = default);
+
+    /// <summary>Asigna productos a una categoría.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="businessId">Identificador del negocio.</param>
+    /// <param name="serviceIds">Identificadores de los productos y servicios.</param>
+    /// <param name="categoryId">Identificador de la categoría.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación; si tiene éxito, incluye el valor (<c>int</c>).</returns>
     Task<Result<int>> AssignOfferingsAsync(Actor actor, Guid businessId, IReadOnlyCollection<Guid> serviceIds, Guid? categoryId, CancellationToken cancellationToken = default);
+
+    /// <summary>Crea categorías a partir de las descripciones repetidas.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="businessId">Identificador del negocio.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación; si tiene éxito, incluye el valor (<c>int</c>).</returns>
     Task<Result<int>> CreateCategoriesFromDescriptionsAsync(Actor actor, Guid businessId, CancellationToken cancellationToken = default);
 }
 
+/// <summary>Implementación de <see cref="IBusinessService"/>.</summary>
+/// <param name="businesses">Dependencia <see cref="IBusinessRepository"/>.</param>
+/// <param name="users">Dependencia <see cref="IUserRepository"/>.</param>
+/// <param name="categories">Dependencia <see cref="ICategoryService"/>.</param>
+/// <param name="geography">Dependencia <see cref="IGeographyService"/>.</param>
+/// <param name="planLimits">Dependencia <see cref="IPlanLimitService"/>.</param>
+/// <param name="audit">Dependencia <see cref="IAuditService"/>.</param>
+/// <param name="storage">Dependencia <see cref="IFileStorage"/>.</param>
+/// <param name="unitOfWork">Dependencia <see cref="IUnitOfWork"/>.</param>
+/// <param name="clock">Dependencia <see cref="IClock"/>.</param>
 public sealed partial class BusinessService(
     IBusinessRepository businesses,
     IUserRepository users,
@@ -49,13 +187,29 @@ public sealed partial class BusinessService(
     IUnitOfWork unitOfWork,
     IClock clock) : IBusinessService
 {
+    private readonly IBusinessRepository _businesses = businesses ?? throw new ArgumentNullException(nameof(businesses));
+    private readonly IUserRepository _users = users ?? throw new ArgumentNullException(nameof(users));
+    private readonly ICategoryService _categories = categories ?? throw new ArgumentNullException(nameof(categories));
+    private readonly IGeographyService _geography = geography ?? throw new ArgumentNullException(nameof(geography));
+    private readonly IPlanLimitService _planLimits = planLimits ?? throw new ArgumentNullException(nameof(planLimits));
+    private readonly IAuditService _audit = audit ?? throw new ArgumentNullException(nameof(audit));
+    private readonly IFileStorage _storage = storage ?? throw new ArgumentNullException(nameof(storage));
+    private readonly IUnitOfWork _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
+    private readonly IClock _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+
+    /// <summary>Distancia para detectar duplicados, en metros.</summary>
     public const double DuplicateRadiusMeters = 150;
+
+    /// <summary>Distancia máxima al municipio, en kilómetros.</summary>
     public const double MaxDistanceFromMunicipalityKm = 60;
+
+    /// <summary>Máximo de registros por día.</summary>
     public const int MaxRegistrationsPerDay = 10;
 
+    /// <inheritdoc />
     public async Task<Result<BusinessRegistrationResult>> RegisterAsync(Actor actor, BusinessInput input, CancellationToken cancellationToken = default)
     {
-        var user = await users.FindByIdAsync(actor.UserId, cancellationToken);
+        var user = await _users.FindByIdAsync(actor.UserId, cancellationToken).ConfigureAwait(false);
         if (user is null || user.Status != UserStatus.Active)
         {
             return Result<BusinessRegistrationResult>.Forbidden();
@@ -63,22 +217,22 @@ public sealed partial class BusinessService(
 
         if (!user.IsEmailVerified)
         {
-            return Result<BusinessRegistrationResult>.Forbidden("Debes verificar tu correo antes de registrar un negocio.");
+            return Result<BusinessRegistrationResult>.Forbidden(ErrorMessages.DebesVerificarTuCorreoAntesDeRegistrarUn);
         }
 
         var isPlace = input.Kind == ListingKind.Place;
         if (isPlace && !actor.IsAdmin)
         {
-            return Result<BusinessRegistrationResult>.Forbidden("Solo los administradores pueden registrar lugares de interés.");
+            return Result<BusinessRegistrationResult>.Forbidden(ErrorMessages.SoloLosAdministradoresPuedenRegistrarLugaresDeInteres);
         }
 
-        var now = clock.UtcNow;
-        if (!actor.IsAdmin && await businesses.CountCreatedByOwnerSinceAsync(actor.UserId, now.AddDays(-1), cancellationToken) >= MaxRegistrationsPerDay)
+        var now = _clock.UtcNow;
+        if (!actor.IsAdmin && await _businesses.CountCreatedByOwnerSinceAsync(actor.UserId, now.AddDays(-1), cancellationToken).ConfigureAwait(false) >= MaxRegistrationsPerDay)
         {
-            return Result<BusinessRegistrationResult>.Invalid($"Alcanzaste el límite de {MaxRegistrationsPerDay} negocios registrados en 24 horas.");
+            return Result<BusinessRegistrationResult>.Invalid(ErrorMessages.Format(ErrorMessages.AlcanzasteElLimiteDeNegociosRegistradosEn24, MaxRegistrationsPerDay));
         }
 
-        var validated = await ValidateAsync(input, input.Kind, cancellationToken);
+        var validated = await ValidateAsync(input, input.Kind, cancellationToken).ConfigureAwait(false);
         if (!validated.Succeeded)
         {
             return Result<BusinessRegistrationResult>.From(validated);
@@ -88,10 +242,10 @@ public sealed partial class BusinessService(
         // Los lugares de interés no tienen propietario comercial: los gestionan los administradores.
         var business = new Business { Kind = input.Kind, OwnerId = isPlace ? null : actor.UserId };
         Apply(business, data);
-        business.Slug = await GenerateUniqueSlugAsync(data.Name, data.Municipality.Name, null, cancellationToken);
+        business.Slug = await GenerateUniqueSlugAsync(data.Name, data.Municipality.Name, null, cancellationToken).ConfigureAwait(false);
 
         var phones = new[] { business.Phone, business.WhatsApp }.Where(p => p is not null).Cast<string>().ToList();
-        var duplicate = await businesses.HasPossibleDuplicateAsync(business.NormalizedName, business.Location, DuplicateRadiusMeters, phones, null, cancellationToken);
+        var duplicate = await _businesses.HasPossibleDuplicateAsync(business.NormalizedName, business.Location, DuplicateRadiusMeters, phones, null, cancellationToken).ConfigureAwait(false);
         if (duplicate)
         {
             business.Status = BusinessStatus.UnderReview;
@@ -103,13 +257,13 @@ public sealed partial class BusinessService(
         }
 
         business.SearchKeywords = BuildKeywords(data.CategoryNames, PlaceKeywords(business));
-        businesses.Add(business);
-        audit.Record(actor, isPlace ? "place.register" : "business.register", "Business", business.Id, new { business.Name, business.Status, business.Kind });
+        _businesses.Add(business);
+        _audit.Record(actor, isPlace ? "place.register" : "business.register", "Business", business.Id, new { business.Name, business.Status, business.Kind });
         for (var attempt = 1; ; attempt++)
         {
             try
             {
-                await unitOfWork.SaveChangesAsync(cancellationToken);
+                await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
                 break;
             }
             catch (UniqueConstraintException) when (attempt < 6)
@@ -117,24 +271,25 @@ public sealed partial class BusinessService(
                 // Otro registro simultáneo con el mismo nombre en el mismo municipio tomó el slug: se genera el siguiente.
                 // Si la carrera se repite (varios registros a la vez compiten por el mismo "-2"), se agrega un sufijo
                 // aleatorio para romper el empate.
-                var slug = await GenerateUniqueSlugAsync(data.Name, data.Municipality.Name, null, cancellationToken);
+                var slug = await GenerateUniqueSlugAsync(data.Name, data.Municipality.Name, null, cancellationToken).ConfigureAwait(false);
                 business.Slug = attempt == 1 ? slug : $"{slug}-{Guid.NewGuid().ToString("N")[..4]}";
-                businesses.Add(business);
+                _businesses.Add(business);
             }
         }
 
         return Result.Success(new BusinessRegistrationResult(business.Id, business.Slug, business.Status));
     }
 
+    /// <inheritdoc />
     public async Task<Result<BusinessEditDto>> GetForEditAsync(Actor actor, Guid businessId, CancellationToken cancellationToken = default)
     {
-        var business = await businesses.FindAsync(businessId, cancellationToken);
+        var business = await _businesses.FindAsync(businessId, cancellationToken).ConfigureAwait(false);
         if (business is null || !CanManage(actor, business))
         {
             return Result<BusinessEditDto>.NotFound();
         }
 
-        var municipality = await geography.GetMunicipalityAsync(business.MunicipalityCode, cancellationToken);
+        var municipality = await _geography.GetMunicipalityAsync(business.MunicipalityCode, cancellationToken).ConfigureAwait(false);
         var input = new BusinessInput
         {
             Name = business.Name,
@@ -177,16 +332,17 @@ public sealed partial class BusinessService(
         return Result.Success(new BusinessEditDto(business.Id, business.Slug, business.Status, business.StatusReason, input));
     }
 
+    /// <inheritdoc />
     public async Task<Result<string>> UpdateAsync(Actor actor, Guid businessId, BusinessInput input, CancellationToken cancellationToken = default)
     {
-        var business = await businesses.FindAsync(businessId, cancellationToken);
+        var business = await _businesses.FindAsync(businessId, cancellationToken).ConfigureAwait(false);
         if (business is null || !CanManage(actor, business))
         {
             return Result<string>.NotFound();
         }
 
         // El tipo de ficha no cambia al editar.
-        var validated = await ValidateAsync(input, business.Kind, cancellationToken);
+        var validated = await ValidateAsync(input, business.Kind, cancellationToken).ConfigureAwait(false);
         if (!validated.Succeeded)
         {
             return Result<string>.From(validated);
@@ -198,28 +354,30 @@ public sealed partial class BusinessService(
 
         if (nameChanged)
         {
-            var newSlug = await GenerateUniqueSlugAsync(data.Name, data.Municipality.Name, business.Id, cancellationToken);
+            var newSlug = await GenerateUniqueSlugAsync(data.Name, data.Municipality.Name, business.Id, cancellationToken).ConfigureAwait(false);
             if (newSlug != business.Slug)
             {
-                await businesses.RemoveSlugHistoryAsync(newSlug, business.Id, cancellationToken);
-                businesses.AddSlugHistory(new BusinessSlugHistory { OldSlug = business.Slug, BusinessId = business.Id, CreatedAt = clock.UtcNow });
+                await _businesses.RemoveSlugHistoryAsync(newSlug, business.Id, cancellationToken).ConfigureAwait(false);
+                _businesses.AddSlugHistory(new BusinessSlugHistory { OldSlug = business.Slug, BusinessId = business.Id, CreatedAt = _clock.UtcNow });
                 business.Slug = newSlug;
             }
         }
 
         business.SearchKeywords = BuildKeywords(data.CategoryNames,
-            (await businesses.GetServiceNamesAsync(business.Id, cancellationToken)).Concat(PlaceKeywords(business)));
-        audit.Record(actor, business.IsPlace ? "place.update" : "business.update", "Business", business.Id);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+            (await _businesses.GetServiceNamesAsync(business.Id, cancellationToken).ConfigureAwait(false)).Concat(PlaceKeywords(business)));
+        _audit.Record(actor, business.IsPlace ? "place.update" : "business.update", "Business", business.Id);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success(business.Slug);
     }
 
+    /// <inheritdoc />
     public Task<IReadOnlyList<OwnedBusinessRow>> ListOwnedAsync(Guid userId, CancellationToken cancellationToken = default) =>
-        businesses.ListOwnedAsync(userId, cancellationToken);
+        _businesses.ListOwnedAsync(userId, cancellationToken);
 
+    /// <inheritdoc />
     public async Task<Result> SetVisibilityAsync(Actor actor, Guid businessId, bool published, CancellationToken cancellationToken = default)
     {
-        var business = await businesses.FindAsync(businessId, cancellationToken);
+        var business = await _businesses.FindAsync(businessId, cancellationToken).ConfigureAwait(false);
         if (business is null || !CanManage(actor, business))
         {
             return Result.NotFound();
@@ -227,17 +385,17 @@ public sealed partial class BusinessService(
 
         if (business.Status is BusinessStatus.Suspended or BusinessStatus.UnderReview)
         {
-            return Result.Invalid("Este negocio está en revisión o suspendido; solo un administrador puede cambiar su estado.");
+            return Result.Invalid(ErrorMessages.EsteNegocioEstaEnRevisionOSuspendidoSolo);
         }
 
         if (published)
         {
             if (business.OwnerId is null)
             {
-                return Result.Invalid("El negocio no tiene propietario.");
+                return Result.Invalid(ErrorMessages.ElNegocioNoTienePropietario);
             }
 
-            business.Publish(clock.UtcNow);
+            business.Publish(_clock.UtcNow);
         }
         else
         {
@@ -245,20 +403,21 @@ public sealed partial class BusinessService(
             business.StatusReason = "Despublicado por el propietario.";
         }
 
-        audit.Record(actor, published ? "business.publish" : "business.unpublish", "Business", business.Id);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        _audit.Record(actor, published ? "business.publish" : "business.unpublish", "Business", business.Id);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 
+    /// <inheritdoc />
     public async Task<Result<ScheduleDto>> GetScheduleAsync(Actor actor, Guid businessId, CancellationToken cancellationToken = default)
     {
-        var business = await businesses.FindWithScheduleAsync(businessId, cancellationToken);
+        var business = await _businesses.FindWithScheduleAsync(businessId, cancellationToken).ConfigureAwait(false);
         if (business is null || !CanManage(actor, business))
         {
             return Result<ScheduleDto>.NotFound();
         }
 
-        var today = DateOnly.FromDateTime(clock.ColombiaNow());
+        var today = DateOnly.FromDateTime(_clock.ColombiaNow());
         return Result.Success(new ScheduleDto(
             business.Id,
             business.Name,
@@ -269,9 +428,10 @@ public sealed partial class BusinessService(
                 .Select(e => new HourExceptionDto(e.Id, e.Date, e.IsClosed, e.OpensAt, e.ClosesAt, e.Note)).ToList()));
     }
 
+    /// <inheritdoc />
     public async Task<Result> SaveWeeklyHoursAsync(Actor actor, Guid businessId, IReadOnlyList<HourIntervalInput> intervals, CancellationToken cancellationToken = default)
     {
-        var business = await businesses.FindWithScheduleAsync(businessId, cancellationToken);
+        var business = await _businesses.FindWithScheduleAsync(businessId, cancellationToken).ConfigureAwait(false);
         if (business is null || !CanManage(actor, business))
         {
             return Result.NotFound();
@@ -280,12 +440,12 @@ public sealed partial class BusinessService(
         var complete = intervals.Where(i => i.OpensAt is not null || i.ClosesAt is not null).ToList();
         if (complete.Any(i => i.OpensAt is null || i.ClosesAt is null))
         {
-            return Result.Invalid("Cada intervalo debe tener hora de apertura y de cierre.");
+            return Result.Invalid(ErrorMessages.CadaIntervaloDebeTenerHoraDeAperturaY);
         }
 
         if (complete.Any(i => !Enum.IsDefined(i.Day)))
         {
-            return Result.Invalid("Día inválido.");
+            return Result.Invalid(ErrorMessages.DiaInvalido);
         }
 
         var parsed = complete.Select(i => new HourInterval(i.Day, i.OpensAt!.Value, i.ClosesAt!.Value)).ToList();
@@ -305,37 +465,38 @@ public sealed partial class BusinessService(
             business.Hours.Add(new BusinessHour { BusinessId = business.Id, Day = interval.Day, OpensAt = interval.OpensAt, ClosesAt = interval.ClosesAt });
         }
 
-        business.UpdatedAt = clock.UtcNow;
-        audit.Record(actor, "business.hours", "Business", business.Id, new { intervals = parsed.Count });
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        business.UpdatedAt = _clock.UtcNow;
+        _audit.Record(actor, "business.hours", "Business", business.Id, new { intervals = parsed.Count });
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 
+    /// <inheritdoc />
     public async Task<Result> AddExceptionAsync(Actor actor, Guid businessId, HourExceptionInput input, CancellationToken cancellationToken = default)
     {
-        var business = await businesses.FindWithScheduleAsync(businessId, cancellationToken);
+        var business = await _businesses.FindWithScheduleAsync(businessId, cancellationToken).ConfigureAwait(false);
         if (business is null || !CanManage(actor, business))
         {
             return Result.NotFound();
         }
 
-        var today = DateOnly.FromDateTime(clock.ColombiaNow());
+        var today = DateOnly.FromDateTime(_clock.ColombiaNow());
         var errors = new ValidationErrors();
         if (input.Date is null)
         {
-            errors.Add(nameof(HourExceptionInput.Date), "Selecciona la fecha.");
+            errors.Add(nameof(HourExceptionInput.Date), ErrorMessages.SeleccionaLaFecha);
         }
         else
         {
-            errors.AddIf(input.Date < today, nameof(HourExceptionInput.Date), "La fecha no puede estar en el pasado.");
-            errors.AddIf(input.Date > today.AddDays(365), nameof(HourExceptionInput.Date), "La fecha no puede superar un año.");
-            errors.AddIf(business.HourExceptions.Any(e => e.Date == input.Date), nameof(HourExceptionInput.Date), "Ya existe una excepción para esta fecha.");
+            errors.AddIf(input.Date < today, nameof(HourExceptionInput.Date), ErrorMessages.LaFechaNoPuedeEstarEnElPasado);
+            errors.AddIf(input.Date > today.AddDays(365), nameof(HourExceptionInput.Date), ErrorMessages.LaFechaNoPuedeSuperarUnAno);
+            errors.AddIf(business.HourExceptions.Any(e => e.Date == input.Date), nameof(HourExceptionInput.Date), ErrorMessages.YaExisteUnaExcepcionParaEstaFecha);
         }
 
         if (!input.IsClosed)
         {
-            errors.AddIf(input.OpensAt is null || input.ClosesAt is null, nameof(HourExceptionInput.OpensAt), "Indica la hora de apertura y cierre.");
-            errors.AddIf(input.OpensAt is not null && input.OpensAt == input.ClosesAt, nameof(HourExceptionInput.ClosesAt), "La hora de cierre debe ser distinta de la de apertura.");
+            errors.AddIf(input.OpensAt is null || input.ClosesAt is null, nameof(HourExceptionInput.OpensAt), ErrorMessages.IndicaLaHoraDeAperturaYCierre);
+            errors.AddIf(input.OpensAt is not null && input.OpensAt == input.ClosesAt, nameof(HourExceptionInput.ClosesAt), ErrorMessages.LaHoraDeCierreDebeSerDistintaDe);
         }
 
         if (errors.HasErrors)
@@ -352,14 +513,15 @@ public sealed partial class BusinessService(
             ClosesAt = input.IsClosed ? null : input.ClosesAt,
             Note = string.IsNullOrWhiteSpace(input.Note) ? null : input.Note.Trim()
         });
-        business.UpdatedAt = clock.UtcNow;
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        business.UpdatedAt = _clock.UtcNow;
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 
+    /// <inheritdoc />
     public async Task<Result> RemoveExceptionAsync(Actor actor, Guid businessId, Guid exceptionId, CancellationToken cancellationToken = default)
     {
-        var business = await businesses.FindWithScheduleAsync(businessId, cancellationToken);
+        var business = await _businesses.FindWithScheduleAsync(businessId, cancellationToken).ConfigureAwait(false);
         if (business is null || !CanManage(actor, business))
         {
             return Result.NotFound();
@@ -372,24 +534,25 @@ public sealed partial class BusinessService(
         }
 
         business.HourExceptions.Remove(exception);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 
+    /// <inheritdoc />
     public async Task<Result<ServicesDto>> GetServicesAsync(Actor actor, Guid businessId, CancellationToken cancellationToken = default)
     {
-        var business = await businesses.FindWithServicesAsync(businessId, cancellationToken);
+        var business = await _businesses.FindWithServicesAsync(businessId, cancellationToken).ConfigureAwait(false);
         if (business is null || !CanManage(actor, business))
         {
             return Result<ServicesDto>.NotFound();
         }
 
-        var limits = await planLimits.GetForBusinessAsync(business.Id, cancellationToken);
+        var limits = await _planLimits.GetForBusinessAsync(business.Id, cancellationToken).ConfigureAwait(false);
         var services = business.Services.OrderBy(s => s.SortOrder).ThenBy(s => s.Name)
             .Select(s => new ServiceDto(s.Id, s.Name, s.Description, s.PriceFrom, s.SortOrder)
             {
                 CategoryId = s.CategoryId,
-                Images = s.Images.OrderBy(i => i.SortOrder).ThenBy(i => i.CreatedAt).Select(i => new ServiceImageDto(i.Id, storage.GetPublicUrl(i.StorageKey))).ToList()
+                Images = s.Images.OrderBy(i => i.SortOrder).ThenBy(i => i.CreatedAt).Select(i => new ServiceImageDto(i.Id, _storage.GetPublicUrl(i.StorageKey))).ToList()
             }).ToList();
         var counts = services.Where(s => s.CategoryId is not null).GroupBy(s => s.CategoryId!.Value).ToDictionary(g => g.Key, g => g.Count());
         var menuCategories = business.OfferingCategories.OrderBy(c => c.SortOrder).ThenBy(c => c.CreatedAt)
@@ -405,9 +568,10 @@ public sealed partial class BusinessService(
         });
     }
 
+    /// <inheritdoc />
     public async Task<Result> AddServiceAsync(Actor actor, Guid businessId, ServiceInput input, CancellationToken cancellationToken = default)
     {
-        var business = await businesses.FindWithServicesAsync(businessId, cancellationToken);
+        var business = await _businesses.FindWithServicesAsync(businessId, cancellationToken).ConfigureAwait(false);
         if (business is null || !CanManage(actor, business))
         {
             return Result.NotFound();
@@ -419,10 +583,10 @@ public sealed partial class BusinessService(
             return validation;
         }
 
-        var limits = await planLimits.GetForBusinessAsync(business.Id, cancellationToken);
+        var limits = await _planLimits.GetForBusinessAsync(business.Id, cancellationToken).ConfigureAwait(false);
         if (business.Services.Count >= limits.MaxServices)
         {
-            return Result.Invalid($"Tu plan {limits.PlanName} permite hasta {limits.MaxServices} servicios. Mejora tu plan para agregar más.");
+            return Result.Invalid(ErrorMessages.Format(ErrorMessages.TuPlanPermiteHastaServiciosMejoraTuPlan, limits.PlanName, limits.MaxServices));
         }
 
         business.Services.Add(new BusinessOffering
@@ -434,14 +598,15 @@ public sealed partial class BusinessService(
             SortOrder = input.SortOrder,
             CategoryId = limits.MaxProductCategories > 0 ? OwnCategory(business, input.CategoryId) : null
         });
-        await RefreshKeywordsAsync(business, business.Services.Select(s => s.Name).ToList(), cancellationToken);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await RefreshKeywordsAsync(business, business.Services.Select(s => s.Name).ToList(), cancellationToken).ConfigureAwait(false);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 
+    /// <inheritdoc />
     public async Task<Result> UpdateServiceAsync(Actor actor, Guid businessId, Guid serviceId, ServiceInput input, CancellationToken cancellationToken = default)
     {
-        var business = await businesses.FindWithServicesAsync(businessId, cancellationToken);
+        var business = await _businesses.FindWithServicesAsync(businessId, cancellationToken).ConfigureAwait(false);
         if (business is null || !CanManage(actor, business))
         {
             return Result.NotFound();
@@ -464,19 +629,20 @@ public sealed partial class BusinessService(
         service.PriceFrom = input.PriceFrom;
         service.SortOrder = input.SortOrder;
         // Sin el beneficio de categorías la asignación se conserva tal cual (el formulario no la muestra).
-        if ((await planLimits.GetForBusinessAsync(business.Id, cancellationToken)).MaxProductCategories > 0)
+        if ((await _planLimits.GetForBusinessAsync(business.Id, cancellationToken).ConfigureAwait(false)).MaxProductCategories > 0)
         {
             service.CategoryId = OwnCategory(business, input.CategoryId);
         }
 
-        await RefreshKeywordsAsync(business, business.Services.Select(s => s.Name).ToList(), cancellationToken);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await RefreshKeywordsAsync(business, business.Services.Select(s => s.Name).ToList(), cancellationToken).ConfigureAwait(false);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 
+    /// <inheritdoc />
     public async Task<Result> DeleteServiceAsync(Actor actor, Guid businessId, Guid serviceId, CancellationToken cancellationToken = default)
     {
-        var business = await businesses.FindWithServicesAsync(businessId, cancellationToken);
+        var business = await _businesses.FindWithServicesAsync(businessId, cancellationToken).ConfigureAwait(false);
         if (business is null || !CanManage(actor, business))
         {
             return Result.NotFound();
@@ -490,11 +656,11 @@ public sealed partial class BusinessService(
 
         var imageKeys = service.Images.Select(i => i.StorageKey).ToList();
         business.Services.Remove(service);
-        await RefreshKeywordsAsync(business, business.Services.Select(s => s.Name).ToList(), cancellationToken);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await RefreshKeywordsAsync(business, business.Services.Select(s => s.Name).ToList(), cancellationToken).ConfigureAwait(false);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         foreach (var key in imageKeys)
         {
-            await storage.DeleteAsync(key, cancellationToken);
+            await _storage.DeleteAsync(key, cancellationToken).ConfigureAwait(false);
         }
 
         return Result.Success();
@@ -506,9 +672,9 @@ public sealed partial class BusinessService(
     {
         var errors = new ValidationErrors();
         var name = input.Name?.Trim() ?? string.Empty;
-        errors.AddIf(name.Length is < 2 or > 100, nameof(ServiceInput.Name), "El nombre debe tener entre 2 y 100 caracteres.");
-        errors.AddIf(input.Description?.Length > 500, nameof(ServiceInput.Description), "La descripción no puede superar 500 caracteres.");
-        errors.AddIf(input.PriceFrom is < 0, nameof(ServiceInput.PriceFrom), "Precio inválido.");
+        errors.AddIf(name.Length is < 2 or > 100, nameof(ServiceInput.Name), ErrorMessages.ElNombreDebeTenerEntre2Y100);
+        errors.AddIf(input.Description?.Length > 500, nameof(ServiceInput.Description), ErrorMessages.LaDescripcionNoPuedeSuperar500Caracteres);
+        errors.AddIf(input.PriceFrom is < 0, nameof(ServiceInput.PriceFrom), ErrorMessages.PrecioInvalido);
         return errors.ToResult();
     }
 
@@ -517,7 +683,7 @@ public sealed partial class BusinessService(
         var categoryNames = new List<string>();
         foreach (var id in business.SecondaryCategories.Select(c => c.CategoryId).Prepend(business.PrimaryCategoryId))
         {
-            var category = await categories.GetActiveByIdAsync(id, cancellationToken);
+            var category = await _categories.GetActiveByIdAsync(id, cancellationToken).ConfigureAwait(false);
             if (category is not null)
             {
                 categoryNames.Add(category.Name);
@@ -525,7 +691,7 @@ public sealed partial class BusinessService(
         }
 
         business.SearchKeywords = BuildKeywords(categoryNames, serviceNames.Concat(PlaceKeywords(business)));
-        business.UpdatedAt = clock.UtcNow;
+        business.UpdatedAt = _clock.UtcNow;
     }
 
     /// <summary>Tipo y características del lugar como palabras clave (la historia completa no se indexa: es contenido editorial largo).</summary>
@@ -550,15 +716,15 @@ public sealed partial class BusinessService(
         var name = input.Name?.Trim() ?? string.Empty;
         var shortDescription = input.ShortDescription?.Trim() ?? string.Empty;
         var description = string.IsNullOrWhiteSpace(input.Description) ? null : input.Description.Trim();
-        errors.AddIf(name.Length is < 2 or > 120, nameof(BusinessInput.Name), "El nombre debe tener entre 2 y 120 caracteres.");
-        errors.AddIf(shortDescription.Length is < 20 or > 200, nameof(BusinessInput.ShortDescription), "La descripción corta debe tener entre 20 y 200 caracteres.");
-        errors.AddIf(description?.Length > 4000, nameof(BusinessInput.Description), "La descripción no puede superar 4.000 caracteres.");
+        errors.AddIf(name.Length is < 2 or > 120, nameof(BusinessInput.Name), ErrorMessages.ElNombreDebeTenerEntre2Y120);
+        errors.AddIf(shortDescription.Length is < 20 or > 200, nameof(BusinessInput.ShortDescription), ErrorMessages.LaDescripcionCortaDebeTenerEntre20Y);
+        errors.AddIf(description?.Length > 4000, nameof(BusinessInput.Description), ErrorMessages.LaDescripcionNoPuedeSuperar4000Caracteres);
 
         var categoryNames = new List<string>();
-        CategoryDto? primary = input.PrimaryCategoryId is { } pid ? await categories.GetActiveByIdAsync(pid, cancellationToken) : null;
+        CategoryDto? primary = input.PrimaryCategoryId is { } pid ? await _categories.GetActiveByIdAsync(pid, cancellationToken).ConfigureAwait(false) : null;
         if (primary is null)
         {
-            errors.Add(nameof(BusinessInput.PrimaryCategoryId), "Selecciona una categoría principal válida.");
+            errors.Add(nameof(BusinessInput.PrimaryCategoryId), ErrorMessages.SeleccionaUnaCategoriaPrincipalValida);
         }
         else
         {
@@ -568,59 +734,59 @@ public sealed partial class BusinessService(
         var secondary = (input.SecondaryCategoryIds ?? []).Distinct().Where(id => id != input.PrimaryCategoryId).ToList();
         if (secondary.Count > Business.MaxSecondaryCategories)
         {
-            errors.Add(nameof(BusinessInput.SecondaryCategoryIds), $"Puedes elegir hasta {Business.MaxSecondaryCategories} categorías secundarias.");
+            errors.Add(nameof(BusinessInput.SecondaryCategoryIds), ErrorMessages.Format(ErrorMessages.PuedesElegirHastaCategoriasSecundarias, Business.MaxSecondaryCategories));
         }
 
         foreach (var id in secondary)
         {
-            var category = await categories.GetActiveByIdAsync(id, cancellationToken);
+            var category = await _categories.GetActiveByIdAsync(id, cancellationToken).ConfigureAwait(false);
             if (category is null)
             {
-                errors.Add(nameof(BusinessInput.SecondaryCategoryIds), "Una de las categorías secundarias no es válida.");
+                errors.Add(nameof(BusinessInput.SecondaryCategoryIds), ErrorMessages.UnaDeLasCategoriasSecundariasNoEsValida);
                 break;
             }
 
             categoryNames.Add(category.Name);
         }
 
-        var municipality = await geography.GetMunicipalityAsync(input.MunicipalityCode, cancellationToken);
+        var municipality = await _geography.GetMunicipalityAsync(input.MunicipalityCode, cancellationToken).ConfigureAwait(false);
         if (municipality is null || (input.DepartmentCode is not null && municipality.DepartmentCode != input.DepartmentCode))
         {
-            errors.Add(nameof(BusinessInput.MunicipalityCode), "Selecciona un municipio válido.");
+            errors.Add(nameof(BusinessInput.MunicipalityCode), ErrorMessages.SeleccionaUnMunicipioValido);
         }
 
         var address = input.Address?.Trim() ?? string.Empty;
-        errors.AddIf(address.Length is < 5 or > 200, nameof(BusinessInput.Address), "La dirección debe tener entre 5 y 200 caracteres.");
+        errors.AddIf(address.Length is < 5 or > 200, nameof(BusinessInput.Address), ErrorMessages.LaDireccionDebeTenerEntre5Y200);
 
         if (input.Latitude is not { } lat || input.Longitude is not { } lng || !GeoPoint.IsInColombia(lat, lng))
         {
-            errors.Add(nameof(BusinessInput.Latitude), "La ubicación debe estar dentro de Colombia.");
+            errors.Add(nameof(BusinessInput.Latitude), ErrorMessages.LaUbicacionDebeEstarDentroDeColombia);
             lat = 0;
             lng = 0;
         }
         else if (municipality is not null &&
                  GeoPoint.DistanceMeters(lat, lng, municipality.Latitude, municipality.Longitude) > MaxDistanceFromMunicipalityKm * 1000)
         {
-            errors.Add(nameof(BusinessInput.Latitude), $"La ubicación está a más de {MaxDistanceFromMunicipalityKm:0} km de {municipality.Name}. Verifica el municipio o el punto en el mapa.");
+            errors.Add(nameof(BusinessInput.Latitude), ErrorMessages.Format(ErrorMessages.LaUbicacionEstaAMasDeKmDe, MaxDistanceFromMunicipalityKm, municipality.Name));
         }
 
         var phone = NormalizePhone(input.Phone, nameof(BusinessInput.Phone), errors);
         var whatsApp = NormalizePhone(input.WhatsApp, nameof(BusinessInput.WhatsApp), errors);
         if (whatsApp is not null && !ColombianPhone.IsMobile(whatsApp))
         {
-            errors.Add(nameof(BusinessInput.WhatsApp), "WhatsApp debe ser un número celular (3xx).");
+            errors.Add(nameof(BusinessInput.WhatsApp), ErrorMessages.WhatsAppDebeSerUnNumeroCelular3xx);
         }
 
         string? email = null;
         if (!string.IsNullOrWhiteSpace(input.Email))
         {
             email = input.Email.Trim();
-            errors.AddIf(!EmailQueue.IsValidAddress(email), nameof(BusinessInput.Email), "Correo de contacto inválido.");
+            errors.AddIf(!EmailQueue.IsValidAddress(email), nameof(BusinessInput.Email), ErrorMessages.CorreoDeContactoInvalido);
         }
 
         // Un lugar público puede no tener teléfono ni correo; un comercio necesita al menos un medio de contacto.
         errors.AddIf(kind == ListingKind.Business && phone is null && whatsApp is null && email is null, nameof(BusinessInput.Phone),
-            "Ingresa al menos un medio de contacto: teléfono, WhatsApp o correo.");
+            ErrorMessages.IngresaAlMenosUnMedioDeContactoTelefono);
         var place = kind == ListingKind.Place ? ValidatePlace(input.Place ?? new PlaceInput(), errors) : null;
 
         var website = NormalizeUrl(input.Website, null, nameof(BusinessInput.Website), "Sitio web inválido.", errors);
@@ -657,14 +823,14 @@ public sealed partial class BusinessService(
             SeoTitle = Clean(input.SeoTitle),
             SeoDescription = Clean(input.SeoDescription)
         };
-        errors.AddIf(profile.History?.Length > 8000, prefix + nameof(PlaceInput.History), "La historia no puede superar 8.000 caracteres.");
-        errors.AddIf(profile.VisitorInfo?.Length > 3000, prefix + nameof(PlaceInput.VisitorInfo), "La información para visitantes no puede superar 3.000 caracteres.");
-        errors.AddIf(profile.Admission?.Length > 500, prefix + nameof(PlaceInput.Admission), "Máximo 500 caracteres.");
-        errors.AddIf(profile.SuggestedDuration?.Length > 60, prefix + nameof(PlaceInput.SuggestedDuration), "Máximo 60 caracteres.");
-        errors.AddIf(profile.BestTimeToVisit?.Length > 200, prefix + nameof(PlaceInput.BestTimeToVisit), "Máximo 200 caracteres.");
-        errors.AddIf(profile.Accessibility?.Length > 1000, prefix + nameof(PlaceInput.Accessibility), "Máximo 1.000 caracteres.");
-        errors.AddIf(profile.SeoTitle?.Length > 70, prefix + nameof(PlaceInput.SeoTitle), "El título SEO no puede superar 70 caracteres.");
-        errors.AddIf(profile.SeoDescription?.Length > 160, prefix + nameof(PlaceInput.SeoDescription), "La meta descripción no puede superar 160 caracteres.");
+        errors.AddIf(profile.History?.Length > 8000, prefix + nameof(PlaceInput.History), ErrorMessages.LaHistoriaNoPuedeSuperar8000Caracteres);
+        errors.AddIf(profile.VisitorInfo?.Length > 3000, prefix + nameof(PlaceInput.VisitorInfo), ErrorMessages.LaInformacionParaVisitantesNoPuedeSuperar3);
+        errors.AddIf(profile.Admission?.Length > 500, prefix + nameof(PlaceInput.Admission), ErrorMessages.Maximo500Caracteres);
+        errors.AddIf(profile.SuggestedDuration?.Length > 60, prefix + nameof(PlaceInput.SuggestedDuration), ErrorMessages.Maximo60Caracteres);
+        errors.AddIf(profile.BestTimeToVisit?.Length > 200, prefix + nameof(PlaceInput.BestTimeToVisit), ErrorMessages.Maximo200Caracteres);
+        errors.AddIf(profile.Accessibility?.Length > 1000, prefix + nameof(PlaceInput.Accessibility), ErrorMessages.Maximo1000Caracteres);
+        errors.AddIf(profile.SeoTitle?.Length > 70, prefix + nameof(PlaceInput.SeoTitle), ErrorMessages.ElTituloSEONoPuedeSuperar70Caracteres);
+        errors.AddIf(profile.SeoDescription?.Length > 160, prefix + nameof(PlaceInput.SeoDescription), ErrorMessages.LaMetaDescripcionNoPuedeSuperar160Caracteres);
         return profile;
     }
 
@@ -680,7 +846,7 @@ public sealed partial class BusinessService(
             return e164;
         }
 
-        errors.Add(field, "Número inválido. Usa 10 dígitos: celular 3xx xxx xxxx o fijo 60x xxx xxxx.");
+        errors.Add(field, ErrorMessages.NumeroInvalidoUsa10DigitosCelular3xxXxx);
         return null;
     }
 
@@ -759,7 +925,7 @@ public sealed partial class BusinessService(
     {
         var baseSlug = TextUtils.Slugify($"{name} {municipalityName}", 90);
         var candidate = baseSlug;
-        for (var i = 2; await businesses.SlugInUseAsync(candidate, excludeId, cancellationToken); i++)
+        for (var i = 2; await _businesses.SlugInUseAsync(candidate, excludeId, cancellationToken).ConfigureAwait(false); i++)
         {
             candidate = $"{baseSlug}-{i}";
         }

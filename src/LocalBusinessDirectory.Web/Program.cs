@@ -18,6 +18,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Options;
 
 // Números y fechas de formularios en formato invariante (punto decimal); la presentación usa es-CO explícitamente.
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
@@ -29,16 +30,16 @@ StartupConfiguration.Apply(builder);
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(configuration);
-builder.Services.Configure<AppOptions>(configuration.GetSection(AppOptions.SectionName));
+builder.Services.AddOptions<AppOptions>().Bind(configuration.GetSection(AppOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
 builder.Services.AddSingleton<LocalBusinessDirectory.Application.Content.IBlogTokenProvider, SiteBlogTokenProvider>();
-builder.Services.Configure<LegalOptions>(configuration.GetSection(LegalOptions.SectionName));
-builder.Services.Configure<GoogleMapsOptions>(configuration.GetSection(GoogleMapsOptions.SectionName));
+builder.Services.AddOptions<LegalOptions>().Bind(configuration.GetSection(LegalOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
+builder.Services.AddOptions<GoogleMapsOptions>().Bind(configuration.GetSection(GoogleMapsOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
 builder.Services.AddSingleton<IAppUrls, AppUrls>();
-builder.Services.AddSingleton<ScriptImportMap>();
-builder.Services.AddSingleton<CssBundles>();
+builder.Services.AddSingleton<IScriptImportMap, ScriptImportMap>();
+builder.Services.AddSingleton<ICssBundles, CssBundles>();
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddScoped<UserLocation>();
-builder.Services.AddScoped<UserFavorites>();
+builder.Services.AddScoped<IUserLocation, UserLocation>();
+builder.Services.AddScoped<IUserFavorites, UserFavorites>();
 
 // Razor codifica los caracteres especiales de HTML pero deja legibles las tildes y la ñ.
 builder.Services.Configure<WebEncoderOptions>(options => options.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
@@ -57,7 +58,6 @@ var auth = builder.Services.AddAuthentication(AuthSchemes.Cookie)
         options.Cookie.SameSite = SameSiteMode.Lax;
         options.Cookie.Path = "/";
         options.Cookie.IsEssential = true;
-        options.ExpireTimeSpan = TimeSpan.FromHours(configuration.GetValue("Security:SessionHours", 8));
         options.SlidingExpiration = true;
         options.LoginPath = "/cuenta/ingresar";
         options.LogoutPath = "/cuenta/salir";
@@ -93,14 +93,20 @@ var auth = builder.Services.AddAuthentication(AuthSchemes.Cookie)
         options.ExpireTimeSpan = TimeSpan.FromMinutes(10);
     });
 
+builder.Services.AddOptions<CookieAuthenticationOptions>(AuthSchemes.Cookie)
+    .Configure<IOptions<SecurityOptions>>((cookie, security) => cookie.ExpireTimeSpan = TimeSpan.FromHours(security.Value.SessionHours));
+
+builder.Services.AddOptions<ExternalAuthenticationOptions>().Bind(configuration.GetSection(ExternalAuthenticationOptions.SectionName))
+    .ValidateDataAnnotations().ValidateOnStart();
+var external = configuration.GetSection(ExternalAuthenticationOptions.SectionName).Get<ExternalAuthenticationOptions>() ?? new ExternalAuthenticationOptions();
 var externalProviders = new List<string>();
-if (configuration["Authentication:Google:ClientId"] is { Length: > 0 } googleId)
+if (external.Google.ClientId is { Length: > 0 } googleId)
 {
     auth.AddGoogle("Google", options =>
     {
         options.SignInScheme = AuthSchemes.External;
         options.ClientId = googleId;
-        options.ClientSecret = configuration["Authentication:Google:ClientSecret"]!;
+        options.ClientSecret = external.Google.ClientSecret!;
         options.CallbackPath = "/signin-google";
         options.UsePkce = true;
         options.ClaimActions.MapJsonKey("email_verified", "email_verified");
@@ -109,13 +115,13 @@ if (configuration["Authentication:Google:ClientId"] is { Length: > 0 } googleId)
     externalProviders.Add("Google");
 }
 
-if (configuration["Authentication:Microsoft:ClientId"] is { Length: > 0 } microsoftId)
+if (external.Microsoft.ClientId is { Length: > 0 } microsoftId)
 {
     auth.AddMicrosoftAccount("Microsoft", options =>
     {
         options.SignInScheme = AuthSchemes.External;
         options.ClientId = microsoftId;
-        options.ClientSecret = configuration["Authentication:Microsoft:ClientSecret"]!;
+        options.ClientSecret = external.Microsoft.ClientSecret!;
         options.CallbackPath = "/signin-microsoft";
         options.UsePkce = true;
         options.CorrelationCookie.SecurePolicy = CookieSecurePolicy.Always;
@@ -123,13 +129,13 @@ if (configuration["Authentication:Microsoft:ClientId"] is { Length: > 0 } micros
     externalProviders.Add("Microsoft");
 }
 
-if (configuration["Authentication:Facebook:AppId"] is { Length: > 0 } facebookId)
+if (external.Facebook.AppId is { Length: > 0 } facebookId)
 {
     auth.AddFacebook("Facebook", options =>
     {
         options.SignInScheme = AuthSchemes.External;
         options.AppId = facebookId;
-        options.AppSecret = configuration["Authentication:Facebook:AppSecret"]!;
+        options.AppSecret = external.Facebook.AppSecret!;
         options.CallbackPath = "/signin-facebook";
         options.UsePkce = true;
         options.CorrelationCookie.SecurePolicy = CookieSecurePolicy.Always;
@@ -163,7 +169,7 @@ builder.Services.AddRateLimiter(options =>
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions
         {
-            PermitLimit = configuration.GetValue("Security:AuthRequestsPerMinute", 10),
+            PermitLimit = context.RequestServices.GetRequiredService<IOptions<SecurityOptions>>().Value.AuthRequestsPerMinute,
             Window = TimeSpan.FromMinutes(1),
             QueueLimit = 0
         }));
@@ -172,7 +178,7 @@ builder.Services.AddRateLimiter(options =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     options.AddPolicy(RateLimitPolicies.Writes, context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = builder.Configuration.GetValue("Security:WritesPerMinute", 30), Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = context.RequestServices.GetRequiredService<IOptions<SecurityOptions>>().Value.WritesPerMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
 
 builder.Services.AddResponseCompression(options =>
@@ -251,12 +257,12 @@ app.UseStaticFiles(new StaticFileOptions
     }
 });
 
-var storage = app.Services.GetRequiredService<LocalFileStorage>();
+var storage = app.Services.GetRequiredService<ILocalFileStorage>();
 Directory.CreateDirectory(storage.RootPath);
 app.UseStaticFiles(new StaticFileOptions
 {
     FileProvider = new PhysicalFileProvider(storage.RootPath),
-    RequestPath = configuration["Storage:PublicBasePath"] ?? "/media",
+    RequestPath = app.Services.GetRequiredService<IOptions<StorageOptions>>().Value.PublicBasePath,
     ServeUnknownFileTypes = false,
     OnPrepareResponse = ctx =>
     {
@@ -275,7 +281,7 @@ app.MapHealthChecks("/health");
 app.MapControllerRoute("areas", "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}");
 app.MapControllers();
 
-app.Run();
+await app.RunAsync();
 
 static bool IsAjax(HttpRequest request) =>
     request.Headers.XRequestedWith == "fetch" || request.Headers.Accept.ToString().Contains("application/json", StringComparison.OrdinalIgnoreCase);
@@ -285,20 +291,22 @@ static async Task InitializeDatabaseAsync(WebApplication app)
     await using var scope = app.Services.CreateAsyncScope();
     var services = scope.ServiceProvider;
     var db = services.GetRequiredService<AppDbContext>();
-    if (app.Configuration.GetValue("Database:MigrateOnStartup", false))
+    var options = services.GetRequiredService<IOptions<DatabaseOptions>>().Value;
+    if (options.MigrateOnStartup)
     {
         await db.Database.MigrateAsync();
     }
 
-    if (app.Configuration.GetValue("Database:SeedOnStartup", true))
+    if (options.SeedOnStartup)
     {
-        await services.GetRequiredService<DatabaseSeeder>().SeedAsync();
+        await services.GetRequiredService<IDatabaseSeeder>().SeedAsync();
         await services.GetRequiredService<IAdminBootstrapService>().ApplyAllAsync();
-        if (app.Configuration.GetValue("Database:SeedSamplePlaces", false))
+        if (options.SeedSamplePlaces)
         {
-            await services.GetRequiredService<DatabaseSeeder>().SeedSamplePlacesAsync();
+            await services.GetRequiredService<IDatabaseSeeder>().SeedSamplePlacesAsync();
         }
     }
 }
 
+/// <summary>Punto de entrada de la aplicación.</summary>
 public partial class Program;

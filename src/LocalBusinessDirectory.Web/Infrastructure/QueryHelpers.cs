@@ -5,6 +5,12 @@ namespace LocalBusinessDirectory.Web.Infrastructure;
 /// <summary>Construcción de URLs que conservan los filtros de la consulta actual.</summary>
 public static class QueryHelpers
 {
+    /// <summary>Cambia un parámetro de la dirección.</summary>
+    /// <param name="request">Solicitud.</param>
+    /// <param name="key">Clave.</param>
+    /// <param name="value">Valor.</param>
+    /// <param name="path">Ruta.</param>
+    /// <returns>El texto resultante.</returns>
     public static string Replace(HttpRequest request, string key, string? value, string? path = null)
     {
         var pairs = request.Query
@@ -20,6 +26,10 @@ public static class QueryHelpers
         return Build(path ?? request.Path.Value ?? "/", pairs);
     }
 
+    /// <summary>Quita parámetros de la dirección.</summary>
+    /// <param name="request">Solicitud.</param>
+    /// <param name="keys">Claves.</param>
+    /// <returns>El texto resultante.</returns>
     public static string Without(HttpRequest request, params string[] keys)
     {
         var pairs = request.Query

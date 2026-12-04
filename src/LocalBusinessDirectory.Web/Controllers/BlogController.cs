@@ -11,19 +11,28 @@ namespace LocalBusinessDirectory.Web.Controllers;
 /// Blog público. Las páginas consultan solo las tablas indexadas (<see cref="IBlogService"/>); los archivos Markdown
 /// los lleva a la base <see cref="IBlogIndexer"/> en segundo plano.
 /// </summary>
+/// <param name="blog">Dependencia <see cref="IBlogService"/>.</param>
+/// <param name="app">Opciones <see cref="AppOptions"/>.</param>
 [Route("blog")]
 public sealed class BlogController(IBlogService blog, IOptions<AppOptions> app) : AppController
 {
+    private readonly IBlogService _blog = blog ?? throw new ArgumentNullException(nameof(blog));
+    private readonly IOptions<AppOptions> _app = app ?? throw new ArgumentNullException(nameof(app));
+
     private const string MarkdownSuffix = ".md";
 
-    private string SiteName => app.Value.SiteName;
-    private string BaseUrl => app.Value.BaseUrl.TrimEnd('/');
+    private string SiteName => _app.Value.SiteName;
+    private string BaseUrl => _app.Value.BaseUrl.TrimEnd('/');
 
+    /// <summary>Muestra la portada del blog.</summary>
+    /// <param name="page">Número de página.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("")]
     public async Task<IActionResult> Index([FromQuery(Name = "pagina")] int page, CancellationToken cancellationToken)
     {
         page = Math.Max(1, page);
-        var home = await blog.GetHomeAsync(page, cancellationToken);
+        var home = await _blog.GetHomeAsync(page, cancellationToken);
         if (page > 1 && home.Posts.Count == 0)
         {
             return NotFound();
@@ -45,6 +54,11 @@ public sealed class BlogController(IBlogService blog, IOptions<AppOptions> app) 
         });
     }
 
+    /// <summary>Busca artículos.</summary>
+    /// <param name="q">Texto buscado.</param>
+    /// <param name="page">Número de página.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("buscar")]
     public async Task<IActionResult> Search([FromQuery] string? q, [FromQuery(Name = "pagina")] int page, CancellationToken cancellationToken)
     {
@@ -54,7 +68,7 @@ public sealed class BlogController(IBlogService blog, IOptions<AppOptions> app) 
             return RedirectToAction(nameof(Index));
         }
 
-        var result = await blog.SearchAsync(text, page, cancellationToken);
+        var result = await _blog.SearchAsync(text, page, cancellationToken);
         ViewData["Title"] = $"Resultados para «{text}» en el blog";
         ViewData["Robots"] = "noindex,follow";
         ViewData["Canonical"] = "/blog/buscar";
@@ -72,10 +86,15 @@ public sealed class BlogController(IBlogService blog, IOptions<AppOptions> app) 
         });
     }
 
+    /// <summary>Muestra los artículos de una categoría.</summary>
+    /// <param name="slug">Slug.</param>
+    /// <param name="page">Número de página.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("categoria/{slug}")]
     public async Task<IActionResult> Category(string slug, [FromQuery(Name = "pagina")] int page, CancellationToken cancellationToken)
     {
-        var category = await blog.GetCategoryAsync(slug, cancellationToken);
+        var category = await _blog.GetCategoryAsync(slug, cancellationToken);
         if (category is null)
         {
             return NotFound();
@@ -87,7 +106,7 @@ public sealed class BlogController(IBlogService blog, IOptions<AppOptions> app) 
             return RedirectPermanent(path + Request.QueryString);
         }
 
-        var listing = await blog.ListAsync(new BlogQuery(CategorySlug: category.Slug), page, cancellationToken);
+        var listing = await _blog.ListAsync(new BlogQuery(CategorySlug: category.Slug), page, cancellationToken);
         if (listing.Page.Items.Count == 0 && listing.Page.Page > 1)
         {
             return NotFound();
@@ -108,17 +127,22 @@ public sealed class BlogController(IBlogService blog, IOptions<AppOptions> app) 
         });
     }
 
+    /// <summary>Muestra los artículos de una etiqueta.</summary>
+    /// <param name="slug">Slug.</param>
+    /// <param name="page">Número de página.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("etiqueta/{slug}")]
     public async Task<IActionResult> Tag(string slug, [FromQuery(Name = "pagina")] int page, CancellationToken cancellationToken)
     {
-        var tag = await blog.GetTagAsync(slug, cancellationToken);
+        var tag = await _blog.GetTagAsync(slug, cancellationToken);
         if (tag is null)
         {
             return NotFound();
         }
 
         var path = BlogPaths.Tag(tag.Slug);
-        var listing = await blog.ListAsync(new BlogQuery(TagSlug: tag.Slug), page, cancellationToken);
+        var listing = await _blog.ListAsync(new BlogQuery(TagSlug: tag.Slug), page, cancellationToken);
         ViewData["Title"] = $"Artículos sobre {tag.Name}";
         ViewData["Description"] = $"Artículos del blog de {SiteName} con la etiqueta {tag.Name}.";
         ViewData["Canonical"] = PageUrl(path, listing.Page.Page);
@@ -135,16 +159,21 @@ public sealed class BlogController(IBlogService blog, IOptions<AppOptions> app) 
         });
     }
 
+    /// <summary>Muestra los artículos de un autor.</summary>
+    /// <param name="slug">Slug.</param>
+    /// <param name="page">Número de página.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("autor/{slug}")]
     public async Task<IActionResult> Author(string slug, [FromQuery(Name = "pagina")] int page, CancellationToken cancellationToken)
     {
-        var author = await blog.GetAuthorAsync(slug, cancellationToken);
+        var author = await _blog.GetAuthorAsync(slug, cancellationToken);
         if (author is null)
         {
             return NotFound();
         }
 
-        var listing = await blog.ListAsync(new BlogQuery(AuthorSlug: author.Slug), page, cancellationToken);
+        var listing = await _blog.ListAsync(new BlogQuery(AuthorSlug: author.Slug), page, cancellationToken);
         ViewData["Title"] = string.IsNullOrEmpty(author.JobTitle) ? author.Name : $"{author.Name}, {author.JobTitle}";
         ViewData["Description"] = $"{author.Bio} Artículos que ha escrito en el blog de {SiteName}.".Trim();
         ViewData["Canonical"] = PageUrl(author.Url, listing.Page.Page);
@@ -171,11 +200,17 @@ public sealed class BlogController(IBlogService blog, IOptions<AppOptions> app) 
     /// mayúsculas, fecha vieja tras cambiar la de publicación) redirige con 301 a la canónica. Con <c>.md</c> al final
     /// se sirve el Markdown del artículo (para asistentes de IA y lectores de texto).
     /// </summary>
+    /// <param name="year">Año.</param>
+    /// <param name="month">Mes.</param>
+    /// <param name="day">Día.</param>
+    /// <param name="slug">Slug.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("{year:int}/{month:int}/{day:int}/{slug}")]
     public async Task<IActionResult> Post(int year, int month, int day, string slug, CancellationToken cancellationToken)
     {
         var markdown = slug.EndsWith(MarkdownSuffix, StringComparison.OrdinalIgnoreCase);
-        var post = await blog.GetPostAsync(markdown ? slug[..^MarkdownSuffix.Length] : slug, cancellationToken);
+        var post = await _blog.GetPostAsync(markdown ? slug[..^MarkdownSuffix.Length] : slug, cancellationToken);
         if (post is null)
         {
             return NotFound();

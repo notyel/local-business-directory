@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using LocalBusinessDirectory.Application.Content;
 using LocalBusinessDirectory.Domain.Common;
 using LocalBusinessDirectory.Domain.Content;
+using LocalBusinessDirectory.Infrastructure.Resources;
 using Markdig;
 using Markdig.Renderers.Html;
 using Markdig.Syntax;
@@ -13,8 +14,30 @@ using YamlDotNet.Serialization;
 namespace LocalBusinessDirectory.Infrastructure.Blog;
 
 /// <summary>El archivo no cumple el formato del blog; el mensaje explica qué corregir.</summary>
+/// <param name="message">Mensaje.</param>
 public sealed class BlogContentException(string message) : Exception(message);
 
+/// <summary>Artículo leído de su archivo.</summary>
+/// <param name="Slug">Slug de la dirección pública.</param>
+/// <param name="PublishedOn">Fecha de publicación.</param>
+/// <param name="Title">Título.</param>
+/// <param name="Description">Descripción.</param>
+/// <param name="UpdatedOn">Fecha de actualización.</param>
+/// <param name="UpdateNote">Nota de la actualización.</param>
+/// <param name="Category">Categoría.</param>
+/// <param name="Tags">Etiquetas.</param>
+/// <param name="Author">Autor.</param>
+/// <param name="HeroImage">Imagen principal.</param>
+/// <param name="ThumbnailImage">Imagen en miniatura.</param>
+/// <param name="ImageAlt">Texto alternativo de la imagen.</param>
+/// <param name="HideCta">Si se oculta la invitación final.</param>
+/// <param name="Markdown">Contenido en Markdown.</param>
+/// <param name="Html">Contenido HTML.</param>
+/// <param name="PlainText">Texto plano.</param>
+/// <param name="Toc">Tabla de contenido.</param>
+/// <param name="WordCount">Cantidad de palabras.</param>
+/// <param name="ReadingMinutes">Minutos de lectura.</param>
+/// <param name="HasCode">Si contiene bloques de código.</param>
 public sealed record ParsedBlogPost(
     string Slug,
     DateOnly PublishedOn,
@@ -37,6 +60,13 @@ public sealed record ParsedBlogPost(
     int ReadingMinutes,
     bool HasCode);
 
+/// <summary>Autor leído de su archivo.</summary>
+/// <param name="Slug">Slug de la dirección pública.</param>
+/// <param name="Name">Nombre.</param>
+/// <param name="JobTitle">Cargo.</param>
+/// <param name="Bio">Biografía.</param>
+/// <param name="Image">Imagen.</param>
+/// <param name="Links">Enlaces.</param>
 public sealed record ParsedBlogAuthor(string Slug, string Name, string JobTitle, string Bio, string? Image, IReadOnlyList<BlogAuthorLink> Links);
 
 /// <summary>
@@ -44,7 +74,7 @@ public sealed record ParsedBlogAuthor(string Slug, string Name, string JobTitle,
 /// para la búsqueda, índice de títulos, conteo de palabras y marcadores <c>{{clave}}</c> ya reemplazados.
 /// Mismo formato que el motor de nakanaba-web: <c>posts/{año}/MM-DD-slug.md</c>.
 /// </summary>
-public sealed partial class BlogMarkdownProcessor
+public sealed partial class BlogMarkdownProcessor : IBlogMarkdownProcessor
 {
     /// <summary>Súbelo cuando cambie el renderizado: fuerza a reindexar todos los artículos en el siguiente arranque.</summary>
     public const string RendererVersion = "2";
@@ -59,6 +89,7 @@ public sealed partial class BlogMarkdownProcessor
 
     private readonly IDeserializer _yaml = new DeserializerBuilder().IgnoreUnmatchedProperties().Build();
 
+    /// <inheritdoc />
     public ParsedBlogPost ParsePost(string relativePath, string content, IReadOnlyDictionary<string, string> tokens, IReadOnlyList<BlogPlaceRef>? places = null)
     {
         var (meta, body) = SplitFrontMatter(content);
@@ -68,21 +99,21 @@ public sealed partial class BlogMarkdownProcessor
             ? ReplaceTokens(s.Trim(), tokens)
             : null;
 
-        var title = Get("title") ?? throw new BlogContentException("Falta el título (title) en el front matter.");
-        var description = Get("description") ?? throw new BlogContentException("Falta la descripción (description) en el front matter.");
+        var title = Get("title") ?? throw new BlogContentException(ErrorMessages.FaltaElTituloTitleEnElFrontMatter);
+        var description = Get("description") ?? throw new BlogContentException(ErrorMessages.FaltaLaDescripcionDescriptionEnElFrontMatter);
         if (title.Length > BlogPost.MaxTitleLength)
         {
-            throw new BlogContentException($"El título supera {BlogPost.MaxTitleLength} caracteres.");
+            throw new BlogContentException(ErrorMessages.Format(ErrorMessages.ElTituloSuperaCaracteres, BlogPost.MaxTitleLength));
         }
 
         if (description.Length > BlogPost.MaxDescriptionLength)
         {
-            throw new BlogContentException($"La descripción supera {BlogPost.MaxDescriptionLength} caracteres.");
+            throw new BlogContentException(ErrorMessages.Format(ErrorMessages.LaDescripcionSuperaCaracteres, BlogPost.MaxDescriptionLength));
         }
 
         var date = Get("date") is { } rawDate
-            ? ParseDate(rawDate) ?? throw new BlogContentException($"La fecha '{rawDate}' no es válida (use AAAA-MM-DD).")
-            : fileDate ?? throw new BlogContentException("Falta la fecha (date) y el nombre del archivo no la trae (MM-DD-slug.md).");
+            ? ParseDate(rawDate) ?? throw new BlogContentException(ErrorMessages.Format(ErrorMessages.LaFechaNoEsValidaUseAAAAMM, rawDate))
+            : fileDate ?? throw new BlogContentException(ErrorMessages.FaltaLaFechaDateYElNombreDel);
 
         var markdown = ReplaceTokens(body, tokens).Trim();
         var document = Markdig.Markdown.Parse(markdown, _pipeline);
@@ -102,7 +133,7 @@ public sealed partial class BlogMarkdownProcessor
             date,
             title,
             description,
-            Get("updated") is { } updated ? ParseDate(updated) ?? throw new BlogContentException($"La fecha de actualización '{updated}' no es válida.") : null,
+            Get("updated") is { } updated ? ParseDate(updated) ?? throw new BlogContentException(ErrorMessages.Format(ErrorMessages.LaFechaDeActualizacionNoEsValida, updated)) : null,
             Get("updateNote"),
             Get("category"),
             ReadList(meta, "tags", tokens),
@@ -120,13 +151,14 @@ public sealed partial class BlogMarkdownProcessor
             html.Contains("<pre><code", StringComparison.Ordinal));
     }
 
+    /// <inheritdoc />
     public ParsedBlogAuthor ParseAuthor(string relativePath, string content)
     {
         var (meta, body) = SplitFrontMatter(content);
         var slug = Path.GetFileNameWithoutExtension(relativePath).ToLowerInvariant();
         if (TextUtils.Slugify(slug, 100) != slug)
         {
-            throw new BlogContentException($"El nombre del archivo '{slug}' no es un slug válido (minúsculas, números y guiones).");
+            throw new BlogContentException(ErrorMessages.Format(ErrorMessages.ElNombreDelArchivoNoEsUnSlug, slug));
         }
 
         string? Get(string key) => meta.TryGetValue(key, out var value) && value is string s && !string.IsNullOrWhiteSpace(s) ? s.Trim() : null;
@@ -147,7 +179,7 @@ public sealed partial class BlogMarkdownProcessor
 
         return new ParsedBlogAuthor(
             slug,
-            Get("name") ?? throw new BlogContentException("Falta el nombre (name) del autor."),
+            Get("name") ?? throw new BlogContentException(ErrorMessages.FaltaElNombreNameDelAutor),
             Get("jobTitle") ?? string.Empty,
             WebUtility.HtmlDecode(Markdig.Markdown.ToPlainText(body.Trim(), _pipeline)).Trim(),
             Get("image"),
@@ -155,19 +187,21 @@ public sealed partial class BlogMarkdownProcessor
     }
 
     /// <summary><c>posts/2026/08-29-que-es-un-catalogo.md</c> → (2026-08-29, "que-es-un-catalogo").</summary>
+    /// <param name="relativePath">Ruta relativa.</param>
+    /// <returns>El valor calculado.</returns>
     public static (DateOnly? Date, string Slug) ParseFileName(string relativePath)
     {
         var name = Path.GetFileNameWithoutExtension(relativePath);
         var match = FileNamePattern().Match(name);
         if (!match.Success)
         {
-            throw new BlogContentException($"El archivo '{name}' debe llamarse MM-DD-slug.md (por ejemplo 08-29-mi-articulo.md).");
+            throw new BlogContentException(ErrorMessages.Format(ErrorMessages.ElArchivoDebeLlamarseMMDDSlugMd, name));
         }
 
         var slug = match.Groups["slug"].Value;
         if (TextUtils.Slugify(slug, BlogPost.MaxSlugLength) != slug)
         {
-            throw new BlogContentException($"El slug '{slug}' no es válido: use minúsculas sin tildes, números y guiones.");
+            throw new BlogContentException(ErrorMessages.Format(ErrorMessages.ElSlugNoEsValidoUseMinusculasSin, slug));
         }
 
         var folder = Path.GetFileName(Path.GetDirectoryName(relativePath) ?? string.Empty);
@@ -179,13 +213,20 @@ public sealed partial class BlogMarkdownProcessor
     }
 
     /// <summary>Claves de los marcadores <c>{{clave}}</c> del texto, sin repetir y en orden (minúsculas).</summary>
+    /// <param name="text">Texto.</param>
+    /// <returns>Los elementos encontrados.</returns>
     public static IEnumerable<string> UsedTokens(string text) =>
         TokenPattern().Matches(text).Select(m => m.Groups[1].Value.ToLowerInvariant()).Distinct().Order(StringComparer.Ordinal);
 
     /// <summary>Código DANE del municipio del artículo (<c>municipio: "13001"</c>) sin analizar todo el archivo.</summary>
+    /// <param name="content">Contenido.</param>
+    /// <returns>El valor encontrado, o <c>null</c> si no existe.</returns>
     public static string? MunicipalityOf(string content) => MunicipalityPattern().Match(content) is { Success: true } match ? match.Groups[1].Value : null;
 
     /// <summary>Los marcadores desconocidos se dejan tal cual para que se noten al revisar el artículo.</summary>
+    /// <param name="text">Texto.</param>
+    /// <param name="tokens">Marcadores y sus valores.</param>
+    /// <returns>El texto resultante.</returns>
     public static string ReplaceTokens(string text, IReadOnlyDictionary<string, string> tokens) =>
         tokens.Count == 0 || !text.Contains("{{", StringComparison.Ordinal)
             ? text
@@ -196,13 +237,13 @@ public sealed partial class BlogMarkdownProcessor
         content = content.TrimStart('﻿').Replace("\r\n", "\n", StringComparison.Ordinal);
         if (!content.StartsWith("---\n", StringComparison.Ordinal))
         {
-            throw new BlogContentException("El archivo debe empezar con el front matter entre líneas '---'.");
+            throw new BlogContentException(ErrorMessages.ElArchivoDebeEmpezarConElFrontMatter);
         }
 
         var end = content.IndexOf("\n---", 3, StringComparison.Ordinal);
         if (end < 0)
         {
-            throw new BlogContentException("El front matter no se cierra con una línea '---'.");
+            throw new BlogContentException(ErrorMessages.ElFrontMatterNoSeCierraConUna);
         }
 
         var yaml = content[4..end];
@@ -215,7 +256,7 @@ public sealed partial class BlogMarkdownProcessor
         }
         catch (YamlDotNet.Core.YamlException ex)
         {
-            throw new BlogContentException($"El front matter no es YAML válido (línea {ex.Start.Line}): {ex.InnerException?.Message ?? ex.Message}");
+            throw new BlogContentException(ErrorMessages.Format(ErrorMessages.ElFrontMatterNoEsYAMLValidoLinea, ex.Start.Line, ex.InnerException?.Message ?? ex.Message));
         }
     }
 

@@ -8,6 +8,7 @@ using LocalBusinessDirectory.Domain.Businesses;
 using LocalBusinessDirectory.Domain.Common;
 using LocalBusinessDirectory.Domain.Content;
 using LocalBusinessDirectory.Infrastructure.Persistence;
+using LocalBusinessDirectory.Infrastructure.Resources;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Hosting;
@@ -23,9 +24,17 @@ namespace LocalBusinessDirectory.Infrastructure.Blog;
 /// nuevos o cambiados; los que desaparecieron se borran. Todo ocurre en una transacción con un bloqueo consultivo de
 /// PostgreSQL, así varias instancias no indexan a la vez y los lectores nunca ven un índice a medias.
 /// </summary>
+/// <param name="db">Contexto de base de datos.</param>
+/// <param name="processor">Dependencia <see cref="IBlogMarkdownProcessor"/>.</param>
+/// <param name="tokenProviders">Dependencia <see cref="IEnumerable{T}"/>.</param>
+/// <param name="options">Opciones.</param>
+/// <param name="environment">Dependencia <see cref="IHostEnvironment"/>.</param>
+/// <param name="clock">Dependencia <see cref="IClock"/>.</param>
+/// <param name="status">Dependencia <see cref="IBlogIndexStatus"/>.</param>
+/// <param name="logger">Registro de eventos.</param>
 public sealed class BlogIndexer(
     AppDbContext db,
-    BlogMarkdownProcessor processor,
+    IBlogMarkdownProcessor processor,
     IEnumerable<IBlogTokenProvider> tokenProviders,
     IOptions<BlogOptions> options,
     IHostEnvironment environment,
@@ -33,48 +42,59 @@ public sealed class BlogIndexer(
     IBlogIndexStatus status,
     ILogger<BlogIndexer> logger) : IBlogIndexer
 {
+    private readonly AppDbContext _db = db ?? throw new ArgumentNullException(nameof(db));
+    private readonly IBlogMarkdownProcessor _processor = processor ?? throw new ArgumentNullException(nameof(processor));
+    private readonly IEnumerable<IBlogTokenProvider> _tokenProviders = tokenProviders ?? throw new ArgumentNullException(nameof(tokenProviders));
+    private readonly IOptions<BlogOptions> _options = options ?? throw new ArgumentNullException(nameof(options));
+    private readonly IHostEnvironment _environment = environment ?? throw new ArgumentNullException(nameof(environment));
+    private readonly IClock _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+    private readonly IBlogIndexStatus _status = status ?? throw new ArgumentNullException(nameof(status));
+    private readonly ILogger<BlogIndexer> _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+
     /// <summary>Clave del bloqueo consultivo (<c>pg_try_advisory_xact_lock</c>) que serializa las indexaciones.</summary>
     private const long AdvisoryLockKey = 0x426C6F67_496E6478; // "BlogIndx"
 
-    public string ContentRoot => Path.GetFullPath(Path.Combine(environment.ContentRootPath, options.Value.ContentPath));
+    /// <summary>Carpeta de las imágenes del blog.</summary>
+    public string ContentRoot => Path.GetFullPath(Path.Combine(_environment.ContentRootPath, _options.Value.ContentPath));
 
+    /// <inheritdoc />
     public async Task<BlogIndexReport> SyncAsync(bool force = false, CancellationToken cancellationToken = default)
     {
-        var startedAt = clock.UtcNow;
+        var startedAt = _clock.UtcNow;
         var watch = Stopwatch.StartNew();
         var errors = new List<string>();
 
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        await using (var command = db.Database.GetDbConnection().CreateCommand())
+        await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        await using (var command = _db.Database.GetDbConnection().CreateCommand())
         {
             command.Transaction = transaction.GetDbTransaction();
             command.CommandText = $"SELECT pg_try_advisory_xact_lock({AdvisoryLockKey})";
-            if (await command.ExecuteScalarAsync(cancellationToken) is not true)
+            if (await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is not true)
             {
-                logger.LogInformation("Otra instancia está indexando el blog; se omite esta pasada.");
+                _logger.LogInformation(LogMessages.OtraInstanciaEstaIndexandoElBlogSeOmite);
                 return new BlogIndexReport(startedAt, watch.Elapsed, 0, 0, 0, 0, 0, [], Skipped: true);
             }
         }
 
-        var tokens = await GetTokensAsync(cancellationToken);
-        var authors = await SyncAuthorsAsync(force, errors, cancellationToken);
-        var (added, updated, removed, unchanged) = await SyncPostsAsync(tokens, force, errors, cancellationToken);
+        var tokens = await GetTokensAsync(cancellationToken).ConfigureAwait(false);
+        var authors = await SyncAuthorsAsync(force, errors, cancellationToken).ConfigureAwait(false);
+        var (added, updated, removed, unchanged) = await SyncPostsAsync(tokens, force, errors, cancellationToken).ConfigureAwait(false);
         LinkAuthors(authors);
-        await db.SaveChangesAsync(cancellationToken);
-        await RemoveOrphanTermsAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await RemoveOrphanTermsAsync(cancellationToken).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
 
         var report = new BlogIndexReport(startedAt, watch.Elapsed, added, updated, removed, unchanged, authors.Count, errors);
-        status.Record(report);
+        _status.Record(report);
         if (report.HasChanges || errors.Count > 0)
         {
-            logger.LogInformation("Blog indexado en {Elapsed} ms: {Added} nuevos, {Updated} actualizados, {Removed} eliminados, {Unchanged} sin cambios, {Errors} con errores.",
+            _logger.LogInformation(LogMessages.BlogIndexadoEnMsNuevosActualizadosEliminadosSin,
                 (int)watch.Elapsed.TotalMilliseconds, added, updated, removed, unchanged, errors.Count);
         }
 
         foreach (var error in errors)
         {
-            logger.LogWarning("Blog: {Error}", error);
+            _logger.LogWarning("Blog: {Error}", error);
         }
 
         return report;
@@ -83,10 +103,10 @@ public sealed class BlogIndexer(
     private async Task<(int Added, int Updated, int Removed, int Unchanged)> SyncPostsAsync(
         IReadOnlyDictionary<string, string> tokens, bool force, List<string> errors, CancellationToken cancellationToken)
     {
-        var existing = await db.BlogPosts.Include(p => p.Tags).ToDictionaryAsync(p => p.SourcePath, StringComparer.Ordinal, cancellationToken);
+        var existing = await _db.BlogPosts.Include(p => p.Tags).ToDictionaryAsync(p => p.SourcePath, StringComparer.Ordinal, cancellationToken).ConfigureAwait(false);
         var slugOwners = existing.Values.ToDictionary(p => p.Slug, p => p.SourcePath, StringComparer.Ordinal);
-        var categories = await db.BlogCategories.ToDictionaryAsync(c => c.Slug, StringComparer.Ordinal, cancellationToken);
-        var tags = await db.BlogTags.ToDictionaryAsync(t => t.Slug, StringComparer.Ordinal, cancellationToken);
+        var categories = await _db.BlogCategories.ToDictionaryAsync(c => c.Slug, StringComparer.Ordinal, cancellationToken).ConfigureAwait(false);
+        var tags = await _db.BlogTags.ToDictionaryAsync(t => t.Slug, StringComparer.Ordinal, cancellationToken).ConfigureAwait(false);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var places = new Dictionary<string, List<BlogPlaceRef>>(StringComparer.Ordinal);
         int added = 0, updated = 0, unchanged = 0;
@@ -94,9 +114,9 @@ public sealed class BlogIndexer(
         foreach (var (path, relative) in EnumerateFiles("posts"))
         {
             seen.Add(relative);
-            var bytes = await File.ReadAllBytesAsync(path, cancellationToken);
+            var bytes = await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false);
             var content = Encoding.UTF8.GetString(bytes);
-            var postPlaces = await GetPlacesAsync(BlogMarkdownProcessor.MunicipalityOf(content), places, cancellationToken);
+            var postPlaces = await GetPlacesAsync(BlogMarkdownProcessor.MunicipalityOf(content), places, cancellationToken).ConfigureAwait(false);
             var hash = Hash(bytes, Fingerprint(content, tokens, postPlaces));
             existing.TryGetValue(relative, out var post);
             if (post is not null && post.ContentHash == hash && !force)
@@ -108,7 +128,7 @@ public sealed class BlogIndexer(
             ParsedBlogPost parsed;
             try
             {
-                parsed = processor.ParsePost(relative, content, tokens, postPlaces);
+                parsed = _processor.ParsePost(relative, content, tokens, postPlaces);
             }
             catch (BlogContentException ex)
             {
@@ -119,14 +139,14 @@ public sealed class BlogIndexer(
 
             if (slugOwners.TryGetValue(parsed.Slug, out var owner) && owner != relative)
             {
-                errors.Add($"{relative}: el slug '{parsed.Slug}' ya lo usa {owner}.");
+                errors.Add(ErrorMessages.Format(ErrorMessages.ElSlugYaLoUsa, relative, parsed.Slug, owner));
                 continue;
             }
 
             if (post is null)
             {
                 post = new BlogPost { SourcePath = relative };
-                db.BlogPosts.Add(post);
+                _db.BlogPosts.Add(post);
                 existing[relative] = post;
                 added++;
             }
@@ -145,7 +165,7 @@ public sealed class BlogIndexer(
         {
             if (!seen.Contains(relative))
             {
-                db.BlogPosts.Remove(post);
+                _db.BlogPosts.Remove(post);
                 removed++;
             }
         }
@@ -155,8 +175,8 @@ public sealed class BlogIndexer(
 
     private void Apply(BlogPost post, ParsedBlogPost parsed, string hash, Dictionary<string, BlogCategory> categories, Dictionary<string, BlogTag> tags)
     {
-        var category = parsed.Category is { } categoryName ? GetOrAdd(categories, categoryName, (slug, name) => db.BlogCategories.Add(new BlogCategory { Slug = slug, Name = name }).Entity) : null;
-        var postTags = parsed.Tags.Select(t => GetOrAdd(tags, t, (slug, name) => db.BlogTags.Add(new BlogTag { Slug = slug, Name = name }).Entity)).DistinctBy(t => t.Id).ToList();
+        var category = parsed.Category is { } categoryName ? GetOrAdd(categories, categoryName, (slug, name) => _db.BlogCategories.Add(new BlogCategory { Slug = slug, Name = name }).Entity) : null;
+        var postTags = parsed.Tags.Select(t => GetOrAdd(tags, t, (slug, name) => _db.BlogTags.Add(new BlogTag { Slug = slug, Name = name }).Entity)).DistinctBy(t => t.Id).ToList();
 
         post.Slug = parsed.Slug;
         post.ContentHash = hash;
@@ -167,7 +187,7 @@ public sealed class BlogIndexer(
         post.UpdateNote = parsed.UpdateNote;
         post.Category = category;
         post.CategoryId = category?.Id;
-        post.AuthorName = parsed.Author ?? options.Value.DefaultAuthor;
+        post.AuthorName = parsed.Author ?? _options.Value.DefaultAuthor;
         post.HeroImage = parsed.HeroImage;
         post.ThumbnailImage = parsed.ThumbnailImage;
         post.ImageAlt = parsed.ImageAlt;
@@ -180,7 +200,7 @@ public sealed class BlogIndexer(
         post.WordCount = parsed.WordCount;
         post.ReadingMinutes = parsed.ReadingMinutes;
         post.HasCode = parsed.HasCode;
-        post.IndexedAt = clock.UtcNow;
+        post.IndexedAt = _clock.UtcNow;
 
         var wanted = postTags.Select(t => t.Id).ToHashSet();
         post.Tags.RemoveAll(t => !wanted.Contains(t.TagId));
@@ -205,11 +225,11 @@ public sealed class BlogIndexer(
 
     private async Task<List<BlogAuthor>> SyncAuthorsAsync(bool force, List<string> errors, CancellationToken cancellationToken)
     {
-        var existing = await db.BlogAuthors.ToDictionaryAsync(a => a.Slug, StringComparer.Ordinal, cancellationToken);
+        var existing = await _db.BlogAuthors.ToDictionaryAsync(a => a.Slug, StringComparer.Ordinal, cancellationToken).ConfigureAwait(false);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var (path, relative) in EnumerateFiles("authors"))
         {
-            var bytes = await File.ReadAllBytesAsync(path, cancellationToken);
+            var bytes = await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false);
             var hash = Hash(bytes, BlogMarkdownProcessor.RendererVersion);
             var slug = Path.GetFileNameWithoutExtension(relative).ToLowerInvariant();
             seen.Add(slug);
@@ -221,7 +241,7 @@ public sealed class BlogIndexer(
             ParsedBlogAuthor parsed;
             try
             {
-                parsed = processor.ParseAuthor(relative, Encoding.UTF8.GetString(bytes));
+                parsed = _processor.ParseAuthor(relative, Encoding.UTF8.GetString(bytes));
             }
             catch (BlogContentException ex)
             {
@@ -231,7 +251,7 @@ public sealed class BlogIndexer(
 
             if (author is null)
             {
-                author = db.BlogAuthors.Add(new BlogAuthor { Slug = parsed.Slug }).Entity;
+                author = _db.BlogAuthors.Add(new BlogAuthor { Slug = parsed.Slug }).Entity;
                 existing[slug] = author;
             }
 
@@ -245,7 +265,7 @@ public sealed class BlogIndexer(
 
         foreach (var (slug, author) in existing.Where(a => !seen.Contains(a.Key)).ToList())
         {
-            db.BlogAuthors.Remove(author);
+            _db.BlogAuthors.Remove(author);
             existing.Remove(slug);
         }
 
@@ -266,7 +286,7 @@ public sealed class BlogIndexer(
         }
 
         // SyncPostsAsync ya cargó todos los artículos: basta con los que sigue rastreando el contexto.
-        var posts = db.ChangeTracker.Entries<BlogPost>().Where(e => e.State != EntityState.Deleted).Select(e => e.Entity);
+        var posts = _db.ChangeTracker.Entries<BlogPost>().Where(e => e.State != EntityState.Deleted).Select(e => e.Entity);
         foreach (var post in posts.ToList())
         {
             var author = lookup.GetValueOrDefault(post.AuthorName.Trim());
@@ -280,8 +300,8 @@ public sealed class BlogIndexer(
 
     private async Task RemoveOrphanTermsAsync(CancellationToken cancellationToken)
     {
-        await db.BlogCategories.Where(c => !db.BlogPosts.Any(p => p.CategoryId == c.Id)).ExecuteDeleteAsync(cancellationToken);
-        await db.BlogTags.Where(t => !db.BlogPostTags.Any(pt => pt.TagId == t.Id)).ExecuteDeleteAsync(cancellationToken);
+        await _db.BlogCategories.Where(c => !_db.BlogPosts.Any(p => p.CategoryId == c.Id)).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+        await _db.BlogTags.Where(t => !_db.BlogPostTags.Any(pt => pt.TagId == t.Id)).ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private IEnumerable<(string Path, string Relative)> EnumerateFiles(string folder)
@@ -301,9 +321,9 @@ public sealed class BlogIndexer(
     private async Task<IReadOnlyDictionary<string, string>> GetTokensAsync(CancellationToken cancellationToken)
     {
         var tokens = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var provider in tokenProviders)
+        foreach (var provider in _tokenProviders)
         {
-            foreach (var (key, value) in await provider.GetTokensAsync(cancellationToken))
+            foreach (var (key, value) in await provider.GetTokensAsync(cancellationToken).ConfigureAwait(false))
             {
                 tokens[key] = value;
             }
@@ -322,11 +342,11 @@ public sealed class BlogIndexer(
 
         if (!cache.TryGetValue(municipality, out var places))
         {
-            var rows = await db.Businesses.AsNoTracking()
+            var rows = await _db.Businesses.AsNoTracking()
                 .Where(b => b.Kind == ListingKind.Place && b.Status == BusinessStatus.Published && b.MunicipalityCode == municipality)
                 .OrderBy(b => b.Slug)
                 .Select(b => new { b.Name, b.Slug })
-                .ToListAsync(cancellationToken);
+                .ToListAsync(cancellationToken).ConfigureAwait(false);
             places = rows.Select(b => new BlogPlaceRef(b.Name, Business.PublicPath(ListingKind.Place, b.Slug), municipality)).ToList();
             cache[municipality] = places;
         }

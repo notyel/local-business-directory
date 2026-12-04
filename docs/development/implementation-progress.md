@@ -61,6 +61,11 @@
    presentación usa `es-CO` de forma explícita.
 7. **Reloj inyectable** (`IClock`): permite probar horarios en hora de Colombia, vencimientos y tokens.
 8. **Paquetes**: .NET 10 con EF Core/Npgsql 10.0.x (las versiones 11 requieren .NET 11).
+9. **Buenas prácticas .NET** (skill `.claude/skills/dotnet-best-practices`): dependencias con comprobación de
+   nulos, `ConfigureAwait(false)` fuera de la capa Web, mensajes en `Resources/*.resx` (`ErrorMessages`,
+   `LogMessages`, `UserMessages`), opciones tipadas y validadas al arrancar, y documentación XML obligatoria en
+   `src` (CS1591 es error). No se aplica el patrón mediador ni manejadores de comandos, por decisión del proyecto.
+10. **Pruebas**: MSTest (con sus propias aserciones, `Assert`) y Moq. No se usan librerías de pago; ver `AGENTS.md`.
 
 ## Limitaciones conocidas
 - **Pagos**: no hay pasarela en línea; las órdenes se pagan por transferencia y un administrador confirma

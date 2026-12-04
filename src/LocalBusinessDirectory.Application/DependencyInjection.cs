@@ -16,8 +16,12 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace LocalBusinessDirectory.Application;
 
+/// <summary>Registro de los servicios de la capa.</summary>
 public static class DependencyInjection
 {
+    /// <summary>Registra los servicios de aplicación.</summary>
+    /// <param name="services">Colección de servicios.</param>
+    /// <returns>La misma colección, para encadenar llamadas.</returns>
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddMemoryCache();

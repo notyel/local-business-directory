@@ -10,66 +10,95 @@ using LocalBusinessDirectory.Domain.Monetization;
 using LocalBusinessDirectory.Domain.Operations;
 using LocalBusinessDirectory.Web.Infrastructure;
 using LocalBusinessDirectory.Web.Models;
+using LocalBusinessDirectory.Web.Resources;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace LocalBusinessDirectory.Web.Controllers;
 
+/// <summary>Inicio y páginas informativas.</summary>
+/// <param name="directory">Dependencia <see cref="IDirectoryService"/>.</param>
+/// <param name="ads">Dependencia <see cref="IAdvertisingService"/>.</param>
+/// <param name="plans">Dependencia <see cref="IPlanAdminService"/>.</param>
 [Route("")]
 public sealed class HomeController(IDirectoryService directory, IAdvertisingService ads, IPlanAdminService plans) : AppController
 {
+    private readonly IDirectoryService _directory = directory ?? throw new ArgumentNullException(nameof(directory));
+    private readonly IAdvertisingService _ads = ads ?? throw new ArgumentNullException(nameof(ads));
+    private readonly IPlanAdminService _plans = plans ?? throw new ArgumentNullException(nameof(plans));
+
+    /// <summary>Muestra el inicio.</summary>
+    /// <param name="location">Ubicación.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("")]
-    public async Task<IActionResult> Index([FromServices] UserLocation location, CancellationToken cancellationToken)
+    public async Task<IActionResult> Index([FromServices] IUserLocation location, CancellationToken cancellationToken)
     {
-        ViewData["Ad"] = await ads.ServeAsync(new AdContext(AdSlot.HomeBanner, null, null), cancellationToken);
+        ViewData["Ad"] = await _ads.ServeAsync(new AdContext(AdSlot.HomeBanner, null, null), cancellationToken);
         if (await location.GetCityAsync(cancellationToken) is { } city)
         {
-            ViewData["LocalPicks"] = await directory.GetLocalPicksAsync(city.Code, cancellationToken);
+            ViewData["LocalPicks"] = await _directory.GetLocalPicksAsync(city.Code, cancellationToken);
         }
 
-        return View(await directory.GetHomeAsync(cancellationToken));
+        return View(await _directory.GetHomeAsync(cancellationToken));
     }
 
     /// <summary>
     /// Recomendaciones de una ciudad para la portada. Lo pide el navegador cuando detecta la ubicación del visitante
     /// en su primera visita, para mostrar lugares locales sin recargar la página.
     /// </summary>
+    /// <param name="municipalityCode">Código DIVIPOLA del municipio.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("inicio/cerca")]
     public async Task<IActionResult> LocalPicks([FromQuery(Name = "municipio")] string? municipalityCode, CancellationToken cancellationToken)
     {
-        var picks = await directory.GetLocalPicksAsync(municipalityCode, cancellationToken);
+        var picks = await _directory.GetLocalPicksAsync(municipalityCode, cancellationToken);
         return picks is null || picks.IsEmpty ? NoContent() : PartialView("_LocalPicks", picks);
     }
 
+    /// <summary>Muestra los planes.</summary>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("planes")]
     public async Task<IActionResult> Plans(CancellationToken cancellationToken)
     {
-        ViewData["Offers"] = (await plans.ListOffersAsync(cancellationToken)).Where(o => o.IsActive).ToList();
-        return View((await plans.ListPlansAsync(cancellationToken)).Where(p => p.IsActive).ToList());
+        ViewData["Offers"] = (await _plans.ListOffersAsync(cancellationToken)).Where(o => o.IsActive).ToList();
+        return View((await _plans.ListPlansAsync(cancellationToken)).Where(p => p.IsActive).ToList());
     }
 
+    /// <summary>Muestra la política de privacidad.</summary>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("privacidad")]
     public IActionResult Privacy() => View();
 
+    /// <summary>Muestra los términos.</summary>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("terminos")]
     public IActionResult Terms() => View();
 }
 
+/// <summary>Páginas de error.</summary>
 [Route("error")]
 public sealed class ErrorController : Controller
 {
+    /// <summary>Muestra el error no controlado.</summary>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("")]
     [HttpPost("")]
     public IActionResult Index()
     {
         var feature = HttpContext.Features.Get<IExceptionHandlerPathFeature>();
         HttpContext.RequestServices.GetRequiredService<ILogger<ErrorController>>()
-            .LogError(feature?.Error, "Error no controlado en {Path}", feature?.Path);
+            .LogError(feature?.Error, LogMessages.ErrorNoControladoEn, feature?.Path);
         Response.StatusCode = StatusCodes.Status500InternalServerError;
         return View("Error", 500);
     }
 
+    /// <summary>Muestra la página de un código de estado.</summary>
+    /// <param name="code">Código.</param>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("{code:int}")]
     [HttpPost("{code:int}")]
     public IActionResult Status(int code)
@@ -79,49 +108,79 @@ public sealed class ErrorController : Controller
     }
 }
 
+/// <summary>Consulta de municipios.</summary>
+/// <param name="geography">Dependencia <see cref="IGeographyService"/>.</param>
 [Route("geo")]
 public sealed class GeoController(IGeographyService geography) : Controller
 {
+    private readonly IGeographyService _geography = geography ?? throw new ArgumentNullException(nameof(geography));
+
+    /// <summary>Devuelve los municipios de un departamento.</summary>
+    /// <param name="departmentCode">Código DIVIPOLA del departamento.</param>
+    /// <param name="selected">Valor seleccionado.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("municipios")]
     [ResponseCache(Duration = 3600, Location = ResponseCacheLocation.Any)]
     public async Task<IActionResult> Municipalities([FromQuery(Name = "departamento")] string? departmentCode, [FromQuery(Name = "seleccionado")] string? selected, CancellationToken cancellationToken)
     {
-        var list = string.IsNullOrWhiteSpace(departmentCode) ? [] : await geography.GetMunicipalitiesAsync(departmentCode, cancellationToken);
+        var list = string.IsNullOrWhiteSpace(departmentCode) ? [] : await _geography.GetMunicipalitiesAsync(departmentCode, cancellationToken);
         ViewData["Selected"] = selected;
         return PartialView("_MunicipalityOptions", list);
     }
 
     /// <summary>Autocompletado de ciudades para el selector de ubicación y la búsqueda principal.</summary>
+    /// <param name="q">Texto buscado.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("ciudades")]
     [ResponseCache(Duration = 3600, Location = ResponseCacheLocation.Any)]
     public async Task<IActionResult> Cities([FromQuery] string? q, CancellationToken cancellationToken)
     {
-        var list = await geography.SearchMunicipalitiesAsync(q, 8, cancellationToken);
+        var list = await _geography.SearchMunicipalitiesAsync(q, 8, cancellationToken);
         return Json(list.Select(m => new { code = m.Code, name = m.Name, department = m.DepartmentName, fullName = m.FullName }));
     }
 
     /// <summary>Municipio más cercano a unas coordenadas (detección automática de la ciudad del visitante).</summary>
+    /// <param name="lat">Latitud.</param>
+    /// <param name="lng">Longitud.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("cercano")]
     public async Task<IActionResult> Nearest([FromQuery] double lat, [FromQuery] double lng, CancellationToken cancellationToken)
     {
-        var m = await geography.FindNearestMunicipalityAsync(lat, lng, cancellationToken);
+        var m = await _geography.FindNearestMunicipalityAsync(lat, lng, cancellationToken);
         return m is null ? NotFound() : Json(new { code = m.Code, name = m.Name, department = m.DepartmentName, fullName = m.FullName });
     }
 }
 
 /// <summary>Ubicación preferida del visitante (país y ciudad), persistente en una cookie.</summary>
+/// <param name="geography">Dependencia <see cref="IGeographyService"/>.</param>
 [Route("ubicacion")]
 public sealed class LocationController(IGeographyService geography) : Controller
 {
+    private readonly IGeographyService _geography = geography ?? throw new ArgumentNullException(nameof(geography));
+
+    /// <summary>Guarda la ubicación elegida.</summary>
+    /// <param name="municipalityCode">Código DIVIPOLA del municipio.</param>
+    /// <param name="returnUrl">Dirección a la que se vuelve.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpPost("")]
     public async Task<IActionResult> Set([FromForm(Name = "municipio")] string? municipalityCode, [FromForm] string? returnUrl, CancellationToken cancellationToken)
     {
-        var municipality = await geography.GetMunicipalityAsync(municipalityCode, cancellationToken);
+        var municipality = await _geography.GetMunicipalityAsync(municipalityCode, cancellationToken);
         UserLocation.Save(Response, municipality?.Code);
         return LocalRedirect(Url.IsLocalUrl(returnUrl) ? returnUrl : "/");
     }
 }
 
+/// <summary>Búsqueda, categorías y directorio.</summary>
+/// <param name="directory">Dependencia <see cref="IDirectoryService"/>.</param>
+/// <param name="categories">Dependencia <see cref="ICategoryService"/>.</param>
+/// <param name="geography">Dependencia <see cref="IGeographyService"/>.</param>
+/// <param name="ads">Dependencia <see cref="IAdvertisingService"/>.</param>
+/// <param name="analytics">Dependencia <see cref="IAnalyticsService"/>.</param>
 [Route("")]
 public sealed class SearchController(
     IDirectoryService directory,
@@ -130,6 +189,16 @@ public sealed class SearchController(
     IAdvertisingService ads,
     IAnalyticsService analytics) : AppController
 {
+    private readonly IDirectoryService _directory = directory ?? throw new ArgumentNullException(nameof(directory));
+    private readonly ICategoryService _categories = categories ?? throw new ArgumentNullException(nameof(categories));
+    private readonly IGeographyService _geography = geography ?? throw new ArgumentNullException(nameof(geography));
+    private readonly IAdvertisingService _ads = ads ?? throw new ArgumentNullException(nameof(ads));
+    private readonly IAnalyticsService _analytics = analytics ?? throw new ArgumentNullException(nameof(analytics));
+
+    /// <summary>Muestra los resultados de búsqueda.</summary>
+    /// <param name="query">Consulta.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("buscar")]
     public async Task<IActionResult> Index([FromQuery] SearchQueryModel query, CancellationToken cancellationToken)
     {
@@ -145,6 +214,9 @@ public sealed class SearchController(
     /// Búsqueda avanzada: formulario completo con vista propia. Se precarga con los parámetros recibidos (por ejemplo,
     /// al llegar desde los resultados) y envía a /buscar, que muestra los resultados.
     /// </summary>
+    /// <param name="query">Consulta.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("buscar/avanzada")]
     public async Task<IActionResult> Advanced([FromQuery] SearchQueryModel query, CancellationToken cancellationToken)
     {
@@ -152,7 +224,7 @@ public sealed class SearchController(
         var departmentCode = !string.IsNullOrWhiteSpace(query.Departamento)
             ? query.Departamento
             : query.Municipio is { Length: 5 } m ? m[..2] : null;
-        var departments = await geography.GetDepartmentsAsync(cancellationToken);
+        var departments = await _geography.GetDepartmentsAsync(cancellationToken);
         if (departmentCode is not null && departments.All(d => d.Code != departmentCode))
         {
             departmentCode = null;
@@ -165,9 +237,9 @@ public sealed class SearchController(
         return View(new AdvancedSearchViewModel
         {
             Criteria = criteria,
-            Categories = await categories.GetActiveTreeAsync(cancellationToken),
+            Categories = await _categories.GetActiveTreeAsync(cancellationToken),
             Departments = departments,
-            Municipalities = departmentCode is null ? [] : await geography.GetMunicipalitiesAsync(departmentCode, cancellationToken),
+            Municipalities = departmentCode is null ? [] : await _geography.GetMunicipalitiesAsync(departmentCode, cancellationToken),
             DepartmentCode = departmentCode,
             ActiveFilters = new[] { !string.IsNullOrWhiteSpace(query.Q), query.Kind is not null, !string.IsNullOrWhiteSpace(query.Categoria),
                 departmentCode is not null, query.Abierto, query.Verificado, query.Calificacion is not null, query.Lat is not null }.Count(x => x)
@@ -175,6 +247,9 @@ public sealed class SearchController(
     }
 
     /// <summary>Resultados parciales para la vista de mapa (actualización sin recargar).</summary>
+    /// <param name="query">Consulta.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("buscar/resultados")]
     public async Task<IActionResult> Results([FromQuery] SearchQueryModel query, CancellationToken cancellationToken)
     {
@@ -184,6 +259,9 @@ public sealed class SearchController(
     }
 
     /// <summary>Directorio de lugares de interés: monumentos, plazas, playas, museos…</summary>
+    /// <param name="query">Consulta.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("lugares")]
     public async Task<IActionResult> Places([FromQuery] SearchQueryModel query, CancellationToken cancellationToken)
     {
@@ -203,20 +281,28 @@ public sealed class SearchController(
         return View("Index", model);
     }
 
+    /// <summary>Muestra las categorías.</summary>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("categorias")]
     public async Task<IActionResult> Categories(CancellationToken cancellationToken)
     {
         ViewData["Title"] = "Categorías de negocios";
         ViewData["Description"] = "Explora negocios de Colombia por categoría: restaurantes, salud, belleza, hogar, tecnología y más.";
         ViewData["Canonical"] = "/categorias";
-        ViewData["Counts"] = await categories.GetPublishedCountsAsync(cancellationToken);
-        return View(await categories.GetActiveTreeAsync(cancellationToken));
+        ViewData["Counts"] = await _categories.GetPublishedCountsAsync(cancellationToken);
+        return View(await _categories.GetActiveTreeAsync(cancellationToken));
     }
 
+    /// <summary>Muestra los negocios de una categoría.</summary>
+    /// <param name="slug">Slug.</param>
+    /// <param name="query">Consulta.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("categorias/{slug}")]
     public async Task<IActionResult> Category(string slug, [FromQuery] SearchQueryModel query, CancellationToken cancellationToken)
     {
-        var category = await categories.GetActiveBySlugAsync(slug, cancellationToken);
+        var category = await _categories.GetActiveBySlugAsync(slug, cancellationToken);
         if (category is null)
         {
             return NotFound();
@@ -239,19 +325,29 @@ public sealed class SearchController(
         return View("Index", model);
     }
 
+    /// <summary>Muestra el directorio por departamento.</summary>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("directorio")]
     public async Task<IActionResult> Directory(CancellationToken cancellationToken)
     {
         ViewData["Title"] = "Directorio por departamento";
         ViewData["Description"] = "Directorio comercial de los 32 departamentos de Colombia y Bogotá D.C.";
         ViewData["Canonical"] = "/directorio";
-        return View(await geography.GetDepartmentsAsync(cancellationToken));
+        return View(await _geography.GetDepartmentsAsync(cancellationToken));
     }
 
+    /// <summary>Muestra los negocios de una ubicación.</summary>
+    /// <param name="departmentSlug">Slug del departamento.</param>
+    /// <param name="municipalitySlug">Slug del municipio.</param>
+    /// <param name="categorySlug">Slug de la categoría.</param>
+    /// <param name="query">Consulta.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("directorio/{departmentSlug}/{municipalitySlug?}/{categorySlug?}")]
     public async Task<IActionResult> Location(string departmentSlug, string? municipalitySlug, string? categorySlug, [FromQuery] SearchQueryModel query, CancellationToken cancellationToken)
     {
-        var department = await geography.GetDepartmentBySlugAsync(departmentSlug, cancellationToken);
+        var department = await _geography.GetDepartmentBySlugAsync(departmentSlug, cancellationToken);
         if (department is null)
         {
             return NotFound();
@@ -260,7 +356,7 @@ public sealed class SearchController(
         MunicipalityDto? municipality = null;
         if (municipalitySlug is not null)
         {
-            municipality = await geography.GetMunicipalityBySlugAsync(department.Code, municipalitySlug, cancellationToken);
+            municipality = await _geography.GetMunicipalityBySlugAsync(department.Code, municipalitySlug, cancellationToken);
             if (municipality is null)
             {
                 return NotFound();
@@ -270,7 +366,7 @@ public sealed class SearchController(
         CategoryDto? category = null;
         if (categorySlug is not null)
         {
-            category = await categories.GetActiveBySlugAsync(categorySlug, cancellationToken);
+            category = await _categories.GetActiveBySlugAsync(categorySlug, cancellationToken);
             if (category is null || municipality is null)
             {
                 return NotFound();
@@ -308,7 +404,7 @@ public sealed class SearchController(
 
         if (municipality is null && category is null)
         {
-            ViewData["MunicipalityLinks"] = await geography.GetMunicipalitiesAsync(department.Code, cancellationToken);
+            ViewData["MunicipalityLinks"] = await _geography.GetMunicipalitiesAsync(department.Code, cancellationToken);
         }
 
         await TrackImpressionsAsync(model.Result, cancellationToken);
@@ -321,15 +417,15 @@ public sealed class SearchController(
     private async Task<SearchPageViewModel> BuildAsync(SearchQueryModel query, CancellationToken cancellationToken, string? heading = null,
         string? intro = null, IReadOnlyList<BreadcrumbItem>? breadcrumbs = null, string formAction = "/buscar")
     {
-        var result = await directory.SearchAsync(query.ToCriteria(), cancellationToken);
-        var categoryIds = result.Category is null ? null : await categories.GetSelfAndDescendantIdsAsync(result.Category.Id, cancellationToken);
-        var ad = await ads.ServeAsync(new AdContext(AdSlot.SearchResults, result.Department?.Code, categoryIds), cancellationToken);
+        var result = await _directory.SearchAsync(query.ToCriteria(), cancellationToken);
+        var categoryIds = result.Category is null ? null : await _categories.GetSelfAndDescendantIdsAsync(result.Category.Id, cancellationToken);
+        var ad = await _ads.ServeAsync(new AdContext(AdSlot.SearchResults, result.Department?.Code, categoryIds), cancellationToken);
         return new SearchPageViewModel
         {
             Result = result,
-            Categories = await categories.GetActiveTreeAsync(cancellationToken),
-            Departments = await geography.GetDepartmentsAsync(cancellationToken),
-            Municipalities = result.Department is null ? [] : await geography.GetMunicipalitiesAsync(result.Department.Code, cancellationToken),
+            Categories = await _categories.GetActiveTreeAsync(cancellationToken),
+            Departments = await _geography.GetDepartmentsAsync(cancellationToken),
+            Municipalities = result.Department is null ? [] : await _geography.GetMunicipalitiesAsync(result.Department.Code, cancellationToken),
             Ad = ad,
             Heading = heading ?? (result.Criteria.Query is { } q ? $"Resultados para “{q}”" : result.Municipality is { } city ? $"Explora {city.Name}" : "Explorar"),
             Intro = intro,
@@ -347,30 +443,56 @@ public sealed class SearchController(
         }
 
         var ids = result.Results.Items.Select(i => i.Id).Concat(result.Featured.Select(f => f.Id)).ToList();
-        await analytics.RecordImpressionsAsync(ids, VisitorId.GetOrCreate(HttpContext), User.GetUserId(), cancellationToken);
+        await _analytics.RecordImpressionsAsync(ids, VisitorId.GetOrCreate(HttpContext), User.GetUserId(), cancellationToken);
     }
 }
 
 /// <summary>Parámetros de búsqueda en español tal como aparecen en la URL.</summary>
 public sealed class SearchQueryModel
 {
+    /// <summary>Texto buscado.</summary>
     public string? Q { get; set; }
+
+    /// <summary>Slug de la categoría.</summary>
     public string? Categoria { get; set; }
+
+    /// <summary>Código del departamento.</summary>
     public string? Departamento { get; set; }
+
+    /// <summary>Código del municipio.</summary>
     public string? Municipio { get; set; }
+
+    /// <summary>Solo lo que está abierto ahora.</summary>
     public bool Abierto { get; set; }
+
+    /// <summary>Solo los verificados.</summary>
     public bool Verificado { get; set; }
+
+    /// <summary>Calificación mínima.</summary>
     public int? Calificacion { get; set; }
+
+    /// <summary>Orden de los resultados.</summary>
     public SearchSort Orden { get; set; } = SearchSort.Relevance;
+
+    /// <summary>Latitud.</summary>
     public double? Lat { get; set; }
+
+    /// <summary>Longitud.</summary>
     public double? Lng { get; set; }
+
+    /// <summary>Radio en kilómetros.</summary>
     public double? Radio { get; set; }
+
+    /// <summary>Número de página.</summary>
     public int Pagina { get; set; } = 1;
+
+    /// <summary>Vista de lista o mapa.</summary>
     public string? Vista { get; set; }
 
     /// <summary>"negocio" o "lugar"; vacío = ambos.</summary>
     public string? Tipo { get; set; }
 
+    /// <summary>Tipo.</summary>
     public ListingKind? Kind => Tipo switch
     {
         "negocio" => ListingKind.Business,
@@ -378,6 +500,8 @@ public sealed class SearchQueryModel
         _ => null
     };
 
+    /// <summary>Convierte los parámetros en criterios de búsqueda.</summary>
+    /// <returns>Los datos solicitados (<see cref="SearchCriteria"/>).</returns>
     public SearchCriteria ToCriteria() => new()
     {
         Query = Q,
@@ -397,6 +521,14 @@ public sealed class SearchQueryModel
     };
 }
 
+/// <summary>Fichas de negocios.</summary>
+/// <param name="directory">Dependencia <see cref="IDirectoryService"/>.</param>
+/// <param name="reviews">Dependencia <see cref="IReviewService"/>.</param>
+/// <param name="favorites">Dependencia <see cref="IFavoriteService"/>.</param>
+/// <param name="claims">Dependencia <see cref="IOwnershipClaimService"/>.</param>
+/// <param name="ads">Dependencia <see cref="IAdvertisingService"/>.</param>
+/// <param name="categories">Dependencia <see cref="ICategoryService"/>.</param>
+/// <param name="analytics">Dependencia <see cref="IAnalyticsService"/>.</param>
 [Route("negocios")]
 public sealed class BusinessesController(
     IDirectoryService directory,
@@ -407,11 +539,25 @@ public sealed class BusinessesController(
     ICategoryService categories,
     IAnalyticsService analytics) : AppController
 {
+    private readonly IDirectoryService _directory = directory ?? throw new ArgumentNullException(nameof(directory));
+    private readonly IReviewService _reviews = reviews ?? throw new ArgumentNullException(nameof(reviews));
+    private readonly IFavoriteService _favorites = favorites ?? throw new ArgumentNullException(nameof(favorites));
+    private readonly IOwnershipClaimService _claims = claims ?? throw new ArgumentNullException(nameof(claims));
+    private readonly IAdvertisingService _ads = ads ?? throw new ArgumentNullException(nameof(ads));
+    private readonly ICategoryService _categories = categories ?? throw new ArgumentNullException(nameof(categories));
+    private readonly IAnalyticsService _analytics = analytics ?? throw new ArgumentNullException(nameof(analytics));
+
+    /// <summary>Muestra la ficha de un negocio.</summary>
+    /// <param name="slug">Slug.</param>
+    /// <param name="sort">Orden.</param>
+    /// <param name="page">Número de página.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("{slug}")]
     public async Task<IActionResult> Detail(string slug, [FromQuery(Name = "orden")] ReviewSort sort, [FromQuery(Name = "pagina")] int page, CancellationToken cancellationToken)
     {
         var userId = User.GetUserId();
-        var lookup = await directory.GetDetailAsync(slug, userId, User.IsAdmin(), cancellationToken);
+        var lookup = await _directory.GetDetailAsync(slug, userId, User.IsAdmin(), cancellationToken);
         if (lookup.RedirectPath is not null)
         {
             return RedirectPermanent(lookup.RedirectPath + Request.QueryString);
@@ -430,27 +576,27 @@ public sealed class BusinessesController(
             return RedirectPermanent(data.Url + Request.QueryString);
         }
 
-        var categoryIds = await categories.GetSelfAndDescendantIdsAsync(data.PrimaryCategory.Id, cancellationToken);
+        var categoryIds = await _categories.GetSelfAndDescendantIdsAsync(data.PrimaryCategory.Id, cancellationToken);
         var nearby = detail.IsPubliclyVisible
-            ? await directory.GetNearbyGroupsAsync(data.Latitude, data.Longitude, data.Id, businesses: 8, places: 4, cancellationToken)
+            ? await _directory.GetNearbyGroupsAsync(data.Latitude, data.Longitude, data.Id, businesses: 8, places: 4, cancellationToken)
             : new NearbyGroupsDto([], []);
         var model = new BusinessPageViewModel
         {
             Detail = detail,
-            Reviews = await reviews.GetPageAsync(data.Id, sort, page, cancellationToken),
-            ViewerReview = userId is { } uid ? await reviews.GetViewerReviewAsync(data.Id, uid, cancellationToken) : null,
-            IsFavorite = userId is { } fid && await favorites.IsFavoriteAsync(fid, data.Id, cancellationToken),
-            HasPendingClaim = userId is { } cid && await claims.HasPendingAsync(cid, data.Id, cancellationToken),
+            Reviews = await _reviews.GetPageAsync(data.Id, sort, page, cancellationToken),
+            ViewerReview = userId is { } uid ? await _reviews.GetViewerReviewAsync(data.Id, uid, cancellationToken) : null,
+            IsFavorite = userId is { } fid && await _favorites.IsFavoriteAsync(fid, data.Id, cancellationToken),
+            HasPendingClaim = userId is { } cid && await _claims.HasPendingAsync(cid, data.Id, cancellationToken),
             IsAuthenticated = userId is not null,
             EmailVerified = User.IsEmailVerified(),
-            Ad = await ads.ServeAsync(new AdContext(AdSlot.BusinessDetail, data.DepartmentCode, categoryIds), cancellationToken),
+            Ad = await _ads.ServeAsync(new AdContext(AdSlot.BusinessDetail, data.DepartmentCode, categoryIds), cancellationToken),
             NearbyPlaces = nearby.Places,
             NearbyBusinesses = nearby.Businesses
         };
 
         if (detail.IsPubliclyVisible && !VisitorId.IsBot(HttpContext))
         {
-            await analytics.RecordAsync(data.Id, BusinessEventType.View, VisitorId.GetOrCreate(HttpContext), userId, cancellationToken);
+            await _analytics.RecordAsync(data.Id, BusinessEventType.View, VisitorId.GetOrCreate(HttpContext), userId, cancellationToken);
         }
 
         ViewData["Title"] = $"{data.Name} en {data.MunicipalityName}";
@@ -472,10 +618,13 @@ public sealed class BusinessesController(
     }
 
     /// <summary>Menú completo de productos y servicios: la ficha muestra solo los primeros y enlaza aquí.</summary>
+    /// <param name="slug">Slug.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("{slug}/menu")]
     public async Task<IActionResult> Menu(string slug, CancellationToken cancellationToken)
     {
-        var lookup = await directory.GetDetailAsync(slug, User.GetUserId(), User.IsAdmin(), cancellationToken);
+        var lookup = await _directory.GetDetailAsync(slug, User.GetUserId(), User.IsAdmin(), cancellationToken);
         if (lookup.RedirectPath is not null)
         {
             return RedirectPermanent(lookup.RedirectPath + "/menu");
@@ -506,10 +655,20 @@ public sealed class BusinessesController(
     }
 }
 
+/// <summary>Registro de eventos de estadísticas.</summary>
+/// <param name="analytics">Dependencia <see cref="IAnalyticsService"/>.</param>
+/// <param name="ads">Dependencia <see cref="IAdvertisingService"/>.</param>
 [Route("")]
 public sealed class TrackingController(IAnalyticsService analytics, IAdvertisingService ads) : Controller
 {
+    private readonly IAnalyticsService _analytics = analytics ?? throw new ArgumentNullException(nameof(analytics));
+    private readonly IAdvertisingService _ads = ads ?? throw new ArgumentNullException(nameof(ads));
+
     /// <summary>Registro de interacciones con navigator.sendBeacon. Exento de CSRF: valida el origen y está limitado por IP.</summary>
+    /// <param name="businessId">Identificador del negocio.</param>
+    /// <param name="type">Tipo.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpPost("a/evento")]
     [IgnoreAntiforgeryToken]
     [EnableRateLimiting(RateLimitPolicies.Tracking)]
@@ -529,16 +688,20 @@ public sealed class TrackingController(IAnalyticsService analytics, IAdvertising
 
         if (!VisitorId.IsBot(HttpContext))
         {
-            await analytics.RecordAsync(businessId, eventType, VisitorId.GetOrCreate(HttpContext), User.GetUserId(), cancellationToken);
+            await _analytics.RecordAsync(businessId, eventType, VisitorId.GetOrCreate(HttpContext), User.GetUserId(), cancellationToken);
         }
 
         return NoContent();
     }
 
+    /// <summary>Registra el clic en un anuncio y redirige.</summary>
+    /// <param name="id">Identificador.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("anuncios/{id:guid}/clic")]
     public async Task<IActionResult> AdClick(Guid id, CancellationToken cancellationToken)
     {
-        var target = await ads.ClickAsync(id, cancellationToken);
+        var target = await _ads.ClickAsync(id, cancellationToken);
         return target is null ? NotFound() : Redirect(target);
     }
 }

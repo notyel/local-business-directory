@@ -10,6 +10,8 @@ namespace LocalBusinessDirectory.Web.ViewComponents;
 /// </summary>
 public sealed class FlashPopupViewComponent : ViewComponent
 {
+    /// <summary>Muestra los avisos pendientes.</summary>
+    /// <returns>El resultado del componente.</returns>
     public IViewComponentResult Invoke()
     {
         var success = TempData[FlashMessages.Success] as string;
@@ -26,7 +28,10 @@ public sealed class FlashPopupViewComponent : ViewComponent
 }
 
 /// <summary>Mensajes a mostrar. Si hay error, la ventana usa el tono de error.</summary>
+/// <param name="Success">Clave o indicador de éxito.</param>
+/// <param name="Error">Error.</param>
 public sealed record FlashPopupModel(string? Success, string? Error)
 {
+    /// <summary>Si es un aviso de error.</summary>
     public bool IsError => Error is not null;
 }

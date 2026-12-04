@@ -35,7 +35,7 @@ usarán todas las historias, evitando retrabajos.
 - Excepción no controlada en producción: página 500 sin detalles técnicos.
 
 ## Requisitos técnicos
-EF Core 10, Npgsql 10, NetTopologySuite, Tailwind CLI 4, xUnit, `Microsoft.AspNetCore.Mvc.Testing`.
+EF Core 10, Npgsql 10, NetTopologySuite, Tailwind CLI 4, MSTest, Moq, `Microsoft.AspNetCore.Mvc.Testing`.
 
 ## Seguridad
 HTTPS obligatorio, HSTS fuera de desarrollo, secretos fuera del repositorio (`user-secrets`/variables).

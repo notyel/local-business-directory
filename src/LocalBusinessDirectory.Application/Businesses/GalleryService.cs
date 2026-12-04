@@ -1,33 +1,62 @@
 using LocalBusinessDirectory.Application.Common;
 using LocalBusinessDirectory.Application.Monetization;
+using LocalBusinessDirectory.Application.Resources;
 using LocalBusinessDirectory.Domain.Businesses;
 
 namespace LocalBusinessDirectory.Application.Businesses;
 
+/// <summary>Imagen para mostrar.</summary>
+/// <param name="Id">Identificador.</param>
+/// <param name="Kind">Tipo.</param>
+/// <param name="Url">Dirección.</param>
+/// <param name="Caption">Leyenda.</param>
+/// <param name="SortOrder">Posición en el orden.</param>
+/// <param name="SizeBytes">Tamaño en bytes.</param>
 public sealed record ImageDto(Guid Id, ImageKind Kind, string Url, string? Caption, int SortOrder, long SizeBytes)
 {
     /// <summary>Autoría y licencia (fotos de terceros importadas de un banco libre).</summary>
     public string? Credit { get; init; }
+
+    /// <summary>Dirección de origen.</summary>
     public string? SourceUrl { get; init; }
 }
 
+/// <summary>Galería de un negocio.</summary>
+/// <param name="BusinessId">Identificador del negocio.</param>
+/// <param name="BusinessName">Nombre del negocio.</param>
+/// <param name="Slug">Slug de la dirección pública.</param>
+/// <param name="Logo">Logo.</param>
+/// <param name="Cover">Portada.</param>
+/// <param name="Gallery">Fotos de la galería.</param>
+/// <param name="MaxGalleryPhotos">Máximo de fotos en la galería.</param>
+/// <param name="PlanName">Nombre del plan.</param>
 public sealed record GalleryDto(Guid BusinessId, string BusinessName, string Slug, ImageDto? Logo, ImageDto? Cover, IReadOnlyList<ImageDto> Gallery, int MaxGalleryPhotos, string PlanName)
 {
     /// <summary>Plantilla que se ve en la ficha (la elegida, o la básica si el plan ya no la incluye).</summary>
     public GalleryLayout Layout { get; init; } = GalleryLayout.Grid;
+
+    /// <summary>Plantillas disponibles en el plan.</summary>
     public IReadOnlyList<GalleryLayout> AvailableLayouts { get; init; } = [GalleryLayout.Grid];
 
     /// <summary>Lugar de interés: galería editorial sin plan y con búsqueda de fotos libres.</summary>
     public bool IsPlace { get; init; }
 }
 
+/// <summary>Archivo de imagen recibido.</summary>
+/// <param name="Content">Contenido.</param>
+/// <param name="Length">Tamaño en bytes.</param>
+/// <param name="Caption">Leyenda.</param>
 public sealed record ImageUpload(Stream Content, long Length, string? Caption);
 
 /// <summary>Detección del tipo real de imagen por su firma (magic bytes).</summary>
 public static class ImageSignature
 {
+    /// <summary>Tamaño máximo en bytes.</summary>
     public const long MaxBytes = 5 * 1024 * 1024;
 
+    /// <summary>Detecta el formato por los primeros bytes.</summary>
+    /// <param name="header">Encabezado del archivo.</param>
+    /// <returns>El valor encontrado, o <c>null</c> si no existe.</returns>
     public static (string ContentType, string Extension)? Detect(ReadOnlySpan<byte> header)
     {
         if (header.Length >= 3 && header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF)
@@ -49,23 +78,93 @@ public static class ImageSignature
     }
 }
 
+/// <summary>Gestión de imágenes de los negocios.</summary>
 public interface IGalleryService
 {
+    /// <summary>Obtiene la galería.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="businessId">Identificador del negocio.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación; si tiene éxito, incluye el valor (<c>GalleryDto</c>).</returns>
     Task<Result<GalleryDto>> GetAsync(Actor actor, Guid businessId, CancellationToken cancellationToken = default);
+
+    /// <summary>Sube una imagen.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="businessId">Identificador del negocio.</param>
+    /// <param name="kind">Tipo.</param>
+    /// <param name="upload">Archivo recibido.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación, con los errores si no se pudo completar.</returns>
     Task<Result> UploadAsync(Actor actor, Guid businessId, ImageKind kind, ImageUpload upload, CancellationToken cancellationToken = default);
+
+    /// <summary>Elimina una imagen.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="businessId">Identificador del negocio.</param>
+    /// <param name="imageId">Identificador de la imagen.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación, con los errores si no se pudo completar.</returns>
     Task<Result> DeleteAsync(Actor actor, Guid businessId, Guid imageId, CancellationToken cancellationToken = default);
+
+    /// <summary>Actualiza una imagen.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="businessId">Identificador del negocio.</param>
+    /// <param name="imageId">Identificador de la imagen.</param>
+    /// <param name="caption">Leyenda.</param>
+    /// <param name="sortOrder">Posición en el orden.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación, con los errores si no se pudo completar.</returns>
     Task<Result> UpdateAsync(Actor actor, Guid businessId, Guid imageId, string? caption, int sortOrder, CancellationToken cancellationToken = default);
+
+    /// <summary>Cambia la plantilla de la galería.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="businessId">Identificador del negocio.</param>
+    /// <param name="layout">Plantilla.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación, con los errores si no se pudo completar.</returns>
     Task<Result> SetLayoutAsync(Actor actor, Guid businessId, GalleryLayout layout, CancellationToken cancellationToken = default);
+
+    /// <summary>Sube la foto de un producto.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="businessId">Identificador del negocio.</param>
+    /// <param name="serviceId">Identificador del producto o servicio.</param>
+    /// <param name="upload">Archivo recibido.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación, con los errores si no se pudo completar.</returns>
     Task<Result> UploadServiceImageAsync(Actor actor, Guid businessId, Guid serviceId, ImageUpload upload, CancellationToken cancellationToken = default);
+
+    /// <summary>Elimina la foto de un producto.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="businessId">Identificador del negocio.</param>
+    /// <param name="serviceId">Identificador del producto o servicio.</param>
+    /// <param name="imageId">Identificador de la imagen.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación, con los errores si no se pudo completar.</returns>
     Task<Result> DeleteServiceImageAsync(Actor actor, Guid businessId, Guid serviceId, Guid imageId, CancellationToken cancellationToken = default);
 
     /// <summary>Busca fotos con licencia libre para un lugar de interés (por nombre y por cercanía).</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="businessId">Identificador del negocio.</param>
+    /// <param name="query">Consulta.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación; si tiene éxito, incluye el valor (<c>FreePhotoSearchResult</c>).</returns>
     Task<Result<FreePhotoSearchResult>> SearchFreePhotosAsync(Actor actor, Guid businessId, string? query, CancellationToken cancellationToken = default);
 
     /// <summary>Descarga a la galería del lugar las fotos libres elegidas, con su autoría, licencia y enlace de origen.</summary>
+    /// <param name="actor">Usuario que ejecuta la operación.</param>
+    /// <param name="businessId">Identificador del negocio.</param>
+    /// <param name="photoIds">Identificadores de las fotos.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación; si tiene éxito, incluye el valor (<c>FreePhotoImportResult</c>).</returns>
     Task<Result<FreePhotoImportResult>> ImportFreePhotosAsync(Actor actor, Guid businessId, IReadOnlyCollection<string> photoIds, CancellationToken cancellationToken = default);
 }
 
+/// <summary>Implementación de <see cref="IGalleryService"/>.</summary>
+/// <param name="businesses">Dependencia <see cref="IBusinessRepository"/>.</param>
+/// <param name="storage">Dependencia <see cref="IFileStorage"/>.</param>
+/// <param name="planLimits">Dependencia <see cref="IPlanLimitService"/>.</param>
+/// <param name="freePhotos">Dependencia <see cref="IFreePhotoSource"/>.</param>
+/// <param name="unitOfWork">Dependencia <see cref="IUnitOfWork"/>.</param>
+/// <param name="clock">Dependencia <see cref="IClock"/>.</param>
 public sealed class GalleryService(
     IBusinessRepository businesses,
     IFileStorage storage,
@@ -74,16 +173,24 @@ public sealed class GalleryService(
     IUnitOfWork unitOfWork,
     IClock clock) : IGalleryService
 {
+    private readonly IBusinessRepository _businesses = businesses ?? throw new ArgumentNullException(nameof(businesses));
+    private readonly IFileStorage _storage = storage ?? throw new ArgumentNullException(nameof(storage));
+    private readonly IPlanLimitService _planLimits = planLimits ?? throw new ArgumentNullException(nameof(planLimits));
+    private readonly IFreePhotoSource _freePhotos = freePhotos ?? throw new ArgumentNullException(nameof(freePhotos));
+    private readonly IUnitOfWork _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
+    private readonly IClock _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+
+    /// <inheritdoc />
     public async Task<Result<GalleryDto>> GetAsync(Actor actor, Guid businessId, CancellationToken cancellationToken = default)
     {
-        var business = await businesses.FindWithImagesAsync(businessId, cancellationToken);
+        var business = await _businesses.FindWithImagesAsync(businessId, cancellationToken).ConfigureAwait(false);
         if (business is null || !BusinessService.CanManage(actor, business))
         {
             return Result<GalleryDto>.NotFound();
         }
 
-        var limits = (await planLimits.GetForBusinessAsync(businessId, cancellationToken)).ForListing(business.Kind);
-        ImageDto Map(BusinessImage i) => new(i.Id, i.Kind, storage.GetPublicUrl(i.StorageKey), i.Caption, i.SortOrder, i.SizeBytes)
+        var limits = (await _planLimits.GetForBusinessAsync(businessId, cancellationToken).ConfigureAwait(false)).ForListing(business.Kind);
+        ImageDto Map(BusinessImage i) => new(i.Id, i.Kind, _storage.GetPublicUrl(i.StorageKey), i.Caption, i.SortOrder, i.SizeBytes)
         {
             Credit = i.Credit,
             SourceUrl = i.SourceUrl
@@ -102,29 +209,31 @@ public sealed class GalleryService(
         });
     }
 
+    /// <inheritdoc />
     public async Task<Result> SetLayoutAsync(Actor actor, Guid businessId, GalleryLayout layout, CancellationToken cancellationToken = default)
     {
-        var business = await businesses.FindAsync(businessId, cancellationToken);
+        var business = await _businesses.FindAsync(businessId, cancellationToken).ConfigureAwait(false);
         if (business is null || !BusinessService.CanManage(actor, business))
         {
             return Result.NotFound();
         }
 
-        var limits = (await planLimits.GetForBusinessAsync(businessId, cancellationToken)).ForListing(business.Kind);
+        var limits = (await _planLimits.GetForBusinessAsync(businessId, cancellationToken).ConfigureAwait(false)).ForListing(business.Kind);
         if (!GalleryLayouts.Available(limits.GalleryLayouts).Contains(layout))
         {
-            return Result.Invalid($"La plantilla {GalleryLayouts.Name(layout)} no está incluida en tu plan {limits.PlanName}. Mejora tu plan para usarla.");
+            return Result.Invalid(ErrorMessages.Format(ErrorMessages.LaPlantillaNoEstaIncluidaEnTuPlan, GalleryLayouts.Name(layout), limits.PlanName));
         }
 
         business.GalleryLayout = layout;
-        business.UpdatedAt = clock.UtcNow;
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        business.UpdatedAt = _clock.UtcNow;
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 
+    /// <inheritdoc />
     public async Task<Result> UploadServiceImageAsync(Actor actor, Guid businessId, Guid serviceId, ImageUpload upload, CancellationToken cancellationToken = default)
     {
-        var business = await businesses.FindWithServicesAsync(businessId, cancellationToken);
+        var business = await _businesses.FindWithServicesAsync(businessId, cancellationToken).ConfigureAwait(false);
         if (business is null || !BusinessService.CanManage(actor, business))
         {
             return Result.NotFound();
@@ -136,18 +245,18 @@ public sealed class GalleryService(
             return Result.NotFound();
         }
 
-        var limits = await planLimits.GetForBusinessAsync(businessId, cancellationToken);
+        var limits = await _planLimits.GetForBusinessAsync(businessId, cancellationToken).ConfigureAwait(false);
         if (limits.MaxProductImages <= 0)
         {
-            return Result.Invalid("Las fotos de productos y servicios están disponibles en los planes de pago.", "File");
+            return Result.Invalid(ErrorMessages.LasFotosDeProductosYServiciosEstanDisponibles, "File");
         }
 
         if (service.Images.Count >= limits.MaxProductImages)
         {
-            return Result.Invalid($"Tu plan {limits.PlanName} permite {(limits.MaxProductImages == 1 ? "1 foto" : $"hasta {limits.MaxProductImages} fotos")} por producto o servicio.", "File");
+            return Result.Invalid(ErrorMessages.Format(ErrorMessages.TuPlanPermitePorProductoOServicio, limits.PlanName, limits.MaxProductImages == 1 ? "1 foto" : $"hasta {limits.MaxProductImages} fotos"), "File");
         }
 
-        var (buffer, type, error) = await ReadImageAsync(upload, cancellationToken);
+        var (buffer, type, error) = await ReadImageAsync(upload, cancellationToken).ConfigureAwait(false);
         if (error is not null)
         {
             return Result.Invalid(error, "File");
@@ -155,7 +264,7 @@ public sealed class GalleryService(
 
         await using (buffer)
         {
-            var key = await storage.SaveAsync(buffer!, $"businesses/{business.Id:N}/services", type!.Value.Extension, cancellationToken);
+            var key = await _storage.SaveAsync(buffer!, $"businesses/{business.Id:N}/services", type!.Value.Extension, cancellationToken).ConfigureAwait(false);
             service.Images.Add(new OfferingImage
             {
                 OfferingId = service.Id,
@@ -164,16 +273,16 @@ public sealed class GalleryService(
                 ContentType = type.Value.ContentType,
                 SizeBytes = buffer!.Length,
                 SortOrder = service.Images.Count,
-                CreatedAt = clock.UtcNow
+                CreatedAt = _clock.UtcNow
             });
-            business.UpdatedAt = clock.UtcNow;
+            business.UpdatedAt = _clock.UtcNow;
             try
             {
-                await unitOfWork.SaveChangesAsync(cancellationToken);
+                await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             }
             catch
             {
-                await storage.DeleteAsync(key, CancellationToken.None);
+                await _storage.DeleteAsync(key, CancellationToken.None).ConfigureAwait(false);
                 throw;
             }
         }
@@ -181,9 +290,10 @@ public sealed class GalleryService(
         return Result.Success();
     }
 
+    /// <inheritdoc />
     public async Task<Result> DeleteServiceImageAsync(Actor actor, Guid businessId, Guid serviceId, Guid imageId, CancellationToken cancellationToken = default)
     {
-        var business = await businesses.FindWithServicesAsync(businessId, cancellationToken);
+        var business = await _businesses.FindWithServicesAsync(businessId, cancellationToken).ConfigureAwait(false);
         if (business is null || !BusinessService.CanManage(actor, business))
         {
             return Result.NotFound();
@@ -197,15 +307,16 @@ public sealed class GalleryService(
         }
 
         service.Images.Remove(image);
-        business.UpdatedAt = clock.UtcNow;
-        await unitOfWork.SaveChangesAsync(cancellationToken);
-        await storage.DeleteAsync(image.StorageKey, cancellationToken);
+        business.UpdatedAt = _clock.UtcNow;
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await _storage.DeleteAsync(image.StorageKey, cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 
+    /// <inheritdoc />
     public async Task<Result<FreePhotoSearchResult>> SearchFreePhotosAsync(Actor actor, Guid businessId, string? query, CancellationToken cancellationToken = default)
     {
-        var business = await businesses.FindWithImagesAsync(businessId, cancellationToken);
+        var business = await _businesses.FindWithImagesAsync(businessId, cancellationToken).ConfigureAwait(false);
         if (business is null || !BusinessService.CanManage(actor, business) || business.Kind != ListingKind.Place)
         {
             return Result<FreePhotoSearchResult>.NotFound();
@@ -223,7 +334,7 @@ public sealed class GalleryService(
         IReadOnlyList<FreePhotoCandidate> found;
         try
         {
-            found = await freePhotos.SearchAsync(text, nearby ? business.Location.Y : null, nearby ? business.Location.X : null, 40, cancellationToken);
+            found = await _freePhotos.SearchAsync(text, nearby ? business.Location.Y : null, nearby ? business.Location.X : null, 40, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
@@ -235,9 +346,10 @@ public sealed class GalleryService(
         return Result.Success(new FreePhotoSearchResult(text, candidates));
     }
 
+    /// <inheritdoc />
     public async Task<Result<FreePhotoImportResult>> ImportFreePhotosAsync(Actor actor, Guid businessId, IReadOnlyCollection<string> photoIds, CancellationToken cancellationToken = default)
     {
-        var business = await businesses.FindWithImagesAsync(businessId, cancellationToken);
+        var business = await _businesses.FindWithImagesAsync(businessId, cancellationToken).ConfigureAwait(false);
         if (business is null || !BusinessService.CanManage(actor, business) || business.Kind != ListingKind.Place)
         {
             return Result<FreePhotoImportResult>.NotFound();
@@ -246,30 +358,30 @@ public sealed class GalleryService(
         var ids = photoIds.Where(id => !string.IsNullOrWhiteSpace(id)).Select(id => id.Trim()).Distinct(StringComparer.Ordinal).ToList();
         if (ids.Count == 0)
         {
-            return Result<FreePhotoImportResult>.Invalid("Elige al menos una foto para agregar.");
+            return Result<FreePhotoImportResult>.Invalid(ErrorMessages.EligeAlMenosUnaFotoParaAgregar);
         }
 
         if (ids.Count > FreePhotoText.MaxImportPerRequest)
         {
-            return Result<FreePhotoImportResult>.Invalid($"Puedes agregar hasta {FreePhotoText.MaxImportPerRequest} fotos a la vez.");
+            return Result<FreePhotoImportResult>.Invalid(ErrorMessages.Format(ErrorMessages.PuedesAgregarHastaFotosALaVez, FreePhotoText.MaxImportPerRequest));
         }
 
-        var limits = (await planLimits.GetForBusinessAsync(businessId, cancellationToken)).ForListing(business.Kind);
+        var limits = (await _planLimits.GetForBusinessAsync(businessId, cancellationToken).ConfigureAwait(false)).ForListing(business.Kind);
         var count = business.Images.Count(i => i.Kind == ImageKind.Gallery);
         if (count + ids.Count > limits.MaxGalleryPhotos)
         {
-            return Result<FreePhotoImportResult>.Invalid($"La galería admite hasta {limits.MaxGalleryPhotos} fotos; quedan {Math.Max(0, limits.MaxGalleryPhotos - count)} espacios.");
+            return Result<FreePhotoImportResult>.Invalid(ErrorMessages.Format(ErrorMessages.LaGaleriaAdmiteHastaFotosQuedanEspacios, limits.MaxGalleryPhotos, Math.Max(0, limits.MaxGalleryPhotos - count)));
         }
 
         // Autor, licencia y URL se consultan de nuevo en el banco: nunca se toman del formulario.
         IReadOnlyDictionary<string, FreePhotoCandidate> current;
         try
         {
-            current = (await freePhotos.GetManyAsync(ids, cancellationToken)).ToDictionary(c => c.Id, StringComparer.Ordinal);
+            current = (await _freePhotos.GetManyAsync(ids, cancellationToken).ConfigureAwait(false)).ToDictionary(c => c.Id, StringComparer.Ordinal);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
-            return Result<FreePhotoImportResult>.Invalid("No fue posible consultar el banco de fotos libres. Intenta de nuevo en unos minutos.");
+            return Result<FreePhotoImportResult>.Invalid(ErrorMessages.NoFuePosibleConsultarElBancoDeFotos);
         }
 
         var imported = business.Images.Where(i => i.SourceUrl is not null).Select(i => i.SourceUrl!).ToHashSet(StringComparer.Ordinal);
@@ -281,43 +393,43 @@ public sealed class GalleryService(
             var label = FreePhotoText.CaptionFromTitle(id);
             if (candidate is null || !candidate.IsLicenseAllowed)
             {
-                skipped.Add($"{label}: no está disponible o su licencia no permite publicarla.");
+                skipped.Add(ErrorMessages.Format(ErrorMessages.NoEstaDisponibleOSuLicenciaNoPermite, label));
                 continue;
             }
 
             if (imported.Contains(candidate.SourcePageUrl))
             {
-                skipped.Add($"{label}: ya está en la galería.");
+                skipped.Add(ErrorMessages.Format(ErrorMessages.YaEstaEnLaGaleria, label));
                 continue;
             }
 
             await using var buffer = new MemoryStream();
             try
             {
-                await using var download = await freePhotos.DownloadAsync(candidate, cancellationToken);
+                await using var download = await _freePhotos.DownloadAsync(candidate, cancellationToken).ConfigureAwait(false);
                 if (download is null)
                 {
-                    skipped.Add($"{label}: no se pudo descargar.");
+                    skipped.Add(ErrorMessages.Format(ErrorMessages.NoSePudoDescargar, label));
                     continue;
                 }
 
-                await CopyLimitedAsync(download, buffer, ImageSignature.MaxBytes, cancellationToken);
+                await CopyLimitedAsync(download, buffer, ImageSignature.MaxBytes, cancellationToken).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidDataException)
             {
-                skipped.Add($"{label}: no se pudo descargar o supera 5 MB.");
+                skipped.Add(ErrorMessages.Format(ErrorMessages.NoSePudoDescargarOSupera5MB, label));
                 continue;
             }
 
             var type = ImageSignature.Detect(buffer.GetBuffer().AsSpan(0, (int)Math.Min(buffer.Length, 16)));
             if (type is null)
             {
-                skipped.Add($"{label}: formato no permitido.");
+                skipped.Add(ErrorMessages.Format(ErrorMessages.FormatoNoPermitido, label));
                 continue;
             }
 
             buffer.Position = 0;
-            var key = await storage.SaveAsync(buffer, $"businesses/{business.Id:N}", type.Value.Extension, cancellationToken);
+            var key = await _storage.SaveAsync(buffer, $"businesses/{business.Id:N}", type.Value.Extension, cancellationToken).ConfigureAwait(false);
             saved.Add(key);
             business.Images.Add(new BusinessImage
             {
@@ -330,23 +442,23 @@ public sealed class GalleryService(
                 Credit = candidate.Credit,
                 SourceUrl = candidate.SourcePageUrl.Length > BusinessImage.MaxSourceUrlLength ? null : candidate.SourcePageUrl,
                 SortOrder = count++,
-                CreatedAt = clock.UtcNow
+                CreatedAt = _clock.UtcNow
             });
             imported.Add(candidate.SourcePageUrl);
         }
 
         if (saved.Count > 0)
         {
-            business.UpdatedAt = clock.UtcNow;
+            business.UpdatedAt = _clock.UtcNow;
             try
             {
-                await unitOfWork.SaveChangesAsync(cancellationToken);
+                await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             }
             catch
             {
                 foreach (var key in saved)
                 {
-                    await storage.DeleteAsync(key, CancellationToken.None);
+                    await _storage.DeleteAsync(key, CancellationToken.None).ConfigureAwait(false);
                 }
 
                 throw;
@@ -361,15 +473,15 @@ public sealed class GalleryService(
         var chunk = new byte[81920];
         long total = 0;
         int read;
-        while ((read = await source.ReadAsync(chunk, cancellationToken)) > 0)
+        while ((read = await source.ReadAsync(chunk, cancellationToken).ConfigureAwait(false)) > 0)
         {
             total += read;
             if (total > maxBytes)
             {
-                throw new InvalidDataException("La imagen supera el tamaño permitido.");
+                throw new InvalidDataException(ErrorMessages.LaImagenSuperaElTamanoPermitido);
             }
 
-            await destination.WriteAsync(chunk.AsMemory(0, read), cancellationToken);
+            await destination.WriteAsync(chunk.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -378,21 +490,21 @@ public sealed class GalleryService(
     {
         if (upload.Length <= 0)
         {
-            return (null, null, "Selecciona un archivo.");
+            return (null, null, ErrorMessages.SeleccionaUnArchivo);
         }
 
         if (upload.Length > ImageSignature.MaxBytes)
         {
-            return (null, null, "La imagen no puede superar 5 MB.");
+            return (null, null, ErrorMessages.LaImagenNoPuedeSuperar5MB);
         }
 
         var buffer = new MemoryStream();
-        await upload.Content.CopyToAsync(buffer, cancellationToken);
+        await upload.Content.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
         var type = buffer.Length > ImageSignature.MaxBytes ? null : ImageSignature.Detect(buffer.GetBuffer().AsSpan(0, (int)Math.Min(buffer.Length, 16)));
         if (type is null)
         {
             var error = buffer.Length > ImageSignature.MaxBytes ? "La imagen no puede superar 5 MB." : "Formato no permitido. Usa imágenes JPEG, PNG o WebP.";
-            await buffer.DisposeAsync();
+            await buffer.DisposeAsync().ConfigureAwait(false);
             return (null, null, error);
         }
 
@@ -400,14 +512,15 @@ public sealed class GalleryService(
         return (buffer, type, null);
     }
 
+    /// <inheritdoc />
     public async Task<Result> UploadAsync(Actor actor, Guid businessId, ImageKind kind, ImageUpload upload, CancellationToken cancellationToken = default)
     {
         if (!Enum.IsDefined(kind))
         {
-            return Result.Invalid("Tipo de imagen inválido.");
+            return Result.Invalid(ErrorMessages.TipoDeImagenInvalido);
         }
 
-        var business = await businesses.FindWithImagesAsync(businessId, cancellationToken);
+        var business = await _businesses.FindWithImagesAsync(businessId, cancellationToken).ConfigureAwait(false);
         if (business is null || !BusinessService.CanManage(actor, business))
         {
             return Result.NotFound();
@@ -415,44 +528,44 @@ public sealed class GalleryService(
 
         if (upload.Length <= 0)
         {
-            return Result.Invalid("Selecciona un archivo.", "File");
+            return Result.Invalid(ErrorMessages.SeleccionaUnArchivo, "File");
         }
 
         if (upload.Length > ImageSignature.MaxBytes)
         {
-            return Result.Invalid("La imagen no puede superar 5 MB.", "File");
+            return Result.Invalid(ErrorMessages.LaImagenNoPuedeSuperar5MB, "File");
         }
 
         var caption = string.IsNullOrWhiteSpace(upload.Caption) ? null : upload.Caption.Trim();
         if (caption?.Length > 150)
         {
-            return Result.Invalid("La leyenda no puede superar 150 caracteres.", "Caption");
+            return Result.Invalid(ErrorMessages.LaLeyendaNoPuedeSuperar150Caracteres, "Caption");
         }
 
         if (kind == ImageKind.Gallery)
         {
-            var limits = (await planLimits.GetForBusinessAsync(businessId, cancellationToken)).ForListing(business.Kind);
+            var limits = (await _planLimits.GetForBusinessAsync(businessId, cancellationToken).ConfigureAwait(false)).ForListing(business.Kind);
             if (business.Images.Count(i => i.Kind == ImageKind.Gallery) >= limits.MaxGalleryPhotos)
             {
-                return Result.Invalid($"Tu plan {limits.PlanName} permite hasta {limits.MaxGalleryPhotos} fotos. Mejora tu plan para agregar más.", "File");
+                return Result.Invalid(ErrorMessages.Format(ErrorMessages.TuPlanPermiteHastaFotosMejoraTuPlan, limits.PlanName, limits.MaxGalleryPhotos), "File");
             }
         }
 
         await using var buffer = new MemoryStream();
-        await upload.Content.CopyToAsync(buffer, cancellationToken);
+        await upload.Content.CopyToAsync(buffer, cancellationToken).ConfigureAwait(false);
         if (buffer.Length > ImageSignature.MaxBytes)
         {
-            return Result.Invalid("La imagen no puede superar 5 MB.", "File");
+            return Result.Invalid(ErrorMessages.LaImagenNoPuedeSuperar5MB, "File");
         }
 
         var type = ImageSignature.Detect(buffer.GetBuffer().AsSpan(0, (int)Math.Min(buffer.Length, 16)));
         if (type is null)
         {
-            return Result.Invalid("Formato no permitido. Usa imágenes JPEG, PNG o WebP.", "File");
+            return Result.Invalid(ErrorMessages.FormatoNoPermitidoUsaImagenesJPEGPNGO, "File");
         }
 
         buffer.Position = 0;
-        var key = await storage.SaveAsync(buffer, $"businesses/{business.Id:N}", type.Value.Extension, cancellationToken);
+        var key = await _storage.SaveAsync(buffer, $"businesses/{business.Id:N}", type.Value.Extension, cancellationToken).ConfigureAwait(false);
 
         var oldKeys = new List<string>();
         if (kind is ImageKind.Logo or ImageKind.Cover)
@@ -473,7 +586,7 @@ public sealed class GalleryService(
             SizeBytes = buffer.Length,
             Caption = caption,
             SortOrder = kind == ImageKind.Gallery ? business.Images.Count(i => i.Kind == ImageKind.Gallery) : 0,
-            CreatedAt = clock.UtcNow
+            CreatedAt = _clock.UtcNow
         });
 
         if (kind == ImageKind.Logo)
@@ -485,28 +598,29 @@ public sealed class GalleryService(
             business.CoverKey = key;
         }
 
-        business.UpdatedAt = clock.UtcNow;
+        business.UpdatedAt = _clock.UtcNow;
         try
         {
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
         catch
         {
-            await storage.DeleteAsync(key, CancellationToken.None);
+            await _storage.DeleteAsync(key, CancellationToken.None).ConfigureAwait(false);
             throw;
         }
 
         foreach (var oldKey in oldKeys)
         {
-            await storage.DeleteAsync(oldKey, cancellationToken);
+            await _storage.DeleteAsync(oldKey, cancellationToken).ConfigureAwait(false);
         }
 
         return Result.Success();
     }
 
+    /// <inheritdoc />
     public async Task<Result> DeleteAsync(Actor actor, Guid businessId, Guid imageId, CancellationToken cancellationToken = default)
     {
-        var business = await businesses.FindWithImagesAsync(businessId, cancellationToken);
+        var business = await _businesses.FindWithImagesAsync(businessId, cancellationToken).ConfigureAwait(false);
         if (business is null || !BusinessService.CanManage(actor, business))
         {
             return Result.NotFound();
@@ -528,15 +642,16 @@ public sealed class GalleryService(
             business.CoverKey = null;
         }
 
-        business.UpdatedAt = clock.UtcNow;
-        await unitOfWork.SaveChangesAsync(cancellationToken);
-        await storage.DeleteAsync(image.StorageKey, cancellationToken);
+        business.UpdatedAt = _clock.UtcNow;
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await _storage.DeleteAsync(image.StorageKey, cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 
+    /// <inheritdoc />
     public async Task<Result> UpdateAsync(Actor actor, Guid businessId, Guid imageId, string? caption, int sortOrder, CancellationToken cancellationToken = default)
     {
-        var business = await businesses.FindWithImagesAsync(businessId, cancellationToken);
+        var business = await _businesses.FindWithImagesAsync(businessId, cancellationToken).ConfigureAwait(false);
         if (business is null || !BusinessService.CanManage(actor, business))
         {
             return Result.NotFound();
@@ -551,12 +666,12 @@ public sealed class GalleryService(
         var trimmed = string.IsNullOrWhiteSpace(caption) ? null : caption.Trim();
         if (trimmed?.Length > 150)
         {
-            return Result.Invalid("La leyenda no puede superar 150 caracteres.", "Caption");
+            return Result.Invalid(ErrorMessages.LaLeyendaNoPuedeSuperar150Caracteres, "Caption");
         }
 
         image.Caption = trimmed;
         image.SortOrder = Math.Clamp(sortOrder, 0, 1000);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 }
