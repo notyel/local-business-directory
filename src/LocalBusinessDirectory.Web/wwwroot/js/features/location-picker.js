@@ -1,4 +1,5 @@
 // Selección de la ubicación del negocio: Places Autocomplete + marcador arrastrable + ubicación actual.
+import { loadGoogleMaps } from '../core/google-maps.js';
 const latInput = document.querySelector('[data-location-lat]');
 const lngInput = document.querySelector('[data-location-lng]');
 const status = document.querySelector('[data-location-status]');
@@ -30,8 +31,10 @@ currentButton?.addEventListener('click', () => {
     { enableHighAccuracy: true, timeout: 15000 });
 });
 
-if (mapElement && window.lbdMaps) {
-  await window.lbdMaps;
+const maps = mapElement ? loadGoogleMaps() : null;
+
+if (maps) {
+  await maps;
   const { Map } = await google.maps.importLibrary('maps');
   const { AdvancedMarkerElement } = await google.maps.importLibrary('marker');
   const { PlaceAutocompleteElement } = await google.maps.importLibrary('places');

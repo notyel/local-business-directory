@@ -11,13 +11,13 @@
     var place = b.Place ?? new LocalBusinessDirectory.Domain.Businesses.PlaceProfile();
     var typeName = PlaceTypeNames.Name(place.Type);
     var baseUrl = AppConfig.Value.BaseUrl.TrimEnd('/');
-    var nonce = Context.CspNonce();
     var inv = System.Globalization.CultureInfo.InvariantCulture;
     var directionsUrl = $"https://www.google.com/maps/dir/?api=1&destination={b.Latitude.ToString(inv)},{b.Longitude.ToString(inv)}";
-    var photos = new List<(string Url, string? Caption)>();
+    // Portada + galería para el mosaico de cabecera; la sección «Fotos» muestra la galería con su plantilla.
+    var photos = new List<GalleryPhoto>();
     if (d.CoverUrl is not null)
     {
-        photos.Add((d.CoverUrl, null));
+        photos.Add(new GalleryPhoto(d.CoverUrl, null));
     }
     photos.AddRange(d.Gallery);
     var todayIntervals = b.Hours.Where(h => h.Day == OpeningHours.ToColombiaTime(DateTime.UtcNow).DayOfWeek).ToList();
@@ -66,9 +66,11 @@
     };
     var hasVisit = place.VisitorInfo is not null || place.Accessibility is not null || place.BestTimeToVisit is not null;
     var links = new (string? Url, string Label)[] { (b.Website, "Sitio oficial"), (b.FacebookUrl, "Facebook"), (b.InstagramUrl, "Instagram"), (b.TikTokUrl, "TikTok"), (b.XUrl, "X"), (b.YouTubeUrl, "YouTube") };
+    static string LinkIcon(string label) => label switch { "Facebook" => "facebook", "Instagram" => "instagram", "TikTok" => "tiktok", "X" => "x-twitter", "YouTube" => "youtube", _ => "link" };
 }
 @section Head {
     @Html.JsonLdScript(jsonLd)
+    <partial name="Maps/_GoogleMapsConfig" />
 }
 
 <article class="container-page pt-6 pb-4">
@@ -122,21 +124,25 @@
         else if (photos.Count == 1)
         {
             <img src="@photos[0].Url" alt="@(photos[0].Caption ?? $"{b.Name}, {b.MunicipalityName}")" class="h-64 w-full rounded-3xl object-cover sm:h-[28rem]" fetchpriority="high" />
+            @if (photos[0].Credit is { } heroCredit)
+            {
+                <p class="mt-1.5 text-right text-xs text-gris-500">Foto: @heroCredit</p>
+            }
         }
         else
         {
             <div class="gallery-mosaic">
                 @for (var i = 0; i < Math.Min(5, photos.Count); i++)
                 {
-                    var (url, caption) = photos[i];
+                    var photo = photos[i];
                     <a href="#fotos" class="group relative block overflow-hidden bg-gris-100">
-                        <img src="@url" alt="@(caption ?? $"{b.Name}, {b.MunicipalityName}")" class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" decoding="async" loading="@(i == 0 ? "eager" : "lazy")" />
+                        <img src="@photo.Url" alt="@(photo.Caption ?? $"{b.Name}, {b.MunicipalityName}")" class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" decoding="async" loading="@(i == 0 ? "eager" : "lazy")" />
                     </a>
                 }
             </div>
             @if (photos.Count > 5)
             {
-                <a href="#fotos" class="btn-secondary btn-sm mt-3"><partial name="UI/_Icon" model='"camera"' />Ver las @photos.Count fotos</a>
+                <a href="#fotos" class="btn-secondary btn-sm mt-3"><partial name="UI/_Icon" model='"camera"' />Ver la galería</a>
             }
         }
     </div>
@@ -147,7 +153,7 @@
         <a href="#resumen" aria-current="true">Resumen</a>
         @if (place.History is not null) { <a href="#historia">Historia</a> }
         @if (hasVisit) { <a href="#visita">Planea tu visita</a> }
-        @if (photos.Count > 0) { <a href="#fotos">Fotos</a> }
+        @if (d.Gallery.Count > 0) { <a href="#fotos">Fotos</a> }
         <a href="#resenas">Reseñas</a>
         <a href="#ubicacion">Ubicación</a>
         @if (Model.NearbyPlaces.Count > 0 || Model.NearbyBusinesses.Count > 0) { <a href="#cerca">Cerca</a> }
@@ -222,29 +228,22 @@
                 </section>
             }
 
-            @if (photos.Count > 0)
+            @if (d.Gallery.Count > 0)
             {
                 <section id="fotos" aria-labelledby="fotos-title" class="border-t border-gris-200 pt-10">
-                    <h2 id="fotos-title" class="section-title">Fotos</h2>
-                    <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                        @foreach (var (url, caption) in photos)
-                        {
-                            <figure>
-                                <a href="@url" target="_blank" rel="noopener"><img src="@url" alt="@(caption ?? $"Foto de {b.Name}")" loading="lazy" decoding="async" width="400" height="300" class="aspect-[4/3] w-full rounded-xl object-cover" /></a>
-                                @if (caption is not null)
-                                {
-                                    <figcaption class="mt-1 text-xs text-gris-500">@caption</figcaption>
-                                }
-                            </figure>
-                        }
+                    <p class="eyebrow">Galería</p>
+                    <div class="mt-1 flex flex-wrap items-end justify-between gap-2">
+                        <h2 id="fotos-title" class="section-title">Imágenes de @b.Name</h2>
+                        <span class="text-sm text-gris-600">@Format.Plural(d.Gallery.Count, "foto", "fotos")</span>
                     </div>
+                    <partial name="Listings/_Gallery" model="new GalleryViewModel(d.Gallery, d.GalleryLayout, b.Name)" />
                 </section>
             }
 
             <partial name="Reviews/_ReviewsSection" model="Model" />
         </div>
 
-        <aside class="space-y-6 lg:sticky lg:top-40 lg:self-start" id="ubicacion">
+        <aside class="space-y-6 lg:self-start" id="ubicacion">
             <partial name="Listings/_LocationCard" model="d" />
             <partial name="Listings/_HoursCard" model="d" />
 
@@ -263,11 +262,13 @@
                         }
                         @foreach (var (url, label) in links.Where(l => l.Url is not null))
                         {
-                            <a href="@url" target="_blank" rel="noopener nofollow" class="btn-secondary" data-track="WebsiteClick" data-business="@b.Id"><partial name="UI/_Icon" model='"link"' />@label</a>
+                            <a href="@url" target="_blank" rel="noopener nofollow" class="btn-secondary" data-track="WebsiteClick" data-business="@b.Id"><partial name="UI/_Icon" model="LinkIcon(label)" />@label</a>
                         }
                     </div>
                 </section>
             }
+
+            <partial name="Listings/_ShareCard" model="Model" />
 
             @if (d.IsPubliclyVisible)
             {
@@ -307,11 +308,13 @@
         </div>
     }
 </div>
-
+@section Styles {
+    <css-bundle files="~/css/features/listing-cards.css, ~/css/features/reviews.css, ~/css/features/places.css, ~/css/features/gallery-layouts.css" />
+}
 @section Scripts {
+    <js-modules files="~/js/features/favorites.js, ~/js/features/card-gallery.js, ~/js/features/tracking.js, ~/js/features/review-photos.js, ~/js/features/gallery-layouts.js" />
     @if (Maps.Value.Enabled)
     {
-        <script type="module" src="~/js/features/business-map.js" asp-append-version="true" nonce="@nonce"></script>
-        <partial name="Maps/_GoogleMapsLoader" />
+        <js-modules files="~/js/features/business-map.js" />
     }
 }

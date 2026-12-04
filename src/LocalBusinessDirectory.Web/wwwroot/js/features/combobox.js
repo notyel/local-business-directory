@@ -166,6 +166,7 @@ class Combobox {
       const item = el('li', { role: 'option', id: `${this.id}-o${this.items.length}`, class: 'combo-option', 'data-value': option.value, 'aria-selected': 'false' },
         `<span class="combo-option-text"></span><span class="combo-check">${ICONS.check}</span>`);
       item.querySelector('.combo-option-text').textContent = option.textContent.trim();
+      item.dataset.text = normalize(option.textContent);
       item.dataset.search = normalize(`${option.textContent} ${group ?? ''}`);
       item.option = option;
       item.group = group;
@@ -268,8 +269,12 @@ class Combobox {
   filter() {
     const term = normalize(this.input.value);
     const words = term.split(/\s+/).filter(Boolean);
+    // Primero por el nombre de la opción; el nombre del grupo solo cuenta si ninguna opción coincide por sí misma
+    // («comida» muestra «Comida china», no todo el grupo «Restaurantes y comida»; «salud» sí muestra todo el grupo).
+    const matches = (key) => (item) => words.every((word) => item.dataset[key].includes(word));
+    const key = words.length > 0 && this.items.some(matches('text')) ? 'text' : 'search';
     this.items.forEach((item) => {
-      item.hidden = words.length > 0 && !words.every((word) => item.dataset.search.includes(word));
+      item.hidden = words.length > 0 && !matches(key)(item);
     });
     this.list.querySelectorAll('.combo-group').forEach((header) => {
       header.hidden = !this.items.some((item) => item.group === header.dataset.group && !item.hidden);

@@ -7,14 +7,19 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 namespace LocalBusinessDirectory.Infrastructure.Persistence;
 
 /// <summary>Asigna marcas de tiempo de creación/modificación y convierte borrados en borrados lógicos.</summary>
+/// <param name="clock">Dependencia <see cref="IClock"/>.</param>
 public sealed class AuditableInterceptor(IClock clock) : SaveChangesInterceptor
 {
+    private readonly IClock _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+
+    /// <inheritdoc />
     public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
     {
         Apply(eventData.Context);
         return base.SavingChangesAsync(eventData, result, cancellationToken);
     }
 
+    /// <inheritdoc />
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
     {
         Apply(eventData.Context);
@@ -28,7 +33,7 @@ public sealed class AuditableInterceptor(IClock clock) : SaveChangesInterceptor
             return;
         }
 
-        var now = clock.UtcNow;
+        var now = _clock.UtcNow;
         foreach (var entry in context.ChangeTracker.Entries())
         {
             if (entry.Entity is IAuditable auditable)

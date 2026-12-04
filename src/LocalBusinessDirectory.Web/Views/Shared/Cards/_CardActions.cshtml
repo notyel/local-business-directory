@@ -8,14 +8,14 @@
     var row = ViewData["Row"] is true;
     (string Href, string Icon, string Label, string Track, bool External)? contact =
         x.Phone is not null ? ($"tel:{x.Phone}", "phone", "Llamar", "PhoneClick", false)
-        : x.WhatsApp is not null ? ($"https://wa.me/{x.WhatsApp.TrimStart('+')}", "chat", "WhatsApp", "WhatsAppClick", true)
+        : x.WhatsApp is not null ? ($"https://wa.me/{x.WhatsApp.TrimStart('+')}", "whatsapp", "WhatsApp", "WhatsAppClick", true)
         : null;
 }
 <div class="card-actions @(row ? "" : "w-full")">
     <a href="@directions" target="_blank" rel="noopener" class="card-action @(row ? "" : "flex-1 justify-center")" data-track="DirectionsClick" data-business="@Model.Id"><partial name="UI/_Icon" model='"directions"' />Cómo llegar</a>
     @if (contact is { } c)
     {
-        <a href="@c.Href" class="card-action @(row ? "" : "w-10 justify-center px-0")" data-track="@c.Track" data-business="@Model.Id"
+        <a href="@c.Href" class="card-action @(c.Track == "WhatsAppClick" ? "card-action-whatsapp" : "") @(row ? "" : "w-10 justify-center px-0")" data-track="@c.Track" data-business="@Model.Id"
            target="@(c.External ? "_blank" : null)" rel="@(c.External ? "noopener" : null)" aria-label="@(row ? null : $"{c.Label} a {Model.Name}")"><partial name="UI/_Icon" model="c.Icon" />@if (row) { @c.Label }</a>
     }
 </div>

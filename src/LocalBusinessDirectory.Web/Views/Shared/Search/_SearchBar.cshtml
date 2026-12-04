@@ -22,7 +22,7 @@
         <input id="@id-city" type="text" class="searchbar-input" placeholder="Ciudad o municipio" autocomplete="off" spellcheck="false"
                role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="@id-city-list" value="@Model.City?.FullName" data-city-input />
         <input type="hidden" name="municipio" value="@Model.City?.Code" data-city-code />
-        <ul id="@id-city-list" role="listbox" class="combo-list" hidden></ul>
+        <ul id="@id-city-list" role="listbox" class="ac-list" hidden></ul>
     </div>
     <div class="searchbar-field min-w-0 flex-1 md:border-r-0">
         <partial name="UI/_Icon" model='"search"' />

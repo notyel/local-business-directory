@@ -1,3 +1,4 @@
+using LocalBusinessDirectory.Web.Resources;
 using System.Security.Cryptography;
 using System.Text;
 using Npgsql;
@@ -10,9 +11,14 @@ namespace LocalBusinessDirectory.Web.Infrastructure;
 /// </summary>
 public static class StartupConfiguration
 {
+    /// <summary>Clave de la cadena de conexión.</summary>
     public const string ConnectionKey = "ConnectionStrings:Default";
+
+    /// <summary>Clave para anonimizar visitantes.</summary>
     public const string VisitorHashKey = "Analytics:VisitorHashKey";
 
+    /// <summary>Completa y valida la configuración de arranque.</summary>
+    /// <param name="builder">Constructor de la aplicación.</param>
     public static void Apply(WebApplicationBuilder builder)
     {
         var configuration = builder.Configuration;
@@ -41,27 +47,24 @@ public static class StartupConfiguration
         var connection = configuration[ConnectionKey];
         if (string.IsNullOrWhiteSpace(connection))
         {
-            throw new InvalidOperationException(
-                "Falta la cadena de conexión 'ConnectionStrings:Default'. Configúrala con " +
-                "'dotnet user-secrets --project src/LocalBusinessDirectory.Web set \"ConnectionStrings:Default\" \"Host=...;Port=...;Database=...;Username=...;Password=...\"' " +
-                "o con la variable de entorno ConnectionStrings__Default. Ver docs/development/setup.md.");
+            throw new InvalidOperationException(ErrorMessages.FaltaLaCadenaDeConexion);
         }
 
         try
         {
             if (string.IsNullOrWhiteSpace(new NpgsqlConnectionStringBuilder(connection).Host))
             {
-                throw new InvalidOperationException("La cadena de conexión 'ConnectionStrings:Default' no indica el servidor (Host).");
+                throw new InvalidOperationException(ErrorMessages.LaCadenaDeConexionConnectionStringsDefaultNoIndica);
             }
         }
         catch (ArgumentException ex)
         {
-            throw new InvalidOperationException($"La cadena de conexión 'ConnectionStrings:Default' no es válida: {ex.Message}", ex);
+            throw new InvalidOperationException(ErrorMessages.Format(ErrorMessages.LaCadenaDeConexionConnectionStringsDefaultNoEs, ex.Message), ex);
         }
 
         if (string.IsNullOrWhiteSpace(configuration[VisitorHashKey]))
         {
-            throw new InvalidOperationException("Falta 'Analytics:VisitorHashKey' (clave secreta para anonimizar visitantes). Ver docs/development/setup.md.");
+            throw new InvalidOperationException(ErrorMessages.FaltaAnalyticsVisitorHashKeyClaveSecretaParaAnonimizarVisitantes);
         }
     }
 

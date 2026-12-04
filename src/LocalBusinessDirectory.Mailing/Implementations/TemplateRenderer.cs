@@ -7,6 +7,7 @@ using System.Text.Encodings.Web;
 using System.Text.RegularExpressions;
 using LocalBusinessDirectory.Mailing.Abstractions;
 using LocalBusinessDirectory.Mailing.Configuration;
+using LocalBusinessDirectory.Mailing.Resources;
 using Microsoft.Extensions.Options;
 
 namespace LocalBusinessDirectory.Mailing.Implementations;
@@ -20,7 +21,9 @@ namespace LocalBusinessDirectory.Mailing.Implementations;
 /// </list>
 /// Es Singleton y seguro entre hilos: las plantillas se leen una sola vez y quedan en memoria.
 /// </summary>
-public sealed partial class TemplateRenderer : ITemplateRenderer
+/// <param name="factory">Dependencia <see cref="IMailFactory"/>.</param>
+/// <param name="settings">Configuración.</param>
+public sealed partial class TemplateRenderer(IMailFactory factory, IOptions<MailingSettings> settings) : ITemplateRenderer
 {
     private const string ResourcePrefix = "Mailing.Templates.";
 
@@ -30,15 +33,10 @@ public sealed partial class TemplateRenderer : ITemplateRenderer
     private static readonly Lazy<IReadOnlyDictionary<string, string>> ResourceNames = new(LoadResourceNames);
 
     private readonly ConcurrentDictionary<string, string> _templates = new(StringComparer.OrdinalIgnoreCase);
-    private readonly IMailFactory _factory;
-    private readonly MailingSettings _settings;
+    private readonly IMailFactory _factory = factory ?? throw new ArgumentNullException(nameof(factory));
+    private readonly MailingSettings _settings = (settings ?? throw new ArgumentNullException(nameof(settings))).Value;
 
-    public TemplateRenderer(IMailFactory factory, IOptions<MailingSettings> settings)
-    {
-        _factory = factory;
-        _settings = settings.Value;
-    }
-
+    /// <inheritdoc />
     public RenderedMail Render(MailRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -103,7 +101,7 @@ public sealed partial class TemplateRenderer : ITemplateRenderer
     {
         if (!ResourceNames.Value.TryGetValue(key, out var resource))
         {
-            throw new FileNotFoundException($"No existe la plantilla de correo '{key}'.", key);
+            throw new FileNotFoundException(ErrorMessages.Format(ErrorMessages.NoExisteLaPlantillaDeCorreo, key), key);
         }
 
         using var stream = ResourceAssembly.GetManifestResourceStream(resource)!;

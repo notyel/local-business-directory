@@ -59,14 +59,14 @@ function setup(root) {
     list.innerHTML = '';
     if (options.length === 0) {
       const empty = document.createElement('li');
-      empty.className = 'combo-empty';
+      empty.className = 'ac-empty';
       empty.textContent = 'No encontramos esa ciudad o municipio.';
       list.append(empty);
     }
     options.forEach((option, i) => {
       const li = document.createElement('li');
       li.id = `${list.id}-${i}`;
-      li.className = 'combo-option';
+      li.className = 'ac-option';
       li.setAttribute('role', 'option');
       li.setAttribute('aria-selected', 'false');
       li.textContent = option.name;

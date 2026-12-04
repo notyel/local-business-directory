@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Carga de contenido editorial de lugares de interés (ver docs/content/lugares-cartagena.md).
+    No forma parte de la solución: se ejecuta a mano con dotnet run con el proyecto tools/PlaceContent.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>LocalBusinessDirectory.Tools.PlaceContent</RootNamespace>
+    <!-- Mismo identificador que el proyecto Web: reutiliza su cadena de conexión de desarrollo. -->
+    <UserSecretsId>lbd-web-6f1c2b9e-1d3a-4a8f-9a77-2b0c1e5d7a10</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\..\src\LocalBusinessDirectory.Application\LocalBusinessDirectory.Application.csproj" />
+    <ProjectReference Include="..\..\src\LocalBusinessDirectory.Infrastructure\LocalBusinessDirectory.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="cartagena.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

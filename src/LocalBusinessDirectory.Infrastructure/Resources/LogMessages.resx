@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="BlogIndexadoEnMsNuevosActualizadosEliminadosSin" xml:space="preserve">
+    <value>Blog indexado en {Elapsed} ms: {Added} nuevos, {Updated} actualizados, {Removed} eliminados, {Unchanged} sin cambios, {Errors} con errores.</value>
+  </data>
+  <data name="ErrorEnElDespachadorDeCorreo" xml:space="preserve">
+    <value>Error en el despachador de correo.</value>
+  </data>
+  <data name="ErrorEnElMantenimientoProgramado" xml:space="preserve">
+    <value>Error en el mantenimiento programado.</value>
+  </data>
+  <data name="FalloAlEnviarElCorreoIntento" xml:space="preserve">
+    <value>Fallo al enviar el correo {MessageId} (intento {Attempt}).</value>
+  </data>
+  <data name="GeografiaDIVIPOLACargadaMunicipios" xml:space="preserve">
+    <value>Geografía DIVIPOLA cargada: {Count} municipios.</value>
+  </data>
+  <data name="LugarDeInteresDeEjemploCreado" xml:space="preserve">
+    <value>Lugar de interés de ejemplo creado: {Name}</value>
+  </data>
+  <data name="NoSePudoIndexarElBlog" xml:space="preserve">
+    <value>No se pudo indexar el blog.</value>
+  </data>
+  <data name="OtraInstanciaEstaIndexandoElBlogSeOmite" xml:space="preserve">
+    <value>Otra instancia está indexando el blog; se omite esta pasada.</value>
+  </data>
+  <data name="SmtpSettingsHostEstaVacioElCorreoSeGuardo" xml:space="preserve">
+    <value>SmtpSettings:Host está vacío: el correo {MessageId} se guardó como .eml en {Directory} y no se envió.</value>
+  </data>
+  <data name="AmbitoCorreo" xml:space="preserve">
+    <value>Correo {MessageId}</value>
+  </data>
+  <data name="AmbitoTarea" xml:space="preserve">
+    <value>Tarea {BackgroundTask}</value>
+  </data>
+</root>

@@ -1,0 +1,31 @@
+@model LocalBusinessDirectory.Application.Businesses.ServiceDto
+@* Producto en la vista de fotos (ficha y menú). Las demás fotos del producto quedan en el mismo grupo del visor. *@
+<article class="menu-tile" data-menu-item="@Model.Name">
+    @if (Model.Images.Count > 0)
+    {
+        <a href="@Model.Images[0].Url" class="menu-tile-photo" data-photo-viewer="producto-@Model.Id" data-caption="@Model.Name" target="_blank" rel="noopener">
+            <img src="@Model.Images[0].Url" alt="@Model.Name" loading="lazy" decoding="async" width="320" height="240" />
+            @if (Model.Images.Count > 1)
+            {
+                <span class="menu-tile-count"><partial name="UI/_Icon" model='"photo"' />@Model.Images.Count</span>
+            }
+        </a>
+        @foreach (var extra in Model.Images.Skip(1))
+        {
+            <a href="@extra.Url" class="hidden" data-photo-viewer="producto-@Model.Id" data-caption="@Model.Name" tabindex="-1" aria-hidden="true"></a>
+        }
+    }
+    else
+    {
+        <span class="menu-tile-photo"><partial name="UI/_Icon" model='"utensils"' /></span>
+    }
+    <h3 class="menu-tile-name">@Model.Name</h3>
+    @if (!string.IsNullOrWhiteSpace(Model.Description))
+    {
+        <p class="line-clamp-2 text-sm text-gris-600">@Model.Description</p>
+    }
+    @if (Model.PriceFrom is { } price)
+    {
+        <p class="menu-tile-price">@Format.Cop(price)</p>
+    }
+</article>

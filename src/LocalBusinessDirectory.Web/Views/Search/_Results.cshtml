@@ -9,7 +9,8 @@
     var firstIndex = (items.Page - 1) * items.PageSize;
     var markers = result.Featured.Concat(items.Items).Select(i => new { id = i.Id, name = i.Name, lat = i.Latitude, lng = i.Longitude, url = i.Url, rating = i.RatingAverage, featured = i.IsFeatured });
 }
-<div data-results-root>
+@* Marcadores del mapa como atributo (search-map.js los lee al cargar y tras cada búsqueda). *@
+<div data-results-root data-markers="@System.Text.Json.JsonSerializer.Serialize(markers)">
     <p class="text-sm text-gris-600" aria-live="polite">
         <strong class="font-semibold text-carbon">@Format.Plural(items.TotalCount, "resultado", "resultados")</strong>
         @if (result.RadiusKm is { } radius)
@@ -56,5 +57,4 @@
         </div>
         <partial name="Navigation/_Pager" model='new PagerModel(items.Page, items.TotalPages, p => QueryHelpers.Replace(Context.Request, "pagina", p == 1 ? null : p.ToString(), Model.FormAction))' />
     }
-    <script type="application/json" data-markers nonce="@Context.CspNonce()">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(markers))</script>
 </div>

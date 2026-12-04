@@ -4,12 +4,12 @@
 @using System.Globalization
 @using LocalBusinessDirectory.Domain.Common
 @using LocalBusinessDirectory.Application.Engagement
+@using LocalBusinessDirectory.Application.Businesses
 @{
     var d = Model.Detail;
     var b = d.Data;
     var inv = CultureInfo.InvariantCulture;
     var baseUrl = AppConfig.Value.BaseUrl.TrimEnd('/');
-    var nonce = Context.CspNonce();
 
     var schemaDays = new Dictionary<DayOfWeek, string> {
         [DayOfWeek.Monday] = "Monday", [DayOfWeek.Tuesday] = "Tuesday", [DayOfWeek.Wednesday] = "Wednesday",
@@ -24,20 +24,25 @@
         ["url"] = baseUrl + b.Url,
         ["hasMap"] = $"https://www.google.com/maps/search/?api=1&query={b.Latitude.ToString(inv)},{b.Longitude.ToString(inv)}",
         ["keywords"] = string.Join(", ", new[] { b.PrimaryCategory.Name }.Concat(b.SecondaryCategories.Select(sc => sc.Name))),
-        ["hasOfferCatalog"] = b.Services.Count == 0 ? null : new Dictionary<string, object?>
+        ["hasOfferCatalog"] = b.Services.Count == 0 || !d.SearchEngineVisibility ? null : new Dictionary<string, object?>
         {
             ["@type"] = "OfferCatalog",
             ["name"] = $"Servicios y productos de {b.Name}",
             ["itemListElement"] = b.Services.OrderBy(sv => sv.SortOrder).Select(sv => new Dictionary<string, object?>
             {
                 ["@type"] = "Offer",
-                ["itemOffered"] = new Dictionary<string, object?> { ["@type"] = "Service", ["name"] = sv.Name, ["description"] = sv.Description },
+                ["itemOffered"] = new Dictionary<string, object?>
+                {
+                    ["@type"] = "Product", ["name"] = sv.Name, ["description"] = sv.Description,
+                    ["image"] = sv.Images.Count == 0 ? null : sv.Images.Select(i => baseUrl + i.Url).ToList()
+                },
                 ["priceSpecification"] = sv.PriceFrom is { } from ? new Dictionary<string, object?> { ["@type"] = "PriceSpecification", ["minPrice"] = from, ["priceCurrency"] = "COP" } : null
             }).ToList()
         },
         ["telephone"] = b.Phone ?? b.WhatsApp,
         ["email"] = b.Email,
-        ["image"] = d.CoverUrl is null && d.LogoUrl is null ? null : baseUrl + (d.CoverUrl ?? d.LogoUrl),
+        ["image"] = new[] { d.CoverUrl, d.LogoUrl }.Concat(d.SearchEngineVisibility ? d.Gallery.Select(g => g.Url) : []).OfType<string>()
+            .Select(u => baseUrl + u).Take(d.SearchEngineVisibility ? 10 : 1).ToList() is { Count: > 0 } images ? images : null,
         ["address"] = new Dictionary<string, object?>
         {
             ["@type"] = "PostalAddress",
@@ -55,9 +60,10 @@
             ["closes"] = h.ClosesAt.ToString("HH:mm")
         }).ToList(),
         ["sameAs"] = new[] { b.Website, b.FacebookUrl, b.InstagramUrl, b.TikTokUrl, b.XUrl, b.YouTubeUrl }.Where(u => u is not null).ToList(),
-        ["aggregateRating"] = b.ReviewCount > 0 ? new Dictionary<string, object?> { ["@type"] = "AggregateRating", ["ratingValue"] = b.RatingAverage, ["reviewCount"] = b.ReviewCount } : null
+        ["aggregateRating"] = b.ReviewCount > 0 && d.SearchEngineVisibility ? new Dictionary<string, object?> { ["@type"] = "AggregateRating", ["ratingValue"] = b.RatingAverage, ["reviewCount"] = b.ReviewCount } : null
     };
     var socials = new (string? Url, string Label)[] { (b.FacebookUrl, "Facebook"), (b.InstagramUrl, "Instagram"), (b.TikTokUrl, "TikTok"), (b.XUrl, "X"), (b.YouTubeUrl, "YouTube") };
+    static string SocialIcon(string label) => label switch { "Facebook" => "facebook", "Instagram" => "instagram", "TikTok" => "tiktok", "X" => "x-twitter", "YouTube" => "youtube", _ => "link" };
     var crumbs = new List<BreadcrumbItem>
     {
         new("Inicio", "/"),
@@ -69,13 +75,15 @@
 }
 @section Head {
     @Html.JsonLdScript(jsonLd)
+    <partial name="Maps/_GoogleMapsConfig" />
 }
 
+@* Portada a todo el ancho; solo el logo se monta sobre ella (z-10), el nombre siempre queda debajo. *@
 <div class="bg-gris-100">
-    <div class="relative mx-auto h-48 max-w-7xl overflow-hidden sm:h-72 sm:rounded-b-3xl">
+    <div class="relative h-48 w-full overflow-hidden sm:h-72">
         @if (d.CoverUrl is not null)
         {
-            <img src="@d.CoverUrl" alt="Portada de @b.Name" class="h-full w-full object-cover" width="1280" height="420" fetchpriority="high" />
+            <img src="@d.CoverUrl" alt="Portada de @b.Name" class="h-full w-full object-cover object-[50%_30%]" width="1280" height="420" fetchpriority="high" />
         }
     </div>
 </div>
@@ -88,20 +96,21 @@
         </div>
     }
 
-    <div class="-mt-12 flex flex-col gap-4 sm:flex-row sm:items-end">
-        <div class="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-4 border-white bg-white shadow-lg">
+    @* El logo sube la mitad sobre la portada; los textos arrancan debajo de ella con aire (sm:pt-5), nunca pegados. *@
+    <div class="relative z-10 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:gap-6 lg:flex-nowrap">
+        <div class="-mt-16 flex h-32 w-32 shrink-0 items-center justify-center overflow-hidden rounded-3xl border-[5px] border-white bg-white shadow-xl sm:-mt-24 sm:h-44 sm:w-44 sm:rounded-[32px] sm:border-[6px]">
             @if (d.LogoUrl is not null)
             {
-                <img src="@d.LogoUrl" alt="Logo de @b.Name" class="h-full w-full object-cover" width="96" height="96" />
+                <img src="@d.LogoUrl" alt="Logo de @b.Name" class="h-full w-full object-cover" width="176" height="176" />
             }
             else
             {
-                <span class="font-display text-3xl font-extrabold text-carbon">@b.Name[..1]</span>
+                <span class="font-display text-5xl font-extrabold text-carbon sm:text-6xl">@b.Name[..1]</span>
             }
         </div>
-        <div class="flex-1 pb-1">
+        <div class="min-w-0 flex-1 sm:pt-5">
             <partial name="Navigation/_Breadcrumbs" model="crumbs" />
-            <h1 class="flex flex-wrap items-center gap-2 font-display text-3xl font-extrabold">
+            <h1 class="flex flex-wrap items-center gap-2 font-display text-3xl font-extrabold sm:text-4xl">
                 @b.Name
                 @if (b.IsVerified)
                 {
@@ -126,7 +135,18 @@
                 <partial name="UI/_OpenState" model="d.OpenState" />
             </div>
         </div>
-        <div class="flex flex-wrap gap-2 pb-1">
+        <div class="flex flex-wrap gap-2 sm:w-full lg:w-auto lg:pt-5">
+            @* En tableta van en su propia fila, debajo del nombre, para no estrechar la columna del título. En móvil y tableta la columna de contacto queda debajo del menú y las fotos: las acciones principales
+               se repiten aquí para no obligar a recorrer toda la ficha (en escritorio están a la vista en la barra lateral). *@
+            @if (b.WhatsApp is not null)
+            {
+                <a href="https://wa.me/@b.WhatsApp.TrimStart('+')" target="_blank" rel="noopener" class="btn-whatsapp lg:hidden" data-track="WhatsAppClick" data-business="@b.Id"><partial name="UI/_Icon" model='"whatsapp"' />WhatsApp</a>
+            }
+            else if (b.Phone is not null)
+            {
+                <a href="tel:@b.Phone" class="btn-secondary lg:hidden" data-track="PhoneClick" data-business="@b.Id"><partial name="UI/_Icon" model='"phone"' />Llamar</a>
+            }
+            <a href="https://www.google.com/maps/dir/?api=1&destination=@b.Latitude.ToString(inv),@b.Longitude.ToString(inv)" target="_blank" rel="noopener" class="btn-primary lg:hidden" data-track="DirectionsClick" data-business="@b.Id"><partial name="UI/_Icon" model='"directions"' />Cómo llegar</a>
             @if (d.CanManage)
             {
                 <a href="/mis-negocios/@b.Id" class="btn-secondary"><partial name="UI/_Icon" model='"pencil"' />Administrar</a>
@@ -149,25 +169,39 @@
             @if (b.Services.Count > 0)
             {
                 <section class="card card-body" aria-labelledby="services">
-                    <h2 id="services" class="section-title">Servicios y productos</h2>
-                    <ul class="mt-4 divide-y divide-gris-200">
-                        @foreach (var s in b.Services)
+                    <div class="flex flex-wrap items-end justify-between gap-3">
+                        <div>
+                            <h2 id="services" class="section-title">Menú y productos</h2>
+                            <p class="mt-1 text-sm text-gris-600">@Format.Plural(b.Services.Count, "producto", "productos")@(d.HasMenuCategories ? " en " + Format.Plural(d.Menu.Count, "categoría", "categorías") : "")</p>
+                        </div>
+                        @if (b.Services.Count > MenuGrouping.PreviewCount)
                         {
-                            <li class="flex items-start justify-between gap-4 py-3">
-                                <div>
-                                    <p class="font-semibold">@s.Name</p>
-                                    @if (!string.IsNullOrWhiteSpace(s.Description))
-                                    {
-                                        <p class="text-sm text-gris-600">@s.Description</p>
-                                    }
-                                </div>
-                                @if (s.PriceFrom is { } price)
-                                {
-                                    <p class="shrink-0 text-sm font-semibold text-carbon tabular-nums">Desde @Format.Cop(price)</p>
-                                }
-                            </li>
+                            <a href="@b.Url/menu" class="menu-link text-sm">Ver menú completo</a>
                         }
-                    </ul>
+                    </div>
+                    @if (d.HasMenuCategories)
+                    {
+                        <nav class="mt-4 flex flex-wrap gap-2" aria-label="Categorías del menú">
+                            @foreach (var sec in d.Menu.Take(4))
+                            {
+                                <a href="@b.Url/menu#@sec.Anchor" class="menu-chip">@sec.Name <span class="menu-chip-count">@sec.Items.Count</span></a>
+                            }
+                            @if (d.Menu.Count > 4)
+                            {
+                                <a href="@b.Url/menu" class="menu-chip bg-gris-50">+@(d.Menu.Count - 4) categorías</a>
+                            }
+                        </nav>
+                    }
+                    <div class="menu-preview">
+                        @foreach (var item in d.Menu.SelectMany(m => m.Items).Take(MenuGrouping.PreviewCount))
+                        {
+                            <partial name="Listings/_MenuTile" model="item" />
+                        }
+                    </div>
+                    @if (b.Services.Count > MenuGrouping.PreviewCount)
+                    {
+                        <a href="@b.Url/menu" class="btn-dark btn-lg mt-6 w-full justify-center">Ver los @b.Services.Count productos y servicios<partial name="UI/_Icon" model='"arrow-right"' /></a>
+                    }
                 </section>
             }
 
@@ -175,18 +209,7 @@
             {
                 <section class="card card-body" aria-labelledby="gallery">
                     <h2 id="gallery" class="section-title">Fotos</h2>
-                    <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                        @foreach (var (url, caption) in d.Gallery)
-                        {
-                            <figure>
-                                <a href="@url" target="_blank" rel="noopener"><img src="@url" alt="@(caption ?? $"Foto de {b.Name}")" loading="lazy" decoding="async" width="400" height="300" class="aspect-[4/3] w-full rounded-xl object-cover" /></a>
-                                @if (caption is not null)
-                                {
-                                    <figcaption class="mt-1 text-xs text-gris-500">@caption</figcaption>
-                                }
-                            </figure>
-                        }
-                    </div>
+                    <partial name="Listings/_Gallery" model="new GalleryViewModel(d.Gallery, d.GalleryLayout, b.Name)" />
                 </section>
             }
 
@@ -198,13 +221,13 @@
             <partial name="Reviews/_ReviewsSection" model="Model" />
         </div>
 
-        <aside class="space-y-6 lg:sticky lg:top-24 lg:self-start">
+        <aside class="space-y-6 lg:self-start">
             <section class="card p-5" aria-labelledby="contact">
                 <h2 id="contact" class="font-display text-base font-bold">Contacto</h2>
                 <div class="mt-4 grid gap-2">
                     @if (b.WhatsApp is not null)
                     {
-                        <a href="https://wa.me/@b.WhatsApp.TrimStart('+')" target="_blank" rel="noopener" class="btn-secondary" data-track="WhatsAppClick" data-business="@b.Id"><partial name="UI/_Icon" model='"chat"' />WhatsApp</a>
+                        <a href="https://wa.me/@b.WhatsApp.TrimStart('+')" target="_blank" rel="noopener" class="btn-whatsapp" data-track="WhatsAppClick" data-business="@b.Id"><partial name="UI/_Icon" model='"whatsapp"' />WhatsApp</a>
                     }
                     @if (b.Phone is not null)
                     {
@@ -224,12 +247,13 @@
                     <div class="mt-4 flex flex-wrap gap-2">
                         @foreach (var (url, label) in socials.Where(s => s.Url is not null))
                         {
-                            <a href="@url" target="_blank" rel="noopener nofollow ugc" class="badge-slate hover:bg-gris-200">@label</a>
+                            <a href="@url" target="_blank" rel="noopener nofollow ugc" class="badge-slate inline-flex items-center gap-1.5 hover:bg-gris-200 [&>svg]:h-3.5 [&>svg]:w-3.5"><partial name="UI/_Icon" model="SocialIcon(label)" />@label</a>
                         }
                     </div>
                 }
             </section>
 
+            <partial name="Listings/_ShareCard" model="Model" />
             <partial name="Listings/_LocationCard" model="d" />
             <partial name="Listings/_HoursCard" model="d" />
 
@@ -287,11 +311,13 @@
         </div>
     }
 </div>
-
+@section Styles {
+    <css-bundle files="~/css/features/menu.css, ~/css/features/listing-cards.css, ~/css/features/reviews.css, ~/css/features/gallery-layouts.css" />
+}
 @section Scripts {
+    <js-modules files="~/js/features/favorites.js, ~/js/features/card-gallery.js, ~/js/features/tracking.js, ~/js/features/review-photos.js, ~/js/features/gallery-layouts.js" />
     @if (Maps.Value.Enabled)
     {
-        <script type="module" src="~/js/features/business-map.js" asp-append-version="true" nonce="@nonce"></script>
-        <partial name="Maps/_GoogleMapsLoader" />
+        <js-modules files="~/js/features/business-map.js" />
     }
 }

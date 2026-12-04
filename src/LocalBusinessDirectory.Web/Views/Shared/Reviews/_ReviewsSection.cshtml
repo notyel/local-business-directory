@@ -16,7 +16,14 @@
     var tabs = new (ReviewSort Sort, string Label)[] { (ReviewSort.Newest, "Recientes"), (ReviewSort.Highest, "Mejor calificación"), (ReviewSort.Lowest, "Peor calificación") };
 }
 <section class="card card-body" id="resenas" aria-labelledby="reviews-title">
-    <h2 id="reviews-title" class="section-title">Opiniones y fotos</h2>
+    <h2 id="reviews-title" class="section-title">@(d.ReviewPhotosEnabled ? "Opiniones y fotos" : "Opiniones")</h2>
+    @if (d.CanManage && !d.ReviewPhotosEnabled)
+    {
+        <div class="mt-3 flex flex-col gap-3 rounded-2xl bg-amarillo-50 p-4 text-sm text-amarillo-900 sm:flex-row sm:items-center sm:justify-between">
+            <p><strong>Activa las reseñas con fotos.</strong> Con un plan de pago tus clientes pueden mostrar tus productos y tu local en sus opiniones.</p>
+            <a href="/mis-negocios/@b.Id/plan" class="btn-dark btn-sm shrink-0"><partial name="UI/_Icon" model='"crown"' />Ver planes</a>
+        </div>
+    }
 
     @if (summary.Count > 0)
     {
@@ -134,30 +141,37 @@
                         <p id="review-comment-hint" class="hint">Cuenta qué te gustó y qué se puede mejorar. Mínimo 20 caracteres.</p>
                     </div>
 
-                    <fieldset class="field">
-                        <legend class="label">Fotos de tu experiencia <span class="label-optional">(opcional, hasta @ReviewPhoto.MaxPerReview)</span></legend>
-                        @if (existing?.Photos.Count > 0)
-                        {
-                            <ul class="mb-3 flex flex-wrap gap-3" aria-label="Fotos actuales">
-                                @foreach (var photo in existing.Photos)
-                                {
-                                    <li class="w-24">
-                                        <img src="@photo.Url" alt="Foto adjunta a tu reseña" class="h-24 w-24 rounded-xl border border-gris-200 object-cover" loading="lazy" width="96" height="96" />
-                                        <label class="mt-1 flex min-h-9 cursor-pointer items-center gap-1.5 text-xs text-gris-700">
-                                            <input type="checkbox" name="removePhotos" value="@photo.Id" data-remove-photo />Quitar
-                                        </label>
-                                    </li>
-                                }
-                            </ul>
-                        }
-                        <label for="review-photos" class="photo-drop" data-photo-drop>
-                            <partial name="UI/_Icon" model='"camera"' />
-                            <span><span class="font-semibold text-carbon">Agregar fotos</span> · JPEG, PNG o WebP, máximo 5 MB cada una</span>
-                        </label>
-                        <input id="review-photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple class="sr-only" aria-describedby="review-photos-hint" data-photo-input />
-                        <p id="review-photos-hint" class="hint" data-photo-hint>Sube fotos reales de tu visita: el lugar, los productos o el servicio. Te quedan @Format.Plural(Math.Max(0, remaining), "espacio", "espacios").</p>
-                        <ul class="mt-3 flex flex-wrap gap-3" data-photo-previews aria-live="polite"></ul>
-                    </fieldset>
+                    @if (d.ReviewPhotosEnabled)
+                    {
+                        <fieldset class="field">
+                            <legend class="label">Fotos de tu experiencia <span class="label-optional">(opcional, hasta @ReviewPhoto.MaxPerReview)</span></legend>
+                            @if (existing?.Photos.Count > 0)
+                            {
+                                <ul class="mb-3 flex flex-wrap gap-3" aria-label="Fotos actuales">
+                                    @foreach (var photo in existing.Photos)
+                                    {
+                                        <li class="w-24">
+                                            <img src="@photo.Url" alt="Foto adjunta a tu reseña" class="h-24 w-24 rounded-xl border border-gris-200 object-cover" loading="lazy" width="96" height="96" />
+                                            <label class="mt-1 flex min-h-9 cursor-pointer items-center gap-1.5 text-xs text-gris-700">
+                                                <input type="checkbox" name="removePhotos" value="@photo.Id" data-remove-photo />Quitar
+                                            </label>
+                                        </li>
+                                    }
+                                </ul>
+                            }
+                            <label for="review-photos" class="photo-drop" data-photo-drop>
+                                <partial name="UI/_Icon" model='"camera"' />
+                                <span><span class="font-semibold text-carbon">Agregar fotos</span> · JPEG, PNG o WebP, máximo 5 MB cada una</span>
+                            </label>
+                            <input id="review-photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple class="sr-only" aria-describedby="review-photos-hint" data-photo-input />
+                            <p id="review-photos-hint" class="hint" data-photo-hint>Sube fotos reales de tu visita: el lugar, los productos o el servicio. Te quedan @Format.Plural(Math.Max(0, remaining), "espacio", "espacios").</p>
+                            <ul class="mt-3 flex flex-wrap gap-3" data-photo-previews aria-live="polite"></ul>
+                        </fieldset>
+                    }
+                    else if (existing?.Photos.Count > 0)
+                    {
+                        <p class="hint">Las fotos de tu reseña están ocultas mientras @subject no tenga un plan activo. Se conservan y volverán a verse cuando lo active.</p>
+                    }
 
                     <div class="flex flex-wrap items-center gap-3">
                         <button type="submit" class="btn-primary">@(existing is null ? "Publicar reseña" : "Guardar cambios")</button>
@@ -201,12 +215,4 @@
     }
 </section>
 
-<dialog class="photo-viewer" data-photo-viewer-dialog aria-label="Visor de fotos">
-    <div class="photo-viewer-inner">
-        <button type="button" class="photo-viewer-close" data-photo-viewer-close aria-label="Cerrar"><partial name="UI/_Icon" model='"x"' /></button>
-        <button type="button" class="photo-viewer-nav left-2" data-photo-viewer-prev aria-label="Foto anterior">‹</button>
-        <img alt="" data-photo-viewer-image />
-        <button type="button" class="photo-viewer-nav right-2" data-photo-viewer-next aria-label="Foto siguiente">›</button>
-        <p class="photo-viewer-caption" data-photo-viewer-caption></p>
-    </div>
-</dialog>
+<partial name="UI/_PhotoViewer" />

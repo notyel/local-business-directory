@@ -3,9 +3,12 @@ using System.Text;
 
 namespace LocalBusinessDirectory.Domain.Common;
 
+/// <summary>Utilidades de texto.</summary>
 public static class TextUtils
 {
     /// <summary>Elimina tildes y diacríticos ("Bogotá" → "Bogota", "ñ" → "n").</summary>
+    /// <param name="value">Valor.</param>
+    /// <returns>El texto resultante.</returns>
     public static string RemoveDiacritics(string value)
     {
         var normalized = value.Normalize(NormalizationForm.FormD);
@@ -22,6 +25,8 @@ public static class TextUtils
     }
 
     /// <summary>Forma normalizada para comparaciones: minúsculas, sin tildes, solo letras/dígitos y un espacio.</summary>
+    /// <param name="value">Valor.</param>
+    /// <returns>El texto resultante.</returns>
     public static string NormalizeForComparison(string value)
     {
         var plain = RemoveDiacritics(value).ToLowerInvariant();
@@ -45,6 +50,9 @@ public static class TextUtils
     }
 
     /// <summary>Genera un slug URL-amigable ("Panadería La Espiga" → "panaderia-la-espiga").</summary>
+    /// <param name="value">Valor.</param>
+    /// <param name="maxLength">Longitud máxima.</param>
+    /// <returns>El texto resultante.</returns>
     public static string Slugify(string value, int maxLength = 80)
     {
         var normalized = NormalizeForComparison(value).Replace(' ', '-');
@@ -57,6 +65,8 @@ public static class TextUtils
     }
 
     /// <summary>Convierte "SAN JUAN DE URABÁ" en "San Juan de Urabá".</summary>
+    /// <param name="value">Valor.</param>
+    /// <returns>El texto resultante.</returns>
     public static string ToSpanishTitleCase(string value)
     {
         string[] lower = ["de", "del", "la", "las", "el", "los", "y", "e", "en"];

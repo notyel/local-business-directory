@@ -1,16 +1,43 @@
 using LocalBusinessDirectory.Application.Common;
 using LocalBusinessDirectory.Application.Notifications;
+using LocalBusinessDirectory.Application.Resources;
 using LocalBusinessDirectory.Domain.Identity;
 
 namespace LocalBusinessDirectory.Application.Identity;
 
+/// <summary>Inicio de sesión y vinculación de cuentas externas.</summary>
 public interface IExternalAuthService
 {
+    /// <summary>Inicia sesión con una cuenta externa.</summary>
+    /// <param name="identity">Identidad externa.</param>
+    /// <param name="persistent">Si la sesión es persistente.</param>
+    /// <param name="context">Contexto de la petición.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación; si tiene éxito, incluye el valor (<c>ExternalSignInResult</c>).</returns>
     Task<Result<ExternalSignInResult>> SignInAsync(ExternalIdentity identity, bool persistent, RequestContext context, CancellationToken cancellationToken = default);
+
+    /// <summary>Vincula una cuenta externa.</summary>
+    /// <param name="userId">Identificador del usuario.</param>
+    /// <param name="identity">Identidad externa.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación, con los errores si no se pudo completar.</returns>
     Task<Result> LinkAsync(Guid userId, ExternalIdentity identity, CancellationToken cancellationToken = default);
+
+    /// <summary>Desvincula una cuenta externa.</summary>
+    /// <param name="userId">Identificador del usuario.</param>
+    /// <param name="provider">Proveedor externo.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Resultado de la operación, con los errores si no se pudo completar.</returns>
     Task<Result> UnlinkAsync(Guid userId, string provider, CancellationToken cancellationToken = default);
 }
 
+/// <summary>Implementación de <see cref="IExternalAuthService"/>.</summary>
+/// <param name="users">Dependencia <see cref="IUserRepository"/>.</param>
+/// <param name="externalLogins">Dependencia <see cref="IExternalLoginRepository"/>.</param>
+/// <param name="authService">Dependencia <see cref="IAuthService"/>.</param>
+/// <param name="adminBootstrap">Dependencia <see cref="IAdminBootstrapService"/>.</param>
+/// <param name="unitOfWork">Dependencia <see cref="IUnitOfWork"/>.</param>
+/// <param name="clock">Dependencia <see cref="IClock"/>.</param>
 public sealed class ExternalAuthService(
     IUserRepository users,
     IExternalLoginRepository externalLogins,
@@ -19,15 +46,23 @@ public sealed class ExternalAuthService(
     IUnitOfWork unitOfWork,
     IClock clock) : IExternalAuthService
 {
+    private readonly IUserRepository _users = users ?? throw new ArgumentNullException(nameof(users));
+    private readonly IExternalLoginRepository _externalLogins = externalLogins ?? throw new ArgumentNullException(nameof(externalLogins));
+    private readonly IAuthService _authService = authService ?? throw new ArgumentNullException(nameof(authService));
+    private readonly IAdminBootstrapService _adminBootstrap = adminBootstrap ?? throw new ArgumentNullException(nameof(adminBootstrap));
+    private readonly IUnitOfWork _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
+    private readonly IClock _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+
+    /// <inheritdoc />
     public async Task<Result<ExternalSignInResult>> SignInAsync(ExternalIdentity identity, bool persistent, RequestContext context, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(identity.Provider) || string.IsNullOrWhiteSpace(identity.ProviderKey))
         {
-            return Result<ExternalSignInResult>.Invalid("No se pudo obtener la identidad del proveedor.");
+            return Result<ExternalSignInResult>.Invalid(ErrorMessages.NoSePudoObtenerLaIdentidadDelProveedor);
         }
 
-        var now = clock.UtcNow;
-        var existing = await externalLogins.FindAsync(identity.Provider, identity.ProviderKey, cancellationToken);
+        var now = _clock.UtcNow;
+        var existing = await _externalLogins.FindAsync(identity.Provider, identity.ProviderKey, cancellationToken).ConfigureAwait(false);
         if (existing is not null)
         {
             var linkedUser = existing.User;
@@ -38,18 +73,18 @@ public sealed class ExternalAuthService(
 
             existing.LastUsedAt = now;
             linkedUser.RegisterSuccessfulLogin(now);
-            var session = await authService.CreateSessionAsync(linkedUser, persistent, identity.Provider, context, cancellationToken);
+            var session = await _authService.CreateSessionAsync(linkedUser, persistent, identity.Provider, context, cancellationToken).ConfigureAwait(false);
             return Result.Success(new ExternalSignInResult(ExternalSignInStatus.SignedIn, session, linkedUser.Email, false));
         }
 
         if (!EmailQueue.IsValidAddress(identity.Email))
         {
-            return Result<ExternalSignInResult>.Invalid("El proveedor no compartió un correo electrónico válido. Autoriza el acceso al correo e inténtalo de nuevo.");
+            return Result<ExternalSignInResult>.Invalid(ErrorMessages.ElProveedorNoCompartioUnCorreoElectronicoValido);
         }
 
         var email = identity.Email!.Trim();
         var normalized = User.NormalizeEmail(email);
-        var user = await users.FindByNormalizedEmailAsync(normalized, cancellationToken);
+        var user = await _users.FindByNormalizedEmailAsync(normalized, cancellationToken).ConfigureAwait(false);
 
         if (user is not null)
         {
@@ -66,7 +101,7 @@ public sealed class ExternalAuthService(
 
             AddLogin(user.Id, identity, now);
             user.RegisterSuccessfulLogin(now);
-            var linkedSession = await authService.CreateSessionAsync(user, persistent, identity.Provider, context, cancellationToken);
+            var linkedSession = await _authService.CreateSessionAsync(user, persistent, identity.Provider, context, cancellationToken).ConfigureAwait(false);
             return Result.Success(new ExternalSignInResult(ExternalSignInStatus.SignedIn, linkedSession, email, false));
         }
 
@@ -79,37 +114,39 @@ public sealed class ExternalAuthService(
             EmailVerifiedAt = identity.EmailVerified ? now : null,
             LastLoginAt = now
         };
-        users.Add(newUser);
+        _users.Add(newUser);
         AddLogin(newUser.Id, identity, now);
-        await adminBootstrap.ApplyAsync(newUser, cancellationToken);
-        var newSession = await authService.CreateSessionAsync(newUser, persistent, identity.Provider, context, cancellationToken);
+        await _adminBootstrap.ApplyAsync(newUser, cancellationToken).ConfigureAwait(false);
+        var newSession = await _authService.CreateSessionAsync(newUser, persistent, identity.Provider, context, cancellationToken).ConfigureAwait(false);
         return Result.Success(new ExternalSignInResult(ExternalSignInStatus.SignedIn, newSession, email, true));
     }
 
+    /// <inheritdoc />
     public async Task<Result> LinkAsync(Guid userId, ExternalIdentity identity, CancellationToken cancellationToken = default)
     {
-        var existing = await externalLogins.FindAsync(identity.Provider, identity.ProviderKey, cancellationToken);
+        var existing = await _externalLogins.FindAsync(identity.Provider, identity.ProviderKey, cancellationToken).ConfigureAwait(false);
         if (existing is not null)
         {
             return existing.UserId == userId
                 ? Result.Success()
-                : Result.Invalid("Esta cuenta del proveedor ya está vinculada a otro usuario.");
+                : Result.Invalid(ErrorMessages.EstaCuentaDelProveedorYaEstaVinculadaA);
         }
 
-        var logins = await externalLogins.ListByUserAsync(userId, cancellationToken);
+        var logins = await _externalLogins.ListByUserAsync(userId, cancellationToken).ConfigureAwait(false);
         if (logins.Any(l => l.Provider == identity.Provider))
         {
-            return Result.Invalid("Ya tienes una cuenta de este proveedor vinculada.");
+            return Result.Invalid(ErrorMessages.YaTienesUnaCuentaDeEsteProveedorVinculada);
         }
 
-        AddLogin(userId, identity, clock.UtcNow);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        AddLogin(userId, identity, _clock.UtcNow);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 
+    /// <inheritdoc />
     public async Task<Result> UnlinkAsync(Guid userId, string provider, CancellationToken cancellationToken = default)
     {
-        var user = await users.FindWithDetailsAsync(userId, cancellationToken);
+        var user = await _users.FindWithDetailsAsync(userId, cancellationToken).ConfigureAwait(false);
         if (user is null)
         {
             return Result.NotFound();
@@ -118,21 +155,21 @@ public sealed class ExternalAuthService(
         var login = user.ExternalLogins.FirstOrDefault(l => l.Provider == provider);
         if (login is null)
         {
-            return Result.NotFound("El proveedor no está vinculado.");
+            return Result.NotFound(ErrorMessages.ElProveedorNoEstaVinculado);
         }
 
         if (user.Password is null && user.ExternalLogins.Count <= 1)
         {
-            return Result.Invalid("No puedes desvincular tu único método de acceso. Crea primero una contraseña.");
+            return Result.Invalid(ErrorMessages.NoPuedesDesvincularTuUnicoMetodoDeAcceso);
         }
 
-        externalLogins.Remove(login);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        _externalLogins.Remove(login);
+        await _unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 
     private void AddLogin(Guid userId, ExternalIdentity identity, DateTime now) =>
-        externalLogins.Add(new ExternalLogin
+        _externalLogins.Add(new ExternalLogin
         {
             UserId = userId,
             Provider = identity.Provider,

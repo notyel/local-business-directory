@@ -1,0 +1,34 @@
+@model LocalBusinessDirectory.Web.ViewComponents.FlashPopupModel
+@*
+    Componente FlashPopup (ViewComponents/FlashPopupViewComponent.cs). Mensajes de resultado como ventana emergente
+    centrada. Sin JavaScript se ve como un aviso fijo en la página; con JS (features/flash-popup.js) se abre como modal.
+*@
+<dialog class="flash-popup" open data-flash-popup aria-labelledby="flash-title" aria-describedby="flash-message">
+    <div class="flash-card">
+        <span class="flash-icon @(Model.IsError ? "flash-icon-error" : "flash-icon-success")" aria-hidden="true">
+            @if (Model.IsError)
+            {
+                <svg viewBox="0 0 24 24" class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path class="flash-icon-path" pathLength="1" d="M12 7v6" /><path d="M12 17h.01" /></svg>
+            }
+            else
+            {
+                <svg viewBox="0 0 24 24" class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path class="flash-icon-path" pathLength="1" d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+            }
+        </span>
+        <h2 id="flash-title" class="font-display text-xl font-extrabold">@(Model.IsError ? "No pudimos completarlo" : "¡Listo!")</h2>
+        <div id="flash-message" class="mt-2 space-y-2 text-[15px] leading-relaxed text-gris-600">
+            @if (Model.Error is not null)
+            {
+                <p>@Model.Error</p>
+            }
+            @if (Model.Success is not null)
+            {
+                <p>@Model.Success</p>
+            }
+        </div>
+        <form method="dialog" class="mt-6">
+            <button type="submit" class="@(Model.IsError ? "btn-dark" : "btn-primary") w-full" autofocus>Entendido</button>
+        </form>
+        <button type="button" class="flash-close" data-flash-popup-close aria-label="Cerrar"><partial name="UI/_Icon" model='"x"' /></button>
+    </div>
+</dialog>

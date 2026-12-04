@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ConflictoDeConcurrenciaEn" xml:space="preserve">
+    <value>Conflicto de concurrencia en {Method} {Path}.</value>
+  </data>
+  <data name="ErrorAlDetenerTailwind" xml:space="preserve">
+    <value>Error al detener Tailwind.</value>
+  </data>
+  <data name="ErrorNoControladoEn" xml:space="preserve">
+    <value>Error no controlado en {Path}</value>
+  </data>
+  <data name="NoSePudoIniciarNpmRunWatchCss" xml:space="preserve">
+    <value>No se pudo iniciar 'npm run watch:css'.</value>
+  </data>
+  <data name="TailwindEnModoWatchStylesAppCssY" xml:space="preserve">
+    <value>Tailwind en modo watch (Styles/app.css y Styles/features → wwwroot/css).</value>
+  </data>
+  <data name="TailwindNoSeVigilaFaltaNodeModulesEjecuta" xml:space="preserve">
+    <value>Tailwind no se vigila: falta node_modules (ejecuta 'npm install' en {Root}).</value>
+  </data>
+</root>

@@ -1,7 +1,7 @@
 @model BusinessCardDto
 @{
     // Tarjeta única para negocios y lugares de interés (docs/design/04-sistema-diseno.md §6): galería deslizable y
-    // los datos que deciden el clic (calificación, precio, horario, reseña citada, servicios) sin abrir la ficha.
+    // los datos que deciden el clic (calificación, precio, horario, servicios) sin abrir la ficha.
 }
 <article class="card group relative flex flex-col overflow-hidden transition hover:border-gris-300 hover:shadow-md" data-business-card data-id="@Model.Id" data-lat="@Model.Latitude.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-lng="@Model.Longitude.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-name="@Model.Name" data-url="@Model.Url">
     <div class="relative aspect-[4/3]">
@@ -11,7 +11,7 @@
         <div class="flex items-start gap-3">
             @if (Model.LogoUrl is not null && !Model.IsPlace)
             {
-                <img src="@Model.LogoUrl" alt="Logo de @Model.Name" loading="lazy" width="48" height="48" class="relative z-10 -mt-10 h-12 w-12 rounded-full border-2 border-white bg-white object-cover shadow-sm" />
+                <img src="@Model.LogoUrl" alt="Logo de @Model.Name" loading="lazy" width="80" height="80" class="relative z-10 -mt-12 h-20 w-20 shrink-0 rounded-2xl border-[3px] border-white bg-white object-cover shadow-md" />
             }
             <h3 class="line-clamp-2 min-w-0 flex-1 font-display text-[17px] leading-snug font-bold text-carbon">
                 <a href="@Model.Url" class="after:absolute after:inset-0 after:content-['']">@Model.Name</a>

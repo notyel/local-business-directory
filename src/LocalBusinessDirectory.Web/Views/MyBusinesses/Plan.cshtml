@@ -10,10 +10,15 @@
     var paid = plans.Where(p => !p.IsDefault).ToList();
     // Recomendado: el plan de pago más económico con estadísticas avanzadas (o el primero de pago).
     var recommended = paid.Where(p => p.IncludesAnalytics).MinBy(p => p.MonthlyPriceCop) ?? paid.FirstOrDefault();
-    IEnumerable<(bool On, string Text)> Features(int photos, int services, bool analytics, int boost) =>
+    IEnumerable<(bool On, string Text)> Features(int photos, int services, bool analytics, int boost, int productImages, bool reviewPhotos, int layouts, bool seo, int categories) =>
     [
         (true, $"{Format.Plural(photos, "foto", "fotos")} en la galería"),
+        (true, layouts switch { <= 1 => "Galería Esencial", 2 => "Galerías Esencial y Editorial", _ => "Galerías Esencial, Editorial, Cinemática y Portada" }),
         (true, $"{Format.Plural(services, "servicio", "servicios")} o productos"),
+        (productImages > 0, productImages switch { 0 => "Productos sin fotos", 1 => "1 foto por producto o servicio", _ => $"Hasta {productImages} fotos por producto o servicio" }),
+        (categories > 0, categories > 0 ? $"Menú organizado en hasta {categories} categorías" : "Menú sin categorías"),
+        (reviewPhotos, reviewPhotos ? "Reseñas de clientes con fotos" : "Reseñas solo con texto"),
+        (seo, seo ? "Visibilidad en buscadores (Google): ficha enriquecida" : "Visibilidad básica en buscadores"),
         (true, analytics ? "Estadísticas avanzadas con gráfica diaria" : "Estadísticas básicas de 30 días"),
         (boost > 0, boost > 0 ? "Prioridad en los resultados de búsqueda" : "Sin prioridad en búsquedas")
     ];
@@ -35,7 +40,7 @@
         </p>
     </div>
     <ul class="grid gap-2 text-sm sm:grid-cols-2">
-        @foreach (var (on, text) in Features(current.MaxGalleryPhotos, current.MaxServices, current.IncludesAnalytics, current.SearchBoost))
+        @foreach (var (on, text) in Features(current.MaxGalleryPhotos, current.MaxServices, current.IncludesAnalytics, current.SearchBoost, current.MaxProductImages, current.AllowsReviewPhotos, current.GalleryLayouts, current.SearchEngineVisibility, current.MaxProductCategories))
         {
             <li class="flex items-center gap-2 @(on ? "text-white" : "text-gris-400")"><span class="@(on ? "text-amarillo-400" : "text-gris-500")"><partial name="UI/_Icon" model='on ? "check" : "x"' /></span>@text</li>
         }
@@ -77,7 +82,7 @@
                     }
                 </p>
                 <ul class="mt-4 grid gap-2.5 text-sm">
-                    @foreach (var (on, text) in Features(plan.MaxGalleryPhotos, plan.MaxServices, plan.IncludesAnalytics, plan.SearchBoost))
+                    @foreach (var (on, text) in Features(plan.MaxGalleryPhotos, plan.MaxServices, plan.IncludesAnalytics, plan.SearchBoost, plan.MaxProductImages, plan.AllowsReviewPhotos, plan.GalleryLayouts, plan.SearchEngineVisibility, plan.MaxProductCategories))
                     {
                         <li class="flex items-start gap-2 @(on ? "" : "text-gris-500")"><span class="mt-px @(on ? "text-exito-600" : "text-gris-400")"><partial name="UI/_Icon" model='on ? "check" : "x"' /></span>@text</li>
                     }
@@ -183,3 +188,6 @@
         }
     </section>
 </div>
+@section Styles {
+    <css-bundle files="~/css/features/business-plan.css" />
+}

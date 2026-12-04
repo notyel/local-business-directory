@@ -1,0 +1,88 @@
+/* Plantillas de galería de la ficha (beneficio por plan), selector de plantilla y fotos de productos. */
+@reference "../reference.css";
+@layer components {
+  .gl-tile { @apply relative block min-h-0 overflow-hidden bg-gris-100; }
+  .gl-tile img { @apply h-full w-full object-cover transition duration-500 ease-out; }
+  .gl-tile:hover img { @apply scale-[1.04]; }
+  .gl-cap { @apply absolute bottom-3 left-3 max-w-[calc(100%-1.5rem)] truncate rounded-lg bg-carbon/75 px-2.5 py-1.5 text-[13px] font-medium text-white; }
+  .gl-cap-hover { @apply opacity-0 transition-opacity duration-200; }
+  .gl-tile:hover .gl-cap-hover, .gl-tile:focus-visible .gl-cap-hover { @apply opacity-100; }
+  .gl-eyebrow { @apply text-xs font-semibold uppercase tracking-[0.14em] text-amarillo-300; }
+  .gl-credit:empty { @apply hidden; }
+
+  /* Créditos de fotos de terceros (atribución que exigen las licencias libres) */
+  .gl-credits { @apply text-xs text-gris-600; }
+  .gl-credits summary { @apply inline-flex min-h-8 cursor-pointer items-center gap-1 font-medium text-gris-600 hover:text-carbon; }
+
+  /* Esencial: cuadrícula pareja con bordes finos */
+  .gl-essential { @apply grid grid-cols-2 gap-1 overflow-hidden rounded-2xl sm:grid-cols-3; }
+  .gl-essential .gl-tile { @apply aspect-[4/3]; }
+
+  /* Editorial: una protagonista, una panorámica y dos pequeñas; el resto se ve en el visor */
+  .gl-editorial { @apply grid h-80 grid-cols-[1.5fr_1fr_1fr] grid-rows-2 gap-1 overflow-hidden rounded-2xl sm:h-[28rem]; }
+  .gl-editorial > :first-child { @apply row-span-2; }
+  .gl-editorial[data-count="1"] { @apply grid-cols-1 grid-rows-1; }
+  .gl-editorial[data-count="2"] { @apply grid-cols-2 grid-rows-1; }
+  .gl-editorial[data-count="2"] > :first-child { @apply row-span-1; }
+  .gl-editorial[data-count="3"] { @apply grid-cols-[1.5fr_1fr]; }
+  .gl-editorial[data-count="4"] > :nth-child(2) { @apply col-span-2; }
+  .gl-more { @apply absolute inset-0 flex flex-col items-center justify-center gap-0.5 bg-carbon/60 text-white; }
+
+  /* Cinemática: carrusel oscuro a lo ancho con la siguiente foto asomándose */
+  .gl-cine { @apply relative overflow-hidden rounded-[20px] bg-[#0E0F12] py-5 pl-5 text-white sm:py-6 sm:pl-6; }
+  .gl-cine-top { @apply mb-4 flex items-center gap-4 pr-5 sm:pr-6; }
+  .gl-segs { @apply flex flex-1 gap-1.5; }
+  .gl-seg { @apply h-[3px] flex-1 rounded-full bg-gris-700 transition-colors; }
+  .gl-seg.is-past { @apply bg-gris-400; }
+  .gl-seg.is-on { @apply bg-amarillo-400; }
+  .gl-cine-count { @apply text-[13px] font-semibold text-gris-300 tabular-nums; }
+  .gl-cine-track { @apply flex snap-x snap-mandatory gap-3.5 overflow-x-auto scroll-smooth pr-5 sm:pr-6; scrollbar-width: none; }
+  .gl-cine-track::-webkit-scrollbar { display: none; }
+  .gl-cine-slide { @apply relative w-[86%] shrink-0 snap-start overflow-hidden rounded-2xl bg-gris-800 sm:w-[78%]; }
+  .gl-cine-slide img { @apply aspect-[16/10] w-full object-cover; }
+  .gl-cine-cap { @apply pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0E0F12]/85 to-transparent px-5 pb-5 pt-16; }
+  .gl-cine-nav { @apply absolute bottom-10 right-8 hidden gap-2.5 sm:flex; }
+  .gl-nav { @apply flex h-12 w-12 items-center justify-center rounded-full bg-white text-carbon shadow-[0_8px_24px_rgba(0,0,0,.35)] transition hover:scale-105; }
+
+  /* Portada: escenario oscuro, foto grande con su nombre y tira de miniaturas */
+  .gl-cover { @apply flex flex-col gap-4 rounded-[20px] bg-carbon p-4 text-white sm:p-6; }
+  .gl-cover-main { @apply grid gap-5 md:grid-cols-[minmax(0,1fr)_13rem]; }
+  .gl-stage { @apply block overflow-hidden rounded-xl bg-gris-800; }
+  .gl-stage img { @apply aspect-[16/10] w-full object-cover; }
+  .gl-cover-side { @apply flex flex-col justify-between gap-5 md:py-1.5; }
+  .gl-ring { @apply flex h-11 w-11 items-center justify-center rounded-full border border-gris-600 text-white transition hover:border-white; }
+  .gl-thumbs { @apply flex gap-2 overflow-x-auto pb-1; scrollbar-width: none; }
+  .gl-thumb { @apply block h-14 w-20 shrink-0 overflow-hidden rounded-lg opacity-45 outline-offset-2 transition-opacity hover:opacity-80 sm:h-16 sm:w-24; }
+  .gl-thumb[aria-current="true"] { @apply opacity-100 outline outline-2 outline-white; }
+  .gl-thumb img { @apply h-full w-full object-cover; }
+
+  /* Selector de plantilla en Mis negocios › Fotos: vista previa con las fotos del propio negocio */
+  .gl-option { @apply relative flex cursor-pointer flex-col gap-3.5 rounded-2xl border border-gris-200 bg-white p-3.5 transition hover:border-gris-400; }
+  .gl-option:has(input:checked) { @apply border-2 border-carbon p-[13px] shadow-[0_8px_24px_rgba(23,25,29,.08)]; }
+  .gl-option[aria-disabled="true"] { @apply cursor-default hover:border-gris-200; }
+  .gl-preview { @apply grid h-44 gap-[3px] overflow-hidden rounded-[10px] bg-gris-100; }
+  .gl-preview > * { @apply min-h-0 min-w-0 bg-gris-200; }
+  .gl-preview img { @apply h-full w-full object-cover; }
+  .gl-preview-grid { @apply grid-cols-3 grid-rows-2; }
+  .gl-preview-mosaic { @apply grid-cols-[1.5fr_1fr_1fr] grid-rows-2; }
+  .gl-preview-mosaic > :first-child { @apply row-span-2; }
+  .gl-preview-mosaic > :nth-child(2) { @apply col-span-2; }
+  .gl-preview-spotlight { @apply grid-cols-[minmax(0,1fr)_5.5rem] grid-rows-[minmax(0,1fr)_2rem] gap-2 bg-carbon p-2.5; }
+  .gl-preview-spotlight > * { @apply rounded-md bg-gris-700; }
+  .gl-preview-spotlight .gl-preview-strip { @apply col-span-2 grid grid-cols-6 gap-1 bg-transparent; }
+  .gl-preview-strip > * { @apply rounded-[3px] bg-gris-700 opacity-45; }
+  .gl-preview-strip > :first-child { @apply opacity-100 outline outline-1 outline-white; }
+  .gl-preview-carousel { @apply grid-cols-[minmax(0,1fr)_4rem] grid-rows-[3px_minmax(0,1fr)] gap-2 bg-[#0E0F12] py-2.5 pl-2.5; }
+  .gl-preview-carousel > * { @apply rounded-md bg-gris-700; }
+  .gl-preview-carousel > :last-child { @apply rounded-r-none opacity-50; }
+  .gl-preview-carousel .gl-preview-segs { @apply col-span-2 grid grid-cols-8 gap-[3px] bg-transparent pr-2.5; }
+  .gl-preview-segs > * { @apply rounded-sm bg-gris-700; }
+  .gl-preview-segs > :first-child { @apply bg-amarillo-400; }
+  .gl-badge-premium { @apply bg-carbon text-amarillo-400; }
+
+  /* Catálogo de productos con foto */
+  .product-thumb { @apply block h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-gris-100 sm:h-20 sm:w-20; }
+  .product-thumb img { @apply h-full w-full object-cover; }
+  .product-extra { @apply block h-8 w-8 overflow-hidden rounded-md ring-1 ring-gris-200; }
+  .product-extra img { @apply h-full w-full object-cover; }
+}

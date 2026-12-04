@@ -31,6 +31,8 @@
 
     string Stats(bool analytics) => analytics ? "Diarias y por tipo de contacto" : "Básicas de 30 días";
     string Boost(int boost) => boost > 0 ? $"Impulso x{boost}" : "Estándar";
+    string Gallery(int layouts) => layouts switch { <= 1 => "Galería Esencial", 2 => "Galerías Esencial y Editorial", _ => "Galerías Esencial, Editorial, Cinemática y Portada" };
+    string ProductPhotos(int max) => max switch { 0 => "Sin fotos", 1 => "1 foto por producto", _ => $"Hasta {max} fotos por producto" };
 
     var faqs = new List<(string Group, string Question, string Answer)>();
     faqs.Add(("Planes", $"¿Cuánto cuesta publicar mi negocio en {site}?",
@@ -173,7 +175,12 @@
                     </p>
                     <ul class="mt-4 mb-6 space-y-2 text-sm">
                         <li>✓ Hasta @plan.MaxGalleryPhotos fotos en la galería</li>
+                        <li>✓ @Gallery(plan.GalleryLayouts)</li>
                         <li>✓ Hasta @plan.MaxServices servicios o productos</li>
+                        <li>@(plan.MaxProductImages > 0 ? $"✓ {ProductPhotos(plan.MaxProductImages)}" : "• Productos sin fotos")</li>
+                        <li>@(plan.MaxProductCategories > 0 ? $"✓ Menú organizado en hasta {plan.MaxProductCategories} categorías" : "• Menú sin categorías")</li>
+                        <li>@(plan.AllowsReviewPhotos ? "✓ Reseñas de clientes con fotos" : "• Reseñas solo con texto")</li>
+                        <li>@(plan.SearchEngineVisibility ? "✓ Visibilidad en buscadores (Google)" : "• Visibilidad básica en buscadores")</li>
                         <li>@(plan.IncludesAnalytics ? "✓ Estadísticas diarias y por tipo de contacto" : "• Estadísticas básicas de 30 días")</li>
                         <li>@(plan.SearchBoost > 0 ? $"✓ Impulso x{plan.SearchBoost} en resultados" : "• Posicionamiento estándar")</li>
                     </ul>
@@ -208,7 +215,12 @@
                     <tbody>
                         <tr><th scope="row" class="bg-white text-sm font-medium tracking-normal normal-case text-gris-800">Precio mensual</th>@foreach (var plan in plans) { <td>@(plan.MonthlyPriceCop == 0 ? "Gratis" : Price(plan.MonthlyPriceCop))</td> }</tr>
                         <tr><th scope="row" class="bg-white text-sm font-medium tracking-normal normal-case text-gris-800">Fotos en la galería</th>@foreach (var plan in plans) { <td>Hasta @plan.MaxGalleryPhotos</td> }</tr>
+                        <tr><th scope="row" class="bg-white text-sm font-medium tracking-normal normal-case text-gris-800">Plantillas de galería</th>@foreach (var plan in plans) { <td>@Gallery(plan.GalleryLayouts)</td> }</tr>
                         <tr><th scope="row" class="bg-white text-sm font-medium tracking-normal normal-case text-gris-800">Servicios o productos</th>@foreach (var plan in plans) { <td>Hasta @plan.MaxServices</td> }</tr>
+                        <tr><th scope="row" class="bg-white text-sm font-medium tracking-normal normal-case text-gris-800">Fotos de productos</th>@foreach (var plan in plans) { <td>@ProductPhotos(plan.MaxProductImages)</td> }</tr>
+                        <tr><th scope="row" class="bg-white text-sm font-medium tracking-normal normal-case text-gris-800">Categorías del menú</th>@foreach (var plan in plans) { <td>@(plan.MaxProductCategories > 0 ? $"Hasta {plan.MaxProductCategories}" : "No")</td> }</tr>
+                        <tr><th scope="row" class="bg-white text-sm font-medium tracking-normal normal-case text-gris-800">Reseñas con fotos</th>@foreach (var plan in plans) { <td>@(plan.AllowsReviewPhotos ? "Sí" : "No")</td> }</tr>
+                        <tr><th scope="row" class="bg-white text-sm font-medium tracking-normal normal-case text-gris-800">Visibilidad en buscadores</th>@foreach (var plan in plans) { <td>@(plan.SearchEngineVisibility ? "Ficha enriquecida en Google" : "Básica")</td> }</tr>
                         <tr><th scope="row" class="bg-white text-sm font-medium tracking-normal normal-case text-gris-800">Estadísticas</th>@foreach (var plan in plans) { <td>@Stats(plan.IncludesAnalytics)</td> }</tr>
                         <tr><th scope="row" class="bg-white text-sm font-medium tracking-normal normal-case text-gris-800">Posición en búsquedas</th>@foreach (var plan in plans) { <td>@Boost(plan.SearchBoost)</td> }</tr>
                         <tr><th scope="row" class="bg-white text-sm font-medium tracking-normal normal-case text-gris-800">Ficha con mapa, horarios, WhatsApp y reseñas</th>@foreach (var plan in plans) { <td>Sí</td> }</tr>

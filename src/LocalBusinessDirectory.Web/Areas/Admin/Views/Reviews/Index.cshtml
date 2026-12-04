@@ -56,3 +56,6 @@
     </ul>
     <partial name="Navigation/_Pager" model='new PagerModel(Model.Page, Model.TotalPages, p => QueryHelpers.Replace(Context.Request, "pagina", p.ToString()))' />
 </div>
+@section Styles {
+    <css-bundle files="~/css/features/reviews.css" />
+}

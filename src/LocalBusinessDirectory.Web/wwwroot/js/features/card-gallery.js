@@ -23,11 +23,12 @@ function sync(gallery) {
 
 document.addEventListener('click', (event) => {
   const button = event.target.closest('[data-gallery-prev], [data-gallery-next]');
-  if (!button) {
+  // Los botones de la galería de la ficha (gallery-layouts.js) usan los mismos atributos: solo se atienden los de tarjetas.
+  const gallery = button?.closest('[data-card-gallery]');
+  if (!gallery) {
     return;
   }
   event.preventDefault();
-  const gallery = button.closest('[data-card-gallery]');
   const track = gallery.querySelector('[data-gallery-track]');
   const step = button.hasAttribute('data-gallery-next') ? 1 : -1;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

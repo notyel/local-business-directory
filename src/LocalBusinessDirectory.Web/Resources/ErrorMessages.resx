@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="CorreoInvalido" xml:space="preserve">
+    <value>Correo inválido.</value>
+  </data>
+  <data name="ElProveedorNoDevolvioUnaIdentidadValida" xml:space="preserve">
+    <value>El proveedor no devolvió una identidad válida.</value>
+  </data>
+  <data name="FaltaAnalyticsVisitorHashKeyClaveSecretaParaAnonimizarVisitantes" xml:space="preserve">
+    <value>Falta 'Analytics:VisitorHashKey' (clave secreta para anonimizar visitantes). Ver docs/development/setup.md.</value>
+  </data>
+  <data name="IdentidadInvalida" xml:space="preserve">
+    <value>Identidad inválida.</value>
+  </data>
+  <data name="IndexacionTerminadaConArchivoSConErroresRevisa" xml:space="preserve">
+    <value>Indexación terminada con {0} archivo(s) con errores. Revisa el detalle.</value>
+  </data>
+  <data name="IngresaTuCorreo" xml:space="preserve">
+    <value>Ingresa tu correo.</value>
+  </data>
+  <data name="LaCadenaDeConexionConnectionStringsDefaultNoEs" xml:space="preserve">
+    <value>La cadena de conexión 'ConnectionStrings:Default' no es válida: {0}</value>
+  </data>
+  <data name="LaCadenaDeConexionConnectionStringsDefaultNoIndica" xml:space="preserve">
+    <value>La cadena de conexión 'ConnectionStrings:Default' no indica el servidor (Host).</value>
+  </data>
+  <data name="LaHojaDeEstiloDelBundleNoExiste" xml:space="preserve">
+    <value>La hoja de estilo '{0}' del bundle no existe en wwwroot.</value>
+  </data>
+  <data name="NoSePudoCompletarElInicioDeSesion" xml:space="preserve">
+    <value>No se pudo completar el inicio de sesión con el proveedor externo.</value>
+  </data>
+  <data name="NoSePudoVincularLaCuentaExterna" xml:space="preserve">
+    <value>No se pudo vincular la cuenta externa.</value>
+  </data>
+  <data name="OtraIndexacionEstaEnCursoIntentaDeNuevo" xml:space="preserve">
+    <value>Otra indexación está en curso. Intenta de nuevo en unos segundos.</value>
+  </data>
+  <data name="PuedesAdjuntarHastaFotosPorResena" xml:space="preserve">
+    <value>Puedes adjuntar hasta {0} fotos por reseña.</value>
+  </data>
+  <data name="SeleccionaUnaImagen" xml:space="preserve">
+    <value>Selecciona una imagen.</value>
+  </data>
+  <data name="TuNegocioQuedoEnRevisionPorqueSeParece" xml:space="preserve">
+    <value>Tu negocio quedó en revisión porque se parece a uno existente. Un administrador lo revisará pronto.</value>
+  </data>
+  <data name="UsuarioNoAutenticado" xml:space="preserve">
+    <value>Usuario no autenticado.</value>
+  </data>
+  <data name="VerificaTuCorreoElectronicoParaRegistrarUnNegocio" xml:space="preserve">
+    <value>Verifica tu correo electrónico para registrar un negocio. Revisa tu bandeja de entrada o solicita un nuevo enlace.</value>
+  </data>
+  <data name="YaExisteUnaCuentaConElCorreoIngresa" xml:space="preserve">
+    <value>Ya existe una cuenta con el correo {0}. Ingresa con tu contraseña y vincula {1} desde tu perfil.</value>
+  </data>
+  <data name="NoExisteElPerfilDelUsuario" xml:space="preserve">
+    <value>No existe el perfil del usuario autenticado.</value>
+  </data>
+  <data name="FaltaElSecretoDelProveedor" xml:space="preserve">
+    <value>Configura el secreto de Authentication:{0}: hay un identificador de cliente sin su secreto.</value>
+  </data>
+  <data name="FaltaLaCadenaDeConexion" xml:space="preserve">
+    <value>Falta la cadena de conexión 'ConnectionStrings:Default'. Configúrala con 'dotnet user-secrets --project src/LocalBusinessDirectory.Web set "ConnectionStrings:Default" "Host=...;Port=...;Database=...;Username=...;Password=..."' o con la variable de entorno ConnectionStrings__Default. Ver docs/development/setup.md.</value>
+  </data>
+</root>

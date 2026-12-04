@@ -3,6 +3,7 @@ using LocalBusinessDirectory.Application.Analytics;
 using LocalBusinessDirectory.Application.Businesses;
 using LocalBusinessDirectory.Application.Catalog;
 using LocalBusinessDirectory.Application.Common;
+using LocalBusinessDirectory.Application.Content;
 using LocalBusinessDirectory.Application.Directory;
 using LocalBusinessDirectory.Application.Engagement;
 using LocalBusinessDirectory.Application.Geography;
@@ -15,8 +16,12 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace LocalBusinessDirectory.Application;
 
+/// <summary>Registro de los servicios de la capa.</summary>
 public static class DependencyInjection
 {
+    /// <summary>Registra los servicios de aplicación.</summary>
+    /// <param name="services">Colección de servicios.</param>
+    /// <returns>La misma colección, para encadenar llamadas.</returns>
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddMemoryCache();
@@ -52,6 +57,10 @@ public static class DependencyInjection
         services.AddScoped<IAdvertisingService, AdvertisingService>();
         services.AddScoped<IAnalyticsService, AnalyticsService>();
         services.AddScoped<ISeoService, SeoService>();
+
+        services.AddSingleton<IBlogIndexStatus, BlogIndexStatus>();
+        services.AddScoped<IBlogService, BlogService>();
+        services.AddScoped<IBlogTokenProvider, PlanBlogTokenProvider>();
         return services;
     }
 }

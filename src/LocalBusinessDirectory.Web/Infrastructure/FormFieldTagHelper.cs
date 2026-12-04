@@ -17,26 +17,40 @@ namespace LocalBusinessDirectory.Web.Infrastructure;
 /// Atributos: <c>full</c> (ocupa las dos columnas de .form-grid), <c>optional</c>, <c>label</c> (texto propio),
 /// <c>optional-text</c> (por defecto «opcional»).
 /// </summary>
+/// <param name="generator">Dependencia <see cref="IHtmlGenerator"/>.</param>
 [HtmlTargetElement("form-field", Attributes = "asp-for")]
 public sealed class FormFieldTagHelper(IHtmlGenerator generator) : TagHelper
 {
+    private readonly IHtmlGenerator _generator = generator ?? throw new ArgumentNullException(nameof(generator));
+
     internal const string ItemKey = "form-field";
 
+    /// <summary>Propiedad del modelo asociada.</summary>
     [HtmlAttributeName("asp-for")]
     public ModelExpression For { get; set; } = null!;
 
+    /// <summary>Ayuda del campo.</summary>
     public string? Hint { get; set; }
+
+    /// <summary>Etiqueta.</summary>
     public string? Label { get; set; }
+
+    /// <summary>Si ocupa todo el ancho.</summary>
     public bool Full { get; set; }
+
+    /// <summary>Si el campo es opcional.</summary>
     public bool Optional { get; set; }
 
+    /// <summary>Texto que indica que es opcional.</summary>
     [HtmlAttributeName("optional-text")]
     public string OptionalText { get; set; } = "opcional";
 
+    /// <summary>Contexto de la vista.</summary>
     [ViewContext]
     [HtmlAttributeNotBound]
     public ViewContext ViewContext { get; set; } = null!;
 
+    /// <inheritdoc />
     public override async Task ProcessAsync(TagHelperContext context, TagHelperOutput output)
     {
         var fullName = ViewContext.ViewData.TemplateInfo.GetFullHtmlFieldName(For.Name);
@@ -73,7 +87,7 @@ public sealed class FormFieldTagHelper(IHtmlGenerator generator) : TagHelper
             output.PostContent.AppendHtml($"<p id=\"{hintId}\" class=\"hint\">{encoder.Encode(Hint!)}</p>");
         }
 
-        var validation = generator.GenerateValidationMessage(ViewContext, For.ModelExplorer, For.Name, message: null, tag: "span", htmlAttributes: new { @class = "input-error" });
+        var validation = _generator.GenerateValidationMessage(ViewContext, For.ModelExplorer, For.Name, message: null, tag: "span", htmlAttributes: new { @class = "input-error" });
         if (validation is not null)
         {
             output.PostContent.AppendHtml(validation);
@@ -92,8 +106,10 @@ internal sealed record FormFieldInfo(string? HintId, bool HasError);
 [HtmlTargetElement("textarea", Attributes = "asp-for", ParentTag = "form-field")]
 public sealed class FormFieldControlTagHelper : TagHelper
 {
+    /// <inheritdoc />
     public override int Order => 100;
 
+    /// <inheritdoc />
     public override void Process(TagHelperContext context, TagHelperOutput output)
     {
         if (!context.Items.TryGetValue(FormFieldTagHelper.ItemKey, out var value) || value is not FormFieldInfo info)

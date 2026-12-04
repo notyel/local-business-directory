@@ -7,6 +7,9 @@ public static class ColombianPhone
     /// Acepta celulares (3xx xxx xxxx) y fijos (60X xxx xxxx), con o sin indicativo +57.
     /// Devuelve el número en formato E.164 (+57XXXXXXXXXX).
     /// </summary>
+    /// <param name="input">Datos recibidos.</param>
+    /// <param name="e164">Número en formato E.164.</param>
+    /// <returns><c>true</c> si se cumple la condición; en otro caso, <c>false</c>.</returns>
     public static bool TryNormalize(string? input, out string e164)
     {
         e164 = string.Empty;
@@ -37,9 +40,14 @@ public static class ColombianPhone
         return true;
     }
 
+    /// <summary>Indica si el número es celular.</summary>
+    /// <param name="e164">Número en formato E.164.</param>
+    /// <returns><c>true</c> si se cumple la condición; en otro caso, <c>false</c>.</returns>
     public static bool IsMobile(string e164) => e164.StartsWith("+573", StringComparison.Ordinal);
 
     /// <summary>Formato legible: +57 300 123 4567 / +57 605 123 4567.</summary>
+    /// <param name="e164">Número en formato E.164.</param>
+    /// <returns>El texto resultante.</returns>
     public static string Format(string e164)
     {
         if (e164.Length != 13)
@@ -52,8 +60,13 @@ public static class ColombianPhone
     }
 }
 
+/// <summary>Validación de direcciones web.</summary>
 public static class WebUrl
 {
+    /// <summary>Valida y normaliza una dirección web.</summary>
+    /// <param name="input">Datos recibidos.</param>
+    /// <param name="url">Dirección web.</param>
+    /// <returns><c>true</c> si se cumple la condición; en otro caso, <c>false</c>.</returns>
     public static bool TryNormalize(string? input, out string url)
     {
         url = string.Empty;
@@ -80,6 +93,10 @@ public static class WebUrl
     }
 
     /// <summary>Valida que la URL pertenezca a uno de los dominios permitidos (o sus subdominios).</summary>
+    /// <param name="input">Datos recibidos.</param>
+    /// <param name="domains">Dominios permitidos.</param>
+    /// <param name="url">Dirección web.</param>
+    /// <returns><c>true</c> si se cumple la condición; en otro caso, <c>false</c>.</returns>
     public static bool TryNormalizeForDomains(string? input, IReadOnlyCollection<string> domains, out string url)
     {
         if (!TryNormalize(input, out url))
@@ -97,9 +114,18 @@ public static class WebUrl
         return ok;
     }
 
+    /// <summary>Dominios de Facebook.</summary>
     public static readonly string[] FacebookDomains = ["facebook.com", "fb.com"];
+
+    /// <summary>Dominios de Instagram.</summary>
     public static readonly string[] InstagramDomains = ["instagram.com"];
+
+    /// <summary>Dominios de TikTok.</summary>
     public static readonly string[] TikTokDomains = ["tiktok.com"];
+
+    /// <summary>Dominios de X.</summary>
     public static readonly string[] XDomains = ["x.com", "twitter.com"];
+
+    /// <summary>Dominios de YouTube.</summary>
     public static readonly string[] YouTubeDomains = ["youtube.com", "youtu.be"];
 }

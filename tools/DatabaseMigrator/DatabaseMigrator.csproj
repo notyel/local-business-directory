@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Aplica el esquema (migraciones de EF Core) y las semillas de referencia. Lo usa .github/workflows/database-migrations.yml. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>LocalBusinessDirectory.Tools.DatabaseMigrator</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\..\src\LocalBusinessDirectory.Application\LocalBusinessDirectory.Application.csproj" />
+    <ProjectReference Include="..\..\src\LocalBusinessDirectory.Infrastructure\LocalBusinessDirectory.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

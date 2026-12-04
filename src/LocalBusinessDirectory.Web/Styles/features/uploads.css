@@ -1,0 +1,98 @@
+/*
+ * Carga de imágenes (Shared/Forms/_ImageDropzone + js/features/uploads.js) y galería de Mis negocios.
+ * .dropzone(.dropzone-square|-wide|-gallery) > .dropzone-input + .dropzone-area (> .dropzone-preview + .dropzone-prompt) + .dropzone-queue
+ */
+@reference "../reference.css";
+@layer components {
+  .dropzone { @apply relative; }
+  .dropzone-input { @apply sr-only; }
+  .dropzone-area {
+    @apply relative flex cursor-pointer flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-gris-300 bg-gris-50 p-6 text-center transition
+      hover:border-gris-500 hover:bg-white;
+  }
+  .dropzone-input:focus-visible + .dropzone-area { @apply border-carbon ring-3 ring-amarillo-300; }
+  .dropzone.is-dragging .dropzone-area { @apply scale-[1.01] border-amarillo-500 bg-amarillo-50; }
+  .dropzone-square .dropzone-area { @apply mx-auto aspect-square w-full max-w-64; }
+  .dropzone-wide .dropzone-area { @apply h-44 w-full sm:h-auto sm:aspect-[16/6]; }
+  .dropzone-gallery .dropzone-area { @apply min-h-40 py-8; }
+
+  .dropzone-prompt { @apply relative z-10 flex flex-col items-center gap-1.5; }
+  .dropzone-icon { @apply mb-1 flex h-12 w-12 items-center justify-center rounded-full bg-white text-carbon shadow-sm ring-1 ring-gris-200; }
+  .dropzone.is-dragging .dropzone-icon { @apply bg-amarillo-400; }
+  .dropzone-title { @apply font-semibold text-carbon; }
+  .dropzone-sub { @apply text-sm text-gris-600; }
+  .dropzone-link { @apply font-semibold text-carbon underline decoration-amarillo-400 decoration-2 underline-offset-2; }
+  .dropzone-hint { @apply mt-1 max-w-sm text-xs text-gris-600; }
+
+  /* Con imagen (actual o elegida): la vista previa ocupa la zona y el texto pasa a una etiqueta «Cambiar». */
+  .dropzone-preview { @apply absolute inset-0 h-full w-full object-cover; }
+  .dropzone-square .dropzone-preview { @apply bg-white object-contain p-3; }
+  .dropzone.has-preview .dropzone-area { @apply border-solid border-gris-200 bg-white p-0; }
+  .dropzone.has-preview .dropzone-prompt { @apply sr-only; }
+  .dropzone-change { @apply absolute right-3 bottom-3 z-10 hidden items-center gap-1.5 rounded-full bg-carbon/85 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur; }
+  .dropzone-change svg { @apply h-4! w-4!; }
+  .dropzone.has-preview .dropzone-change { @apply inline-flex; }
+  .dropzone.has-files .dropzone-change { @apply bg-amarillo-400 text-carbon; }
+
+  .dropzone-error { @apply mt-2 rounded-xl bg-rojo-50 px-3.5 py-2.5 text-sm font-medium text-rojo-800; }
+
+  /* Lista de fotos por subir, con progreso */
+  .dropzone-queue { @apply mt-3 grid gap-2 sm:grid-cols-2; }
+  .dropzone-item { @apply flex items-center gap-3 rounded-xl border border-gris-200 bg-white p-2 pr-3; --progress: 0%; }
+  .dropzone-item img { @apply h-14 w-14 shrink-0 rounded-lg object-cover; }
+  .dropzone-item-info { @apply min-w-0 flex-1; }
+  .dropzone-item-name { @apply truncate text-sm font-semibold; }
+  .dropzone-item-meta { @apply text-xs text-gris-600; }
+  .dropzone-progress { @apply mt-1.5 hidden h-1.5 overflow-hidden rounded-full bg-gris-100; }
+  .dropzone-progress span { @apply block h-full rounded-full bg-amarillo-400 transition-[width]; width: var(--progress); }
+  .dropzone.is-uploading .dropzone-progress, .dropzone-item.is-ok .dropzone-progress, .dropzone-item.is-error .dropzone-progress { @apply block; }
+  .dropzone-item.is-ok .dropzone-progress span { @apply bg-exito-600; }
+  .dropzone-item.is-error { @apply border-rojo-200 bg-rojo-50; }
+  .dropzone-item.is-error .dropzone-progress span { @apply bg-rojo-500; }
+  .dropzone-item.is-error .dropzone-item-meta { @apply font-medium text-rojo-800; }
+  .dropzone-item-action { @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gris-600 hover:bg-gris-100 hover:text-carbon disabled:opacity-40; }
+  .dropzone-item-action svg, .dropzone-item-status svg { @apply h-4 w-4; }
+  .dropzone-item-status { @apply flex h-7 w-7 shrink-0 items-center justify-center rounded-full; }
+  .dropzone-item.is-ok .dropzone-item-status { @apply bg-exito-600 text-white; }
+  .dropzone-item.is-error .dropzone-item-status { @apply bg-rojo-600 text-white; }
+
+  /* Medidor de uso (fotos del plan) */
+  .meter { @apply h-2 overflow-hidden rounded-full bg-gris-100; }
+  .meter > span { @apply block h-full rounded-full bg-carbon; }
+
+  /* Galería de Mis negocios */
+  .gallery-grid { @apply grid grid-cols-2 gap-4 md:grid-cols-3 2xl:grid-cols-4; }
+  .gallery-item { @apply flex flex-col overflow-hidden rounded-2xl border border-gris-200 bg-white transition hover:shadow-md; }
+  .gallery-thumb { @apply relative aspect-[4/3] overflow-hidden bg-gris-100; }
+  .gallery-thumb img { @apply h-full w-full object-cover transition duration-300; }
+  .gallery-item:hover .gallery-thumb img { @apply scale-[1.03]; }
+  .gallery-position { @apply absolute top-2 left-2 rounded-full bg-carbon/80 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur; }
+  .gallery-item:first-child .gallery-position { @apply bg-amarillo-400 text-carbon; }
+  .gallery-tools {
+    @apply absolute inset-x-0 bottom-0 flex items-center gap-1 bg-gradient-to-t from-carbon/75 to-transparent p-2 pt-8 opacity-100 transition
+      md:translate-y-2 md:opacity-0;
+  }
+  .gallery-item:hover .gallery-tools, .gallery-item:focus-within .gallery-tools { @apply translate-y-0 opacity-100; }
+  .gallery-tool { @apply flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-carbon shadow-sm hover:bg-white focus-visible:ring-2 focus-visible:ring-amarillo-400 focus-visible:outline-none disabled:opacity-35; }
+  .gallery-tool svg { @apply h-[18px]! w-[18px]!; }
+  .gallery-tool-danger { @apply text-rojo-700 hover:bg-rojo-50; }
+  .gallery-caption { @apply flex items-center gap-1 border-t border-gris-100 p-1.5; }
+  .gallery-caption-input { @apply min-h-9 w-full min-w-0 rounded-lg border border-transparent bg-transparent px-2 text-sm text-carbon placeholder:text-gris-500 hover:border-gris-200 focus:border-carbon focus:bg-white focus:ring-2 focus:ring-amarillo-300 focus:outline-none; }
+  .gallery-credit { @apply truncate px-3 pb-2.5 text-xs text-gris-500; }
+  .gallery-credit a { @apply underline-offset-2 hover:text-carbon hover:underline; }
+
+  /* Fotos con licencia libre (lugares de interés): resultados seleccionables */
+  .free-photos { @apply grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4; }
+  .free-photo { @apply relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-gris-200 bg-white transition hover:shadow-md; }
+  .free-photo:has(.free-photo-check:checked) { @apply border-carbon ring-2 ring-amarillo-400; }
+  .free-photo img { @apply aspect-[4/3] w-full bg-gris-100 object-cover; }
+  .free-photo-check { @apply absolute top-2.5 left-2.5 h-5 w-5 accent-carbon; }
+  .free-photo-info { @apply grid gap-0.5 p-3 text-xs text-gris-600; }
+  .free-photo-source { @apply mt-1 inline-flex min-h-8 items-center px-1 text-xs font-medium text-gris-600 underline-offset-2 hover:text-carbon hover:underline; }
+  .gallery-caption-save { @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gris-500 hover:bg-gris-100 hover:text-carbon; }
+  .gallery-caption-save svg { @apply h-4! w-4!; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gallery-thumb img, .dropzone-area { transition: none; }
+}

@@ -7,70 +7,315 @@
 }
 @{
     var s = Model.Services;
+    var baseUrl = $"/mis-negocios/{s.BusinessId}/servicios";
     var atLimit = s.Services.Count >= s.MaxServices;
+    var photoLimit = s.MaxProductImages == 1 ? "1 foto" : $"hasta {s.MaxProductImages} fotos";
+    var showCategories = s.CategoriesEnabled || s.Categories.Count > 0;
+    var categoryAtLimit = s.Categories.Count >= s.MaxCategories;
+    var visible = Model.Visible;
+    var uncategorized = s.Services.Count(x => x.CategoryId is null || s.Categories.All(c => c.Id != x.CategoryId));
+    var filterName = Model.Filter switch
+    {
+        null => "Todos los productos",
+        { } f when f == Guid.Empty => "Sin categoría",
+        { } f => s.Categories.First(c => c.Id == f).Name
+    };
+    string CategoryName(Guid? id) => s.Categories.FirstOrDefault(c => c.Id == id)?.Name ?? "Sin categoría";
 }
-    <section class="card p-6">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-lg font-bold">Servicios y productos</h2>
-            <span class="badge-slate">@s.Services.Count de @s.MaxServices · plan @s.PlanName</span>
-        </div>
-        @if (s.Services.Count == 0)
-        {
-            <p class="mt-4 text-sm text-slate-500">Aún no has agregado servicios.</p>
-        }
-        <ul class="mt-4 space-y-3">
-            @foreach (var item in s.Services)
-            {
-                <li class="rounded-xl border border-slate-200 p-4">
-                    <form method="post" action="/mis-negocios/@s.BusinessId/servicios/@item.Id" class="grid gap-3 sm:grid-cols-6 sm:items-end">
-                        <div class="sm:col-span-2">
-                            <label class="label" for="name-@item.Id">Nombre</label>
-                            <input id="name-@item.Id" name="Name" value="@item.Name" class="input" maxlength="100" required />
-                        </div>
-                        <div class="sm:col-span-2">
-                            <label class="label" for="desc-@item.Id">Descripción</label>
-                            <input id="desc-@item.Id" name="Description" value="@item.Description" class="input" maxlength="500" />
-                        </div>
-                        <div>
-                            <label class="label" for="price-@item.Id">Desde (COP)</label>
-                            <input id="price-@item.Id" name="PriceFrom" value="@item.PriceFrom" type="number" min="0" step="100" class="input" />
-                        </div>
-                        <div>
-                            <label class="label" for="order-@item.Id">Orden</label>
-                            <input id="order-@item.Id" name="SortOrder" value="@item.SortOrder" type="number" min="0" max="1000" class="input" />
-                        </div>
-                        <div class="flex gap-2 sm:col-span-6">
-                            <button type="submit" class="btn-secondary btn-sm">Guardar</button>
-                            <button type="submit" formaction="/mis-negocios/@s.BusinessId/servicios/@item.Id/eliminar" class="btn-ghost btn-sm text-red-600" formnovalidate>Eliminar</button>
-                        </div>
-                    </form>
-                </li>
-            }
-        </ul>
-    </section>
+<div class="flex flex-col gap-6">
+    @if (s.SuggestedCategories.Count > 0)
+    {
+        <section class="menu-suggest" aria-labelledby="h-suggest">
+            <span class="menu-suggest-icon" aria-hidden="true"><partial name="UI/_Icon" model='"list"' /></span>
+            <div class="min-w-0 flex-1">
+                <h2 id="h-suggest" class="font-semibold">Encontramos @Format.Plural(s.SuggestedCategories.Count, "grupo", "grupos") escritos en la descripción de tus productos</h2>
+                <p class="mt-0.5 text-sm text-gris-600">
+                    @string.Join(", ", s.SuggestedCategories.Take(4).Select(g => $"«{g}»"))@(s.SuggestedCategories.Count > 4 ? "…" : "").
+                    Conviértelos en categorías y tu menú público se ordenará solo; la descripción quedará libre para describir el producto.
+                </p>
+            </div>
+            <form method="post" action="@baseUrl/categorias/desde-descripciones" class="shrink-0">
+                <button type="submit" class="btn-primary btn-sm">Crear @Format.Plural(s.SuggestedCategories.Count, "categoría", "categorías")</button>
+            </form>
+        </section>
+    }
 
-    <section class="card mt-6 p-6">
-        <h2 class="text-lg font-bold">Agregar servicio o producto</h2>
+    <div class="@(showCategories ? "menu-admin" : "")">
+        @if (showCategories)
+        {
+            <section class="card p-5" aria-labelledby="h-cats">
+                <div class="flex items-baseline justify-between gap-2">
+                    <h2 id="h-cats" class="font-display text-lg font-bold">Categorías</h2>
+                    @if (s.CategoriesEnabled)
+                    {
+                        <span class="text-xs text-gris-500 tabular-nums">@s.Categories.Count de @s.MaxCategories</span>
+                    }
+                </div>
+                @if (!s.CategoriesEnabled)
+                {
+                    <p class="mt-3 rounded-xl bg-amarillo-50 p-3 text-sm text-amarillo-900">Tu plan @s.PlanName no muestra categorías en la ficha. Las conservamos para cuando vuelvas a un plan que las incluya. <a href="/mis-negocios/@s.BusinessId/plan" class="link">Ver planes</a></p>
+                }
+                else if (!categoryAtLimit)
+                {
+                    <form method="post" action="@baseUrl/categorias" class="mt-3 flex gap-2">
+                        <input type="hidden" name="categoria" value="@Model.FilterKey" />
+                        <label for="new-category" class="sr-only">Nombre de la nueva categoría</label>
+                        <input id="new-category" name="name" class="input min-w-0 flex-1" placeholder="Nueva categoría, ej. Postres" maxlength="40" minlength="2" required />
+                        <button type="submit" class="btn-dark">Crear</button>
+                    </form>
+                }
+
+                <nav class="mt-3 flex flex-col gap-0.5" aria-label="Filtrar productos por categoría">
+                    <a href="@baseUrl" class="menu-cat @(Model.Filter is null ? "is-active" : "")" aria-current="@(Model.Filter is null ? "page" : null)">
+                        <span class="truncate">Todos</span><span class="menu-cat-count">@s.Services.Count</span>
+                    </a>
+                    @for (var i = 0; i < s.Categories.Count; i++)
+                    {
+                        var c = s.Categories[i];
+                        var active = Model.Filter == c.Id;
+                        <div class="menu-cat-row @(active ? "is-active" : "")">
+                            <a href="@baseUrl?categoria=@c.Id" class="menu-cat" aria-current="@(active ? "page" : null)">
+                                <span class="truncate">@c.Name</span><span class="menu-cat-count">@c.ServiceCount</span>
+                            </a>
+                            <details class="menu-cat-menu">
+                                <summary class="btn-ghost btn-icon btn-sm" aria-label="Opciones de @c.Name"><partial name="UI/_Icon" model='"pencil"' /></summary>
+                                <div class="menu-cat-panel">
+                                    <form method="post" action="@baseUrl/categorias/@c.Id" class="flex gap-2">
+                                        <input type="hidden" name="categoria" value="@Model.FilterKey" />
+                                        <label for="rename-@c.Id" class="sr-only">Nuevo nombre de @c.Name</label>
+                                        <input id="rename-@c.Id" name="name" value="@c.Name" class="input min-w-0 flex-1" maxlength="40" minlength="2" required />
+                                        <button type="submit" class="btn-secondary">Guardar</button>
+                                    </form>
+                                    <div class="mt-2 flex flex-wrap items-center gap-1">
+                                        <form method="post" action="@baseUrl/categorias/@c.Id/mover">
+                                            <input type="hidden" name="categoria" value="@Model.FilterKey" />
+                                            <input type="hidden" name="direction" value="-1" />
+                                            <button type="submit" class="btn-ghost btn-sm menu-up" disabled="@(i == 0)" aria-label="Subir @c.Name"><partial name="UI/_Icon" model='"chevron-down"' />Subir</button>
+                                        </form>
+                                        <form method="post" action="@baseUrl/categorias/@c.Id/mover">
+                                            <input type="hidden" name="categoria" value="@Model.FilterKey" />
+                                            <input type="hidden" name="direction" value="1" />
+                                            <button type="submit" class="btn-ghost btn-sm" disabled="@(i == s.Categories.Count - 1)" aria-label="Bajar @c.Name"><partial name="UI/_Icon" model='"chevron-down"' />Bajar</button>
+                                        </form>
+                                        <form method="post" action="@baseUrl/categorias/@c.Id/eliminar" class="ml-auto" data-confirm="¿Eliminar la categoría «@c.Name»? Sus productos quedarán sin categoría.">
+                                            <button type="submit" class="btn-ghost btn-sm text-rojo-700"><partial name="UI/_Icon" model='"trash"' />Eliminar</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </details>
+                        </div>
+                    }
+                    <a href="@baseUrl?categoria=@ServicesViewModel.UncategorizedKey" class="menu-cat menu-cat-loose @(Model.Filter == Guid.Empty ? "is-active" : "")" aria-current="@(Model.Filter == Guid.Empty ? "page" : null)">
+                        <span class="truncate">Sin categoría</span><span class="menu-cat-count">@uncategorized</span>
+                    </a>
+                </nav>
+                <p class="mt-3 text-xs text-gris-500">Las categorías vacías no se muestran en tu ficha. Al eliminar una, sus productos pasan a «Sin categoría».</p>
+            </section>
+        }
+
+        <section class="card overflow-hidden" aria-labelledby="h-products">
+            <div class="flex flex-wrap items-center justify-between gap-3 p-5">
+                <div>
+                    <h2 id="h-products" class="font-display text-lg font-bold">@(showCategories ? filterName : "Servicios y productos")</h2>
+                    <p class="mt-0.5 text-sm text-gris-600">@Format.Plural(visible.Count, "producto", "productos") · @s.Services.Count de @s.MaxServices en tu plan @s.PlanName</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    @if (s.Services.Count > 0)
+                    {
+                        <a href="/negocios/@s.Slug/menu" class="btn-secondary btn-sm" target="_blank" rel="noopener"><partial name="UI/_Icon" model='"eye"' />Ver menú público</a>
+                    }
+                    @if (!atLimit)
+                    {
+                        <a href="#nuevo-producto" class="btn-primary btn-sm"><partial name="UI/_Icon" model='"plus"' />Agregar</a>
+                    }
+                </div>
+            </div>
+
+            @if (s.MaxProductImages > 0)
+            {
+                <p class="border-t border-gris-100 px-5 py-3 text-sm text-gris-600">Tu plan incluye @photoLimit por producto o servicio. Las fotos aparecen en tu ficha junto al precio.</p>
+            }
+            else
+            {
+                <p class="mx-5 mb-4 rounded-xl bg-amarillo-50 p-3 text-sm text-amarillo-900"><strong>Muestra tus productos con fotos.</strong> El plan Profesional incluye 1 foto por producto y el Premium hasta 5. <a href="/mis-negocios/@s.BusinessId/plan" class="link">Ver planes</a></p>
+            }
+
+            @if (s.CategoriesEnabled && s.Categories.Count > 0 && visible.Count > 0)
+            {
+                <form id="bulk-move" method="post" action="@baseUrl/mover" class="menu-bulk">
+                    <input type="hidden" name="categoria" value="@Model.FilterKey" />
+                    <span class="text-sm font-semibold">Marca productos y</span>
+                    <label for="bulk-target" class="text-sm text-gris-300">muévelos a</label>
+                    <select id="bulk-target" name="targetCategory" class="input h-9 w-auto min-w-48 py-0 text-sm">
+                        @foreach (var c in s.Categories)
+                        {
+                            <option value="@c.Id">@c.Name</option>
+                        }
+                        <option value="">Sin categoría</option>
+                    </select>
+                    <button type="submit" class="btn-primary btn-sm">Mover</button>
+                </form>
+            }
+
+            @if (visible.Count == 0)
+            {
+                <p class="border-t border-gris-100 p-5 text-sm text-gris-500">@(s.Services.Count == 0 ? "Aún no has agregado servicios ni productos." : "No hay productos en esta categoría. Márcalos en «Todos» y muévelos aquí.")</p>
+            }
+            <ul>
+                @foreach (var item in visible)
+                {
+                    <li class="menu-item">
+                        <div class="flex items-start gap-3">
+                            @if (s.CategoriesEnabled && s.Categories.Count > 0)
+                            {
+                                <input type="checkbox" form="bulk-move" name="serviceIds" value="@item.Id" class="mt-1 h-5 w-5 shrink-0 accent-carbon" aria-label="Marcar @item.Name" />
+                            }
+                            <span class="menu-item-thumb">
+                                @if (item.Images.Count > 0)
+                                {
+                                    <img src="@item.Images[0].Url" alt="" loading="lazy" width="56" height="56" />
+                                }
+                                else
+                                {
+                                    <partial name="UI/_Icon" model='"photo"' />
+                                }
+                            </span>
+                            <details class="menu-item-edit min-w-0 flex-1">
+                                <summary class="flex cursor-pointer list-none items-start justify-between gap-3">
+                                    <span class="min-w-0">
+                                        <span class="block font-semibold">@item.Name</span>
+                                        <span class="block text-sm text-gris-500">
+                                            @(showCategories && Model.Filter is null ? CategoryName(item.CategoryId) + " · " : "")@Format.Plural(item.Images.Count, "foto", "fotos")@(string.IsNullOrWhiteSpace(item.Description) ? "" : " · " + item.Description)
+                                        </span>
+                                    </span>
+                                    <span class="flex shrink-0 items-center gap-3">
+                                        @if (item.PriceFrom is { } price)
+                                        {
+                                            <span class="font-semibold tabular-nums">@Format.Cop(price)</span>
+                                        }
+                                        <span class="btn-ghost btn-sm"><partial name="UI/_Icon" model='"pencil"' />Editar</span>
+                                    </span>
+                                </summary>
+
+                                <form method="post" action="@baseUrl/@item.Id" class="mt-4 grid gap-3 sm:grid-cols-6 sm:items-end">
+                                    <input type="hidden" name="categoria" value="@Model.FilterKey" />
+                                    <div class="sm:col-span-3">
+                                        <label class="label" for="name-@item.Id">Nombre</label>
+                                        <input id="name-@item.Id" name="Name" value="@item.Name" class="input" maxlength="100" required />
+                                    </div>
+                                    <div class="sm:col-span-3">
+                                        <label class="label" for="desc-@item.Id">Descripción</label>
+                                        <input id="desc-@item.Id" name="Description" value="@item.Description" class="input" maxlength="500" />
+                                    </div>
+                                    @if (s.CategoriesEnabled)
+                                    {
+                                        <div class="sm:col-span-2">
+                                            <label class="label" for="cat-@item.Id">Categoría</label>
+                                            <select id="cat-@item.Id" name="CategoryId" class="input">
+                                                <option value="">Sin categoría</option>
+                                                @foreach (var c in s.Categories)
+                                                {
+                                                    <option value="@c.Id" selected="@(item.CategoryId == c.Id)">@c.Name</option>
+                                                }
+                                            </select>
+                                        </div>
+                                    }
+                                    <div class="@(s.CategoriesEnabled ? "sm:col-span-2" : "sm:col-span-3")">
+                                        <label class="label" for="price-@item.Id">Desde (COP)</label>
+                                        <input id="price-@item.Id" name="PriceFrom" value="@item.PriceFrom" type="number" min="0" step="100" class="input" />
+                                    </div>
+                                    <div class="@(s.CategoriesEnabled ? "sm:col-span-2" : "sm:col-span-3")">
+                                        <label class="label" for="order-@item.Id">Orden</label>
+                                        <input id="order-@item.Id" name="SortOrder" value="@item.SortOrder" type="number" min="0" max="1000" class="input" />
+                                    </div>
+                                    <div class="flex gap-2 sm:col-span-6">
+                                        <button type="submit" class="btn-secondary btn-sm">Guardar</button>
+                                        <button type="submit" formaction="@baseUrl/@item.Id/eliminar" class="btn-ghost btn-sm text-rojo-700" formnovalidate data-confirm="¿Eliminar «@item.Name»?">Eliminar</button>
+                                    </div>
+                                </form>
+
+                                @if (s.MaxProductImages > 0 || item.Images.Count > 0)
+                                {
+                                    <div class="mt-3 flex flex-wrap items-center gap-3 border-t border-gris-100 pt-3">
+                                        @foreach (var (img, i) in item.Images.Select((img, i) => (img, i)))
+                                        {
+                                            var hidden = i >= s.MaxProductImages;
+                                            <div class="relative">
+                                                <img src="@img.Url" alt="Foto de @item.Name" class="h-16 w-16 rounded-lg border border-gris-200 object-cover @(hidden ? "opacity-40" : "")" loading="lazy" width="64" height="64" title="@(hidden ? "Oculta: tu plan actual no incluye esta foto" : null)" />
+                                                <form method="post" action="@baseUrl/@item.Id/fotos/@img.Id/eliminar">
+                                                    <input type="hidden" name="categoria" value="@Model.FilterKey" />
+                                                    <button type="submit" class="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-white text-xs text-rojo-700 shadow ring-1 ring-gris-200" aria-label="Quitar foto de @item.Name">✕</button>
+                                                </form>
+                                            </div>
+                                        }
+                                        @if (item.Images.Count < s.MaxProductImages)
+                                        {
+                                            <form method="post" action="@baseUrl/@item.Id/fotos" enctype="multipart/form-data" class="flex items-center gap-2">
+                                                <input type="hidden" name="categoria" value="@Model.FilterKey" />
+                                                <label class="btn-ghost btn-sm cursor-pointer">
+                                                    <partial name="UI/_Icon" model='"camera"' />Agregar foto
+                                                    <input type="file" name="file" accept="image/jpeg,image/png,image/webp" class="sr-only" required onchange="this.form.submit()" />
+                                                </label>
+                                                <span class="text-xs text-gris-500">@item.Images.Count de @s.MaxProductImages</span>
+                                            </form>
+                                        }
+                                    </div>
+                                }
+                            </details>
+                        </div>
+                    </li>
+                }
+            </ul>
+        </section>
+    </div>
+
+    @if (!s.CategoriesEnabled && s.Categories.Count == 0 && s.Services.Count > 0)
+    {
+        <section class="menu-upsell" aria-labelledby="h-upsell">
+            <div class="min-w-0 flex-1">
+                <h2 id="h-upsell" class="flex items-center gap-2 font-semibold"><partial name="UI/_Icon" model='"crown"' />Organiza tu menú por categorías</h2>
+                <p class="mt-0.5 text-sm text-gris-600">Con los planes Profesional y Premium agrupas tus productos («Combos», «Bebidas», «Postres»…) y tus clientes los encuentran más rápido en tu menú.</p>
+            </div>
+            <a href="/mis-negocios/@s.BusinessId/plan" class="btn-accent btn-sm shrink-0">Mejorar plan</a>
+        </section>
+    }
+
+    <section id="nuevo-producto" class="card p-6" aria-labelledby="h-new">
+        <h2 id="h-new" class="font-display text-lg font-bold">Agregar servicio o producto</h2>
         @if (atLimit)
         {
-            <p class="mt-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Alcanzaste el límite de tu plan. <a href="/mis-negocios/@s.BusinessId/plan" class="link">Mejora tu plan</a> para agregar más.</p>
+            <p class="mt-2 rounded-xl bg-amarillo-50 p-3 text-sm text-amarillo-900">Alcanzaste el límite de tu plan. <a href="/mis-negocios/@s.BusinessId/plan" class="link">Mejora tu plan</a> para agregar más.</p>
         }
         else
         {
-            <form method="post" action="/mis-negocios/@s.BusinessId/servicios" class="mt-4 grid gap-3 sm:grid-cols-6 sm:items-end">
-                <div class="sm:col-span-2">
+            <form method="post" action="@baseUrl" class="mt-4 grid gap-3 sm:grid-cols-6 sm:items-end">
+                <input type="hidden" name="categoria" value="@Model.FilterKey" />
+                <div class="sm:col-span-3">
                     <label asp-for="NewService.Name" class="label"></label>
                     <input asp-for="NewService.Name" class="input" required />
                 </div>
-                <div class="sm:col-span-2">
+                <div class="sm:col-span-3">
                     <label asp-for="NewService.Description" class="label"></label>
                     <input asp-for="NewService.Description" class="input" />
                 </div>
-                <div>
+                @if (s.CategoriesEnabled)
+                {
+                    <div class="sm:col-span-2">
+                        <label asp-for="NewService.CategoryId" class="label"></label>
+                        <select asp-for="NewService.CategoryId" class="input">
+                            <option value="">Sin categoría</option>
+                            @foreach (var c in s.Categories)
+                            {
+                                <option value="@c.Id" selected="@(Model.NewService.CategoryId == c.Id)">@c.Name</option>
+                            }
+                        </select>
+                    </div>
+                }
+                <div class="@(s.CategoriesEnabled ? "sm:col-span-2" : "sm:col-span-3")">
                     <label asp-for="NewService.PriceFrom" class="label"></label>
                     <input asp-for="NewService.PriceFrom" type="number" min="0" step="100" class="input" />
                 </div>
-                <div>
+                <div class="@(s.CategoriesEnabled ? "sm:col-span-2" : "sm:col-span-3")">
                     <label asp-for="NewService.SortOrder" class="label"></label>
                     <input asp-for="NewService.SortOrder" type="number" min="0" max="1000" class="input" />
                 </div>
@@ -78,3 +323,7 @@
             </form>
         }
     </section>
+</div>
+@section Styles {
+    <css-bundle files="~/css/features/menu.css" />
+}

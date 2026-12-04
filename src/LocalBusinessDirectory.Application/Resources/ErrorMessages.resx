@@ -1,0 +1,570 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AlcanzasteElLimiteDeNegociosRegistradosEn24" xml:space="preserve">
+    <value>Alcanzaste el límite de {0} negocios registrados en 24 horas.</value>
+  </data>
+  <data name="AlcanzasteElLimiteDeResenasNuevasEn24" xml:space="preserve">
+    <value>Alcanzaste el límite de {0} reseñas nuevas en 24 horas.</value>
+  </data>
+  <data name="AmbitoInvalido" xml:space="preserve">
+    <value>Ámbito inválido.</value>
+  </data>
+  <data name="CadaIntervaloDebeTenerHoraDeAperturaY" xml:space="preserve">
+    <value>Cada intervalo debe tener hora de apertura y de cierre.</value>
+  </data>
+  <data name="ConfigureAnalyticsVisitorHashKey" xml:space="preserve">
+    <value>Configure Analytics:VisitorHashKey.</value>
+  </data>
+  <data name="ConfirmaLaContrasena" xml:space="preserve">
+    <value>Confirma la contraseña.</value>
+  </data>
+  <data name="ConfirmaLaNuevaContrasena" xml:space="preserve">
+    <value>Confirma la nueva contraseña.</value>
+  </data>
+  <data name="CorreoDeContactoInvalido" xml:space="preserve">
+    <value>Correo de contacto inválido.</value>
+  </data>
+  <data name="CorreoInvalido" xml:space="preserve">
+    <value>Correo inválido.</value>
+  </data>
+  <data name="DebeExistirAlMenosUnAdministradorActivo" xml:space="preserve">
+    <value>Debe existir al menos un administrador activo.</value>
+  </data>
+  <data name="DebesAceptarLosTerminosYLaPoliticaDe" xml:space="preserve">
+    <value>Debes aceptar los términos y la política de datos.</value>
+  </data>
+  <data name="DebesVerificarTuCorreoAntesDeEscribirResenas" xml:space="preserve">
+    <value>Debes verificar tu correo antes de escribir reseñas.</value>
+  </data>
+  <data name="DebesVerificarTuCorreoAntesDeReclamarUn" xml:space="preserve">
+    <value>Debes verificar tu correo antes de reclamar un negocio.</value>
+  </data>
+  <data name="DebesVerificarTuCorreoAntesDeRegistrarUn" xml:space="preserve">
+    <value>Debes verificar tu correo antes de registrar un negocio.</value>
+  </data>
+  <data name="DescribeElMotivoDelReporte" xml:space="preserve">
+    <value>Describe el motivo del reporte.</value>
+  </data>
+  <data name="DescribeLaEvidenciaQueRespaldaTuSolicitud" xml:space="preserve">
+    <value>Describe la evidencia que respalda tu solicitud.</value>
+  </data>
+  <data name="DiaInvalido" xml:space="preserve">
+    <value>Día inválido.</value>
+  </data>
+  <data name="DireccionDeCorreoInvalida" xml:space="preserve">
+    <value>Dirección de correo inválida.</value>
+  </data>
+  <data name="DuracionNoPermitida" xml:space="preserve">
+    <value>Duración no permitida.</value>
+  </data>
+  <data name="ElComentarioDebeTenerEntre20Y2" xml:space="preserve">
+    <value>El comentario debe tener entre 20 y 2.000 caracteres.</value>
+  </data>
+  <data name="ElDetalleNoPuedeSuperar1000Caracteres" xml:space="preserve">
+    <value>El detalle no puede superar 1.000 caracteres.</value>
+  </data>
+  <data name="ElNegocioNoTienePropietario" xml:space="preserve">
+    <value>El negocio no tiene propietario.</value>
+  </data>
+  <data name="ElNegocioNoTienePropietarioDebeReclamarseAntes" xml:space="preserve">
+    <value>El negocio no tiene propietario; debe reclamarse antes de publicarse.</value>
+  </data>
+  <data name="ElNegocioYaEstaPublicado" xml:space="preserve">
+    <value>El negocio ya está publicado.</value>
+  </data>
+  <data name="ElNombreDeLaCategoriaDebeTenerEntre" xml:space="preserve">
+    <value>El nombre de la categoría debe tener entre 2 y {0} caracteres.</value>
+  </data>
+  <data name="ElNombreDebeTenerEntre2Y100" xml:space="preserve">
+    <value>El nombre debe tener entre 2 y 100 caracteres.</value>
+  </data>
+  <data name="ElNombreDebeTenerEntre2Y120" xml:space="preserve">
+    <value>El nombre debe tener entre 2 y 120 caracteres.</value>
+  </data>
+  <data name="ElNombreDebeTenerEntre2Y80" xml:space="preserve">
+    <value>El nombre debe tener entre 2 y 80 caracteres.</value>
+  </data>
+  <data name="ElPlanPredeterminadoNoPuedeDesactivarse" xml:space="preserve">
+    <value>El plan predeterminado no puede desactivarse.</value>
+  </data>
+  <data name="ElPlanSeleccionadoNoEstaDisponible" xml:space="preserve">
+    <value>El plan seleccionado no está disponible.</value>
+  </data>
+  <data name="ElProveedorNoCompartioUnCorreoElectronicoValido" xml:space="preserve">
+    <value>El proveedor no compartió un correo electrónico válido. Autoriza el acceso al correo e inténtalo de nuevo.</value>
+  </data>
+  <data name="ElProveedorNoEstaVinculado" xml:space="preserve">
+    <value>El proveedor no está vinculado.</value>
+  </data>
+  <data name="ElReporteYaFueAtendido" xml:space="preserve">
+    <value>El reporte ya fue atendido.</value>
+  </data>
+  <data name="ElTituloSEONoPuedeSuperar70Caracteres" xml:space="preserve">
+    <value>El título SEO no puede superar 70 caracteres.</value>
+  </data>
+  <data name="ElUsuarioDebeVerificarSuCorreoAntesDe" xml:space="preserve">
+    <value>El usuario debe verificar su correo antes de ser administrador.</value>
+  </data>
+  <data name="EligeAlMenosUnaFotoParaAgregar" xml:space="preserve">
+    <value>Elige al menos una foto para agregar.</value>
+  </data>
+  <data name="Entre3Y100Caracteres" xml:space="preserve">
+    <value>Entre 3 y 100 caracteres.</value>
+  </data>
+  <data name="EscribeParaConfirmar" xml:space="preserve">
+    <value>Escribe {0} para confirmar.</value>
+  </data>
+  <data name="EscribeTuComentario" xml:space="preserve">
+    <value>Escribe tu comentario.</value>
+  </data>
+  <data name="EspacioInvalido" xml:space="preserve">
+    <value>Espacio inválido.</value>
+  </data>
+  <data name="EstaCategoriaTieneSubcategoriasNoPuedeConvertirseEn" xml:space="preserve">
+    <value>Esta categoría tiene subcategorías; no puede convertirse en subcategoría.</value>
+  </data>
+  <data name="EstaContrasenaEsDemasiadoComunEligeOtra" xml:space="preserve">
+    <value>Esta contraseña es demasiado común. Elige otra.</value>
+  </data>
+  <data name="EstaCuentaDelProveedorYaEstaVinculadaA" xml:space="preserve">
+    <value>Esta cuenta del proveedor ya está vinculada a otro usuario.</value>
+  </data>
+  <data name="EsteNegocioAunNoTieneActivasLasResenas" xml:space="preserve">
+    <value>Este negocio aún no tiene activas las reseñas con fotos. Puedes publicar tu reseña sin fotos.</value>
+  </data>
+  <data name="EsteNegocioEstaEnRevisionOSuspendidoSolo" xml:space="preserve">
+    <value>Este negocio está en revisión o suspendido; solo un administrador puede cambiar su estado.</value>
+  </data>
+  <data name="FormatoNoPermitido" xml:space="preserve">
+    <value>{0}: formato no permitido.</value>
+  </data>
+  <data name="FormatoNoPermitidoUsaImagenesJPEGPNGO" xml:space="preserve">
+    <value>Formato no permitido. Usa imágenes JPEG, PNG o WebP.</value>
+  </data>
+  <data name="FormatoNoPermitidoUsaJPEGPNGOWebP" xml:space="preserve">
+    <value>Formato no permitido. Usa JPEG, PNG o WebP de máximo 5 MB.</value>
+  </data>
+  <data name="IndicaElMotivoDeLaSuspension" xml:space="preserve">
+    <value>Indica el motivo de la suspensión.</value>
+  </data>
+  <data name="IndicaElMotivoDelRechazo" xml:space="preserve">
+    <value>Indica el motivo del rechazo.</value>
+  </data>
+  <data name="IndicaLaFechaDeInicio" xml:space="preserve">
+    <value>Indica la fecha de inicio.</value>
+  </data>
+  <data name="IndicaLaFechaFinal" xml:space="preserve">
+    <value>Indica la fecha final.</value>
+  </data>
+  <data name="IndicaLaHoraDeAperturaYCierre" xml:space="preserve">
+    <value>Indica la hora de apertura y cierre.</value>
+  </data>
+  <data name="IndicaLaUbicacionEnElMapaOEscribe" xml:space="preserve">
+    <value>Indica la ubicación en el mapa o escribe las coordenadas.</value>
+  </data>
+  <data name="IndicaLaVigencia" xml:space="preserve">
+    <value>Indica la vigencia.</value>
+  </data>
+  <data name="IndicaTuCargoORelacionConElNegocio" xml:space="preserve">
+    <value>Indica tu cargo o relación con el negocio.</value>
+  </data>
+  <data name="IngresaAlMenosUnMedioDeContactoTelefono" xml:space="preserve">
+    <value>Ingresa al menos un medio de contacto: teléfono, WhatsApp o correo.</value>
+  </data>
+  <data name="IngresaElNombre" xml:space="preserve">
+    <value>Ingresa el nombre.</value>
+  </data>
+  <data name="IngresaElNombreDelAnunciante" xml:space="preserve">
+    <value>Ingresa el nombre del anunciante.</value>
+  </data>
+  <data name="IngresaElNombreDelServicioOProducto" xml:space="preserve">
+    <value>Ingresa el nombre del servicio o producto.</value>
+  </data>
+  <data name="IngresaElTitulo" xml:space="preserve">
+    <value>Ingresa el título.</value>
+  </data>
+  <data name="IngresaLaDireccion" xml:space="preserve">
+    <value>Ingresa la dirección.</value>
+  </data>
+  <data name="IngresaLaNuevaContrasena" xml:space="preserve">
+    <value>Ingresa la nueva contraseña.</value>
+  </data>
+  <data name="IngresaLaReferenciaDelPago" xml:space="preserve">
+    <value>Ingresa la referencia del pago.</value>
+  </data>
+  <data name="IngresaLaURLDeDestino" xml:space="preserve">
+    <value>Ingresa la URL de destino.</value>
+  </data>
+  <data name="IngresaTuContrasena" xml:space="preserve">
+    <value>Ingresa tu contraseña.</value>
+  </data>
+  <data name="IngresaTuCorreo" xml:space="preserve">
+    <value>Ingresa tu correo.</value>
+  </data>
+  <data name="IngresaTuNombre" xml:space="preserve">
+    <value>Ingresa tu nombre.</value>
+  </data>
+  <data name="IngresaUnTelefonoDeContacto" xml:space="preserve">
+    <value>Ingresa un teléfono de contacto.</value>
+  </data>
+  <data name="IngresaUnaContrasena" xml:space="preserve">
+    <value>Ingresa una contraseña.</value>
+  </data>
+  <data name="IngresaUnaDescripcionCorta" xml:space="preserve">
+    <value>Ingresa una descripción corta.</value>
+  </data>
+  <data name="LaCalificacionDebeEstarEntre1Y5" xml:space="preserve">
+    <value>La calificación debe estar entre 1 y 5 estrellas.</value>
+  </data>
+  <data name="LaCategoriaPadreNoExiste" xml:space="preserve">
+    <value>La categoría padre no existe.</value>
+  </data>
+  <data name="LaContrasenaActualNoEsCorrecta" xml:space="preserve">
+    <value>La contraseña actual no es correcta.</value>
+  </data>
+  <data name="LaContrasenaDebeTenerAlMenosCaracteres" xml:space="preserve">
+    <value>La contraseña debe tener al menos {0} caracteres.</value>
+  </data>
+  <data name="LaContrasenaNoEsCorrecta" xml:space="preserve">
+    <value>La contraseña no es correcta.</value>
+  </data>
+  <data name="LaContrasenaNoPuedeSerIgualATu" xml:space="preserve">
+    <value>La contraseña no puede ser igual a tu correo.</value>
+  </data>
+  <data name="LaContrasenaNoPuedeSuperarCaracteres" xml:space="preserve">
+    <value>La contraseña no puede superar {0} caracteres.</value>
+  </data>
+  <data name="LaDescripcionCortaDebeTenerEntre20Y" xml:space="preserve">
+    <value>La descripción corta debe tener entre 20 y 200 caracteres.</value>
+  </data>
+  <data name="LaDescripcionNoPuedeSuperar4000Caracteres" xml:space="preserve">
+    <value>La descripción no puede superar 4.000 caracteres.</value>
+  </data>
+  <data name="LaDescripcionNoPuedeSuperar500Caracteres" xml:space="preserve">
+    <value>La descripción no puede superar 500 caracteres.</value>
+  </data>
+  <data name="LaDireccionDebeTenerEntre5Y200" xml:space="preserve">
+    <value>La dirección debe tener entre 5 y 200 caracteres.</value>
+  </data>
+  <data name="LaEvidenciaDebeTenerEntre30Y2" xml:space="preserve">
+    <value>La evidencia debe tener entre 30 y 2.000 caracteres.</value>
+  </data>
+  <data name="LaFechaFinalDebeSerPosteriorALa" xml:space="preserve">
+    <value>La fecha final debe ser posterior a la inicial.</value>
+  </data>
+  <data name="LaFechaNoPuedeEstarEnElPasado" xml:space="preserve">
+    <value>La fecha no puede estar en el pasado.</value>
+  </data>
+  <data name="LaFechaNoPuedeSuperarUnAno" xml:space="preserve">
+    <value>La fecha no puede superar un año.</value>
+  </data>
+  <data name="LaGaleriaAdmiteHastaFotosQuedanEspacios" xml:space="preserve">
+    <value>La galería admite hasta {0} fotos; quedan {1} espacios.</value>
+  </data>
+  <data name="LaHistoriaNoPuedeSuperar8000Caracteres" xml:space="preserve">
+    <value>La historia no puede superar 8.000 caracteres.</value>
+  </data>
+  <data name="LaHoraDeCierreDebeSerDistintaDe" xml:space="preserve">
+    <value>La hora de cierre debe ser distinta de la de apertura.</value>
+  </data>
+  <data name="LaImagenDebePesarEntre1ByteY" xml:space="preserve">
+    <value>La imagen debe pesar entre 1 byte y 5 MB.</value>
+  </data>
+  <data name="LaImagenNoPuedeSuperar5MB" xml:space="preserve">
+    <value>La imagen no puede superar 5 MB.</value>
+  </data>
+  <data name="LaImagenSuperaElTamanoPermitido" xml:space="preserve">
+    <value>La imagen supera el tamaño permitido.</value>
+  </data>
+  <data name="LaInformacionParaVisitantesNoPuedeSuperar3" xml:space="preserve">
+    <value>La información para visitantes no puede superar 3.000 caracteres.</value>
+  </data>
+  <data name="LaLeyendaNoPuedeSuperar150Caracteres" xml:space="preserve">
+    <value>La leyenda no puede superar 150 caracteres.</value>
+  </data>
+  <data name="LaMetaDescripcionNoPuedeSuperar160Caracteres" xml:space="preserve">
+    <value>La meta descripción no puede superar 160 caracteres.</value>
+  </data>
+  <data name="LaOfertaSeleccionadaNoEstaDisponible" xml:space="preserve">
+    <value>La oferta seleccionada no está disponible.</value>
+  </data>
+  <data name="LaOrdenDeCobroDeLaCampanaDebe" xml:space="preserve">
+    <value>La orden de cobro de la campaña debe estar pagada antes de activarla.</value>
+  </data>
+  <data name="LaPlantillaNoEstaIncluidaEnTuPlan" xml:space="preserve">
+    <value>La plantilla {0} no está incluida en tu plan {1}. Mejora tu plan para usarla.</value>
+  </data>
+  <data name="LaSolicitudYaFueResuelta" xml:space="preserve">
+    <value>La solicitud ya fue resuelta.</value>
+  </data>
+  <data name="LaURLDeDestinoDebeComenzarConHttps" xml:space="preserve">
+    <value>La URL de destino debe comenzar con https://</value>
+  </data>
+  <data name="LaUbicacionDebeEstarDentroDeColombia" xml:space="preserve">
+    <value>La ubicación debe estar dentro de Colombia.</value>
+  </data>
+  <data name="LaUbicacionEstaAMasDeKmDe" xml:space="preserve">
+    <value>La ubicación está a más de {0:0} km de {1}. Verifica el municipio o el punto en el mapa.</value>
+  </data>
+  <data name="LaVigenciaDeLaCampanaYaTermino" xml:space="preserve">
+    <value>La vigencia de la campaña ya terminó.</value>
+  </data>
+  <data name="LasContrasenasNoCoinciden" xml:space="preserve">
+    <value>Las contraseñas no coinciden.</value>
+  </data>
+  <data name="LasFotosDeProductosYServiciosEstanDisponibles" xml:space="preserve">
+    <value>Las fotos de productos y servicios están disponibles en los planes de pago.</value>
+  </data>
+  <data name="LatitudInvalida" xml:space="preserve">
+    <value>Latitud inválida.</value>
+  </data>
+  <data name="LongitudInvalida" xml:space="preserve">
+    <value>Longitud inválida.</value>
+  </data>
+  <data name="LosLugaresDeInteresNoTienenPropietarioY" xml:space="preserve">
+    <value>Los lugares de interés no tienen propietario y no se pueden reclamar.</value>
+  </data>
+  <data name="Maximo1000Caracteres" xml:space="preserve">
+    <value>Máximo 1.000 caracteres.</value>
+  </data>
+  <data name="Maximo1500Caracteres" xml:space="preserve">
+    <value>Máximo 1.500 caracteres.</value>
+  </data>
+  <data name="Maximo200Caracteres" xml:space="preserve">
+    <value>Máximo 200 caracteres.</value>
+  </data>
+  <data name="Maximo500Caracteres" xml:space="preserve">
+    <value>Máximo 500 caracteres.</value>
+  </data>
+  <data name="Maximo60Caracteres" xml:space="preserve">
+    <value>Máximo 60 caracteres.</value>
+  </data>
+  <data name="NoEncontrado" xml:space="preserve">
+    <value>No encontrado.</value>
+  </data>
+  <data name="NoEncontramosGruposRepetidosEnLasDescripcionesDe" xml:space="preserve">
+    <value>No encontramos grupos repetidos en las descripciones de tus productos.</value>
+  </data>
+  <data name="NoEstaDisponibleOSuLicenciaNoPermite" xml:space="preserve">
+    <value>{0}: no está disponible o su licencia no permite publicarla.</value>
+  </data>
+  <data name="NoExisteUnNegocioConEseSlug" xml:space="preserve">
+    <value>No existe un negocio con ese slug.</value>
+  </data>
+  <data name="NoFuePosibleConsultarElBancoDeFotos" xml:space="preserve">
+    <value>No fue posible consultar el banco de fotos libres. Intenta de nuevo en unos minutos.</value>
+  </data>
+  <data name="NoPuedesBloquearTuPropiaCuenta" xml:space="preserve">
+    <value>No puedes bloquear tu propia cuenta.</value>
+  </data>
+  <data name="NoPuedesDesvincularTuUnicoMetodoDeAcceso" xml:space="preserve">
+    <value>No puedes desvincular tu único método de acceso. Crea primero una contraseña.</value>
+  </data>
+  <data name="NoPuedesQuitarteElRolDeAdministrador" xml:space="preserve">
+    <value>No puedes quitarte el rol de administrador.</value>
+  </data>
+  <data name="NoPuedesReportarTuPropiaResena" xml:space="preserve">
+    <value>No puedes reportar tu propia reseña.</value>
+  </data>
+  <data name="NoPuedesReportarTuPropioNegocio" xml:space="preserve">
+    <value>No puedes reportar tu propio negocio.</value>
+  </data>
+  <data name="NoPuedesResenarTuPropioNegocio" xml:space="preserve">
+    <value>No puedes reseñar tu propio negocio.</value>
+  </data>
+  <data name="NoSePudoDescargar" xml:space="preserve">
+    <value>{0}: no se pudo descargar.</value>
+  </data>
+  <data name="NoSePudoDescargarOSupera5MB" xml:space="preserve">
+    <value>{0}: no se pudo descargar o supera 5 MB.</value>
+  </data>
+  <data name="NoSePudoObtenerLaIdentidadDelProveedor" xml:space="preserve">
+    <value>No se pudo obtener la identidad del proveedor.</value>
+  </data>
+  <data name="NoSePuedeDesactivarNegocioSPublicadosLa" xml:space="preserve">
+    <value>No se puede desactivar: {0} negocio(s) publicados la usan como categoría principal. Reasígnalos primero.</value>
+  </data>
+  <data name="NoTienesPermisoParaRealizarEstaAccion" xml:space="preserve">
+    <value>No tienes permiso para realizar esta acción.</value>
+  </data>
+  <data name="NumeroInvalidoUsa10Digitos" xml:space="preserve">
+    <value>Número inválido. Usa 10 dígitos.</value>
+  </data>
+  <data name="NumeroInvalidoUsa10DigitosCelular3xxXxx" xml:space="preserve">
+    <value>Número inválido. Usa 10 dígitos: celular 3xx xxx xxxx o fijo 60x xxx xxxx.</value>
+  </data>
+  <data name="OtraPersonaProcesoEstaOrdenAlMismoTiempo" xml:space="preserve">
+    <value>Otra persona procesó esta orden al mismo tiempo. Recarga la página para ver su estado.</value>
+  </data>
+  <data name="PrecioInvalido" xml:space="preserve">
+    <value>Precio inválido.</value>
+  </data>
+  <data name="PuedesAdjuntarHastaFotosPorResena" xml:space="preserve">
+    <value>Puedes adjuntar hasta {0} fotos por reseña.</value>
+  </data>
+  <data name="PuedesAgregarHastaFotosALaVez" xml:space="preserve">
+    <value>Puedes agregar hasta {0} fotos a la vez.</value>
+  </data>
+  <data name="PuedesElegirHastaCategoriasSecundarias" xml:space="preserve">
+    <value>Puedes elegir hasta {0} categorías secundarias.</value>
+  </data>
+  <data name="SeleccionaAlMenosUnProductoOServicio" xml:space="preserve">
+    <value>Selecciona al menos un producto o servicio.</value>
+  </data>
+  <data name="SeleccionaElDepartamento" xml:space="preserve">
+    <value>Selecciona el departamento.</value>
+  </data>
+  <data name="SeleccionaElMunicipio" xml:space="preserve">
+    <value>Selecciona el municipio.</value>
+  </data>
+  <data name="SeleccionaLaCategoriaPrincipal" xml:space="preserve">
+    <value>Selecciona la categoría principal.</value>
+  </data>
+  <data name="SeleccionaLaFecha" xml:space="preserve">
+    <value>Selecciona la fecha.</value>
+  </data>
+  <data name="SeleccionaUnArchivo" xml:space="preserve">
+    <value>Selecciona un archivo.</value>
+  </data>
+  <data name="SeleccionaUnMotivo" xml:space="preserve">
+    <value>Selecciona un motivo.</value>
+  </data>
+  <data name="SeleccionaUnMotivoValido" xml:space="preserve">
+    <value>Selecciona un motivo válido.</value>
+  </data>
+  <data name="SeleccionaUnMunicipioValido" xml:space="preserve">
+    <value>Selecciona un municipio válido.</value>
+  </data>
+  <data name="SeleccionaUnaCalificacion" xml:space="preserve">
+    <value>Selecciona una calificación.</value>
+  </data>
+  <data name="SeleccionaUnaCategoriaPrincipalValida" xml:space="preserve">
+    <value>Selecciona una categoría principal válida.</value>
+  </data>
+  <data name="SesionNoEncontrada" xml:space="preserve">
+    <value>Sesión no encontrada.</value>
+  </data>
+  <data name="SoloLosAdministradoresPuedenRegistrarLugaresDeInteres" xml:space="preserve">
+    <value>Solo los administradores pueden registrar lugares de interés.</value>
+  </data>
+  <data name="SoloLosNegociosPublicadosPuedenDestacarse" xml:space="preserve">
+    <value>Solo los negocios publicados pueden destacarse.</value>
+  </data>
+  <data name="SoloSePuedenAnularOrdenesPendientes" xml:space="preserve">
+    <value>Solo se pueden anular órdenes pendientes.</value>
+  </data>
+  <data name="SoloSePuedenConfirmarOrdenesPendientes" xml:space="preserve">
+    <value>Solo se pueden confirmar órdenes pendientes.</value>
+  </data>
+  <data name="TipoDeImagenInvalido" xml:space="preserve">
+    <value>Tipo de imagen inválido.</value>
+  </data>
+  <data name="TuCorreoYaEstaVerificado" xml:space="preserve">
+    <value>Tu correo ya está verificado.</value>
+  </data>
+  <data name="TuMenuYaTieneCategoriasAsignaLosProductos" xml:space="preserve">
+    <value>Tu menú ya tiene categorías. Asigna los productos desde la lista.</value>
+  </data>
+  <data name="TuPlanNoIncluyeCategoriasDeProductos" xml:space="preserve">
+    <value>Tu plan {0} no incluye categorías de productos.</value>
+  </data>
+  <data name="TuPlanNoIncluyeCategoriasDeProductosMejora" xml:space="preserve">
+    <value>Tu plan {0} no incluye categorías de productos. Mejora tu plan para organizar tu menú.</value>
+  </data>
+  <data name="TuPlanPermiteHastaCategorias" xml:space="preserve">
+    <value>Tu plan {0} permite hasta {1} categorías.</value>
+  </data>
+  <data name="TuPlanPermiteHastaFotosMejoraTuPlan" xml:space="preserve">
+    <value>Tu plan {0} permite hasta {1} fotos. Mejora tu plan para agregar más.</value>
+  </data>
+  <data name="TuPlanPermiteHastaServiciosMejoraTuPlan" xml:space="preserve">
+    <value>Tu plan {0} permite hasta {1} servicios. Mejora tu plan para agregar más.</value>
+  </data>
+  <data name="TuPlanPermitePorProductoOServicio" xml:space="preserve">
+    <value>Tu plan {0} permite {1} por producto o servicio.</value>
+  </data>
+  <data name="TuResenaFueOcultadaPorModeracionYNo" xml:space="preserve">
+    <value>Tu reseña fue ocultada por moderación y no puede editarse.</value>
+  </data>
+  <data name="UnaCategoriaNoPuedeSerSuPropioPadre" xml:space="preserve">
+    <value>Una categoría no puede ser su propio padre.</value>
+  </data>
+  <data name="UnaDeLasCategoriasSecundariasNoEsValida" xml:space="preserve">
+    <value>Una de las categorías secundarias no es válida.</value>
+  </data>
+  <data name="UnaSubcategoriaNoPuedeTenerSubcategorias" xml:space="preserve">
+    <value>Una subcategoría no puede tener subcategorías.</value>
+  </data>
+  <data name="UsaMinusculasNumerosYGuiones" xml:space="preserve">
+    <value>Usa minúsculas, números y guiones.</value>
+  </data>
+  <data name="WhatsAppDebeSerUnNumeroCelular3xx" xml:space="preserve">
+    <value>WhatsApp debe ser un número celular (3xx).</value>
+  </data>
+  <data name="YaAdministrasEsteNegocio" xml:space="preserve">
+    <value>Ya administras este negocio.</value>
+  </data>
+  <data name="YaEstaEnLaGaleria" xml:space="preserve">
+    <value>{0}: ya está en la galería.</value>
+  </data>
+  <data name="YaExisteUnPlanConEsteCodigo" xml:space="preserve">
+    <value>Ya existe un plan con este código.</value>
+  </data>
+  <data name="YaExisteUnaCategoriaConEsteNombreEn" xml:space="preserve">
+    <value>Ya existe una categoría con este nombre en el mismo nivel.</value>
+  </data>
+  <data name="YaExisteUnaCategoriaConEsteSlug" xml:space="preserve">
+    <value>Ya existe una categoría con este slug.</value>
+  </data>
+  <data name="YaExisteUnaCuentaConEsteCorreoInicia" xml:space="preserve">
+    <value>Ya existe una cuenta con este correo. Inicia sesión o recupera tu contraseña.</value>
+  </data>
+  <data name="YaExisteUnaExcepcionParaEstaFecha" xml:space="preserve">
+    <value>Ya existe una excepción para esta fecha.</value>
+  </data>
+  <data name="YaPublicasteUnaResenaParaEsteLugarRecarga" xml:space="preserve">
+    <value>Ya publicaste una reseña para este lugar. Recarga la página para editarla.</value>
+  </data>
+  <data name="YaTienesUnReporteAbiertoSobreEstaResena" xml:space="preserve">
+    <value>Ya tienes un reporte abierto sobre esta reseña.</value>
+  </data>
+  <data name="YaTienesUnReporteAbiertoSobreEsteNegocio" xml:space="preserve">
+    <value>Ya tienes un reporte abierto sobre este negocio. Lo revisaremos pronto.</value>
+  </data>
+  <data name="YaTienesUnaCategoriaLlamada" xml:space="preserve">
+    <value>Ya tienes una categoría llamada «{0}».</value>
+  </data>
+  <data name="YaTienesUnaCuentaDeEsteProveedorVinculada" xml:space="preserve">
+    <value>Ya tienes una cuenta de este proveedor vinculada.</value>
+  </data>
+  <data name="YaTienesUnaOrdenDeSuscripcionPendienteDe" xml:space="preserve">
+    <value>Ya tienes una orden de suscripción pendiente de pago para este negocio. Págala o anúlala antes de crear otra.</value>
+  </data>
+  <data name="YaTienesUnaSolicitudPendienteParaEsteNegocio" xml:space="preserve">
+    <value>Ya tienes una solicitud pendiente para este negocio.</value>
+  </data>
+  <data name="ElValorNoPuedeEstarVacio" xml:space="preserve">
+    <value>El campo {0} no puede estar vacío.</value>
+  </data>
+  <data name="NoExisteElPlan" xml:space="preserve">
+    <value>No existe el plan con identificador {0}.</value>
+  </data>
+  <data name="NoExisteLaOferta" xml:space="preserve">
+    <value>No existe la oferta con identificador {0}.</value>
+  </data>
+  <data name="NoExisteLaCampana" xml:space="preserve">
+    <value>No existe la campaña con identificador {0}.</value>
+  </data>
+</root>

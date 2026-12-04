@@ -1,0 +1,136 @@
+@model BlogListViewModel
+@using LocalBusinessDirectory.Application.Content
+@inject IOptions<AppOptions> AppConfig
+@{
+    // Listado del blog: portada, categoría, etiqueta, autor y búsqueda comparten esta vista.
+    var baseUrl = AppConfig.Value.BaseUrl.TrimEnd('/');
+    var items = Model.Posts.Items;
+    var featured = Model.FeatureFirst && items.Count > 0 ? items[0] : null;
+    var rest = featured is null ? items : items.Skip(1).ToList();
+    var author = Model.Author;
+}
+@section Styles {
+    <css-bundle files="~/css/features/blog.css" />
+}
+@section Head {
+    @if (author is not null)
+    {
+        @Html.JsonLdScript(new Dictionary<string, object?>
+        {
+            ["@context"] = "https://schema.org",
+            ["@type"] = "ProfilePage",
+            ["mainEntity"] = new Dictionary<string, object?>
+            {
+                ["@type"] = "Person",
+                ["name"] = author.Name,
+                ["jobTitle"] = author.JobTitle,
+                ["description"] = author.Bio,
+                ["image"] = author.Image is null ? null : baseUrl + author.Image,
+                ["url"] = baseUrl + author.Url,
+                ["sameAs"] = author.Links.Select(l => l.Url).ToList()
+            }
+        })
+    }
+}
+
+<div class="blog-hero">
+    <div class="container-page py-8 lg:py-12">
+        <partial name="Navigation/_Breadcrumbs" model="Model.Breadcrumbs" />
+        @if (author is not null)
+        {
+            <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
+                @if (author.Image is not null)
+                {
+                    <img src="@author.Image" alt="@author.Name" width="112" height="112" class="blog-author__photo blog-author__photo--lg" />
+                }
+                <div>
+                    <p class="eyebrow">@Model.Eyebrow</p>
+                    <h1 class="blog-hero__title">@author.Name</h1>
+                    @if (!string.IsNullOrEmpty(author.JobTitle))
+                    {
+                        <p class="mt-1 font-semibold text-gris-700">@author.JobTitle</p>
+                    }
+                    <p class="blog-hero__intro">@author.Bio</p>
+                    <partial name="_AuthorLinks" model="author" />
+                </div>
+            </div>
+        }
+        else
+        {
+            <p class="eyebrow">@Model.Eyebrow</p>
+            <h1 class="blog-hero__title">@Model.Heading</h1>
+            @if (Model.Intro is not null)
+            {
+                <p class="blog-hero__intro">@Model.Intro</p>
+            }
+        }
+
+        <form action="/blog/buscar" method="get" role="search" class="blog-search">
+            <label for="blog-q" class="sr-only">Buscar en el blog</label>
+            <span class="blog-search__icon" aria-hidden="true"><partial name="UI/_Icon" model='"search"' /></span>
+            <input id="blog-q" name="q" type="search" value="@Model.Query" maxlength="@BlogService.MaxQueryLength" class="input" placeholder="Buscar guías: reseñas, Google, WhatsApp…" />
+            <button type="submit" class="btn-dark">Buscar</button>
+        </form>
+
+        @if (Model.Categories.Count > 0)
+        {
+            <nav class="blog-topics" aria-label="Categorías del blog">
+                <a href="@BlogPaths.Home" class="blog-topic @(Model.ActiveCategory is null && Model.Query is null && author is null && Model.FeatureFirst ? "blog-topic--on" : null)">Todo</a>
+                @foreach (var category in Model.Categories)
+                {
+                    var active = category.Slug == Model.ActiveCategory;
+                    <a href="@BlogPaths.Category(category.Slug)" class="blog-topic @(active ? "blog-topic--on" : null)" aria-current="@(active ? "page" : null)">@category.Name <span class="blog-topics__count">@category.PostCount</span></a>
+                }
+            </nav>
+        }
+    </div>
+</div>
+
+<div class="container-page py-8 lg:py-12">
+    @if (items.Count == 0)
+    {
+        <partial name="Feedback/_EmptyState" model='Model.Query is null
+            ? new EmptyStateModel("book-open", "Aún no hay artículos", "Pronto publicaremos guías para ayudarte a crecer tu negocio.", "Explorar negocios", "/buscar")
+            : new EmptyStateModel("search", "Sin resultados", "Prueba con otras palabras o revisa la ortografía.", "Ver todos los artículos", BlogPaths.Home)' />
+    }
+    else
+    {
+        @if (Model.Query is not null && !Model.IsFuzzy)
+        {
+            <p class="mb-6 text-sm text-gris-600" role="status">@Format.Number(Model.Posts.TotalCount) @(Model.Posts.TotalCount == 1 ? "artículo encontrado" : "artículos encontrados")</p>
+        }
+        @if (featured is not null)
+        {
+            <div class="mb-10">
+                <partial name="_PostCard" model="featured" view-data='new ViewDataDictionary(ViewData) { ["Featured"] = true }' />
+            </div>
+        }
+        @if (rest.Count > 0)
+        {
+            @if (featured is not null)
+            {
+                <h2 class="mb-5 font-display text-xl font-extrabold">Más artículos</h2>
+            }
+            <div class="blog-grid">
+                @foreach (var post in rest)
+                {
+                    <partial name="_PostCard" model="post" />
+                }
+            </div>
+        }
+        <partial name="Navigation/_Pager" model="new PagerModel(Model.Posts.Page, Model.Posts.TotalPages, Model.PageUrl)" />
+    }
+
+    @if (Model.Tags.Count > 0)
+    {
+        <section class="mt-12" aria-labelledby="blog-tags-title">
+            <h2 id="blog-tags-title" class="mb-3 text-xs font-bold tracking-wider text-gris-500 uppercase">Temas frecuentes</h2>
+            <ul class="flex flex-wrap gap-2">
+                @foreach (var tag in Model.Tags)
+                {
+                    <li><a href="@BlogPaths.Tag(tag.Slug)" class="blog-tag">#@tag.Name</a></li>
+                }
+            </ul>
+        </section>
+    }
+</div>

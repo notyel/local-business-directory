@@ -9,15 +9,21 @@ namespace LocalBusinessDirectory.Web.Infrastructure;
 /// Agrega el token antifalsificación a todo formulario POST dirigido al propio sitio, incluso cuando el
 /// atributo <c>action</c> es explícito (caso en el que el FormTagHelper nativo no lo agrega).
 /// </summary>
+/// <param name="antiforgery">Dependencia <see cref="IAntiforgery"/>.</param>
 [HtmlTargetElement("form", Attributes = "method")]
 public sealed class AntiforgeryFormTagHelper(IAntiforgery antiforgery) : TagHelper
 {
+    private readonly IAntiforgery _antiforgery = antiforgery ?? throw new ArgumentNullException(nameof(antiforgery));
+
+    /// <inheritdoc />
     public override int Order => int.MaxValue;
 
+    /// <summary>Contexto de la vista.</summary>
     [ViewContext]
     [HtmlAttributeNotBound]
     public ViewContext ViewContext { get; set; } = null!;
 
+    /// <inheritdoc />
     public override void Process(TagHelperContext context, TagHelperOutput output)
     {
         var method = output.Attributes["method"]?.Value?.ToString();
@@ -33,7 +39,7 @@ public sealed class AntiforgeryFormTagHelper(IAntiforgery antiforgery) : TagHelp
             return;
         }
 
-        var tokens = antiforgery.GetAndStoreTokens(ViewContext.HttpContext);
+        var tokens = _antiforgery.GetAndStoreTokens(ViewContext.HttpContext);
         var input = new TagBuilder("input") { TagRenderMode = TagRenderMode.SelfClosing };
         input.Attributes["name"] = tokens.FormFieldName;
         input.Attributes["type"] = "hidden";

@@ -1,4 +1,5 @@
 using LocalBusinessDirectory.Mailing.Abstractions;
+using LocalBusinessDirectory.Mailing.Resources;
 
 namespace LocalBusinessDirectory.Mailing.Implementations;
 
@@ -90,11 +91,13 @@ public sealed class MailFactory : IMailFactory
         }
     };
 
+    /// <inheritdoc />
     public MailConfig GetConfig(MailType mailType) =>
         Configs.TryGetValue(mailType, out var config)
             ? config
-            : throw new KeyNotFoundException($"El correo {mailType} no está registrado en MailFactory.");
+            : throw new KeyNotFoundException(ErrorMessages.Format(ErrorMessages.ElCorreoNoEstaRegistradoEnMailFactory, mailType));
 
+    /// <inheritdoc />
     public bool TryGetConfig(MailType mailType, out MailConfig? config) => Configs.TryGetValue(mailType, out config);
 
     /// <summary>Tipos registrados (para pruebas que verifican que todas las plantillas existen).</summary>

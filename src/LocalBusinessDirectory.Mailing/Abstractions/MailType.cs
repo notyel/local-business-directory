@@ -62,11 +62,13 @@ public enum MailTone
 /// <summary>Configuración de un tipo de correo: asunto y texto previo (admiten marcadores), plantilla del cuerpo y tono.</summary>
 public sealed class MailConfig
 {
+    /// <summary>Asunto.</summary>
     public required string Subject { get; init; }
 
     /// <summary>Ruta relativa dentro de <c>Templates/</c>, por ejemplo <c>Identity/VerifyEmail.html</c>.</summary>
     public required string TemplateName { get; init; }
 
+    /// <summary>Tono visual.</summary>
     public MailTone Tone { get; init; } = MailTone.Brand;
 
     /// <summary>Texto que los clientes de correo muestran junto al asunto en la bandeja de entrada.</summary>

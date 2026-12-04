@@ -1,5 +1,6 @@
 using System.Text;
 using System.Xml;
+using LocalBusinessDirectory.Application.Content;
 using LocalBusinessDirectory.Application.Monetization;
 using LocalBusinessDirectory.Application.Seo;
 using LocalBusinessDirectory.Web.Infrastructure;
@@ -9,12 +10,22 @@ using Microsoft.Extensions.Options;
 
 namespace LocalBusinessDirectory.Web.Controllers;
 
+/// <summary>Mapas del sitio, robots y llms.txt.</summary>
+/// <param name="seo">Dependencia <see cref="ISeoService"/>.</param>
+/// <param name="options">Opciones.</param>
+/// <param name="cache">Dependencia <see cref="IMemoryCache"/>.</param>
 [Route("")]
 public sealed class SeoController(ISeoService seo, IOptions<AppOptions> options, IMemoryCache cache) : Controller
 {
-    private static readonly TimeSpan CacheDuration = TimeSpan.FromHours(1);
-    private string BaseUrl => options.Value.BaseUrl.TrimEnd('/');
+    private readonly ISeoService _seo = seo ?? throw new ArgumentNullException(nameof(seo));
+    private readonly IOptions<AppOptions> _options = options ?? throw new ArgumentNullException(nameof(options));
+    private readonly IMemoryCache _cache = cache ?? throw new ArgumentNullException(nameof(cache));
 
+    private static readonly TimeSpan CacheDuration = TimeSpan.FromHours(1);
+    private string BaseUrl => _options.Value.BaseUrl.TrimEnd('/');
+
+    /// <summary>Archivo robots.txt.</summary>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("robots.txt")]
     public IActionResult Robots()
     {
@@ -41,13 +52,18 @@ public sealed class SeoController(ISeoService seo, IOptions<AppOptions> options,
     /// Resumen del sitio para asistentes de IA y motores generativos (convención llms.txt): qué es el directorio,
     /// sus secciones y los precios vigentes de los planes, para que respondan con datos correctos y citen la fuente.
     /// </summary>
+    /// <param name="plans">Planes.</param>
+    /// <param name="blog">Servicio del blog.</param>
+    /// <param name="legal">Opciones legales.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("llms.txt")]
-    public async Task<IActionResult> Llms([FromServices] IPlanAdminService plans, [FromServices] IOptions<LegalOptions> legal, CancellationToken cancellationToken)
+    public async Task<IActionResult> Llms([FromServices] IPlanAdminService plans, [FromServices] IBlogService blog, [FromServices] IOptions<LegalOptions> legal, CancellationToken cancellationToken)
     {
-        var text = await cache.GetOrCreateAsync("seo:llms", async entry =>
+        var text = await _cache.GetOrCreateAsync("seo:llms", async entry =>
         {
             entry.AbsoluteExpirationRelativeToNow = CacheDuration;
-            var site = options.Value.SiteName;
+            var site = _options.Value.SiteName;
             var activePlans = (await plans.ListPlansAsync(cancellationToken)).Where(p => p.IsActive).OrderBy(p => p.SortOrder).ToList();
             var offers = (await plans.ListOffersAsync(cancellationToken)).Where(o => o.IsActive).OrderBy(o => o.PriceCop).ToList();
             var paid = activePlans.Where(p => p.MonthlyPriceCop > 0).ToList();
@@ -82,6 +98,15 @@ public sealed class SeoController(ISeoService seo, IOptions<AppOptions> options,
                 .AppendLine($"- [Directorio por departamento]({BaseUrl}/directorio): Negocios por departamento, municipio y categoría (por ejemplo /directorio/bolivar/cartagena-de-indias).")
                 .AppendLine($"- [Lugares de interés]({BaseUrl}/lugares): Monumentos, sitios históricos, plazas, parques, playas y museos con historia, horarios y cómo llegar.")
                 .AppendLine()
+                .AppendLine("## Blog")
+                .AppendLine()
+                .AppendLine($"- [Blog]({BaseUrl}/blog): Guías para dueños de negocios locales. Cada artículo tiene su versión en Markdown agregando .md al final de su URL.");
+            foreach (var post in await blog.GetLatestAsync(10, cancellationToken))
+            {
+                sb.AppendLine($"- [{post.Title}]({BaseUrl}{post.Url}.md): {post.Description}");
+            }
+
+            sb.AppendLine()
                 .AppendLine("## Para negocios")
                 .AppendLine()
                 .AppendLine($"- [Planes y precios]({BaseUrl}/planes): Plan gratis y planes pagos con precio mensual, comparativa, destacados por municipio, departamento o país y preguntas frecuentes.")
@@ -101,17 +126,21 @@ public sealed class SeoController(ISeoService seo, IOptions<AppOptions> options,
         static string Price(long cop) => "$" + cop.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("es-CO"));
     }
 
+    /// <summary>Índice de los mapas del sitio.</summary>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("sitemap.xml")]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
-        var xml = await cache.GetOrCreateAsync("sitemap:index", async entry =>
+        var xml = await _cache.GetOrCreateAsync("sitemap:index", async entry =>
         {
             entry.AbsoluteExpirationRelativeToNow = CacheDuration;
-            var count = await seo.GetBusinessSitemapCountAsync(cancellationToken);
+            var count = await _seo.GetBusinessSitemapCountAsync(cancellationToken);
             return Write(w =>
             {
                 w.WriteStartElement("sitemapindex", Ns);
                 WriteSitemap(w, $"{BaseUrl}/sitemaps/directorio.xml");
+                WriteSitemap(w, $"{BaseUrl}/sitemaps/blog.xml");
                 for (var i = 1; i <= count; i++)
                 {
                     WriteSitemap(w, $"{BaseUrl}/sitemaps/negocios-{i}.xml");
@@ -123,29 +152,58 @@ public sealed class SeoController(ISeoService seo, IOptions<AppOptions> options,
         return Content(xml!, "application/xml", Encoding.UTF8);
     }
 
+    /// <summary>Mapa del sitio del directorio.</summary>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("sitemaps/directorio.xml")]
     public async Task<IActionResult> DirectorySitemap(CancellationToken cancellationToken)
     {
-        var xml = await cache.GetOrCreateAsync("sitemap:directory", async entry =>
+        var xml = await _cache.GetOrCreateAsync("sitemap:directory", async entry =>
         {
             entry.AbsoluteExpirationRelativeToNow = CacheDuration;
-            return UrlSet(await seo.GetDirectoryUrlsAsync(cancellationToken));
+            return UrlSet(await _seo.GetDirectoryUrlsAsync(cancellationToken));
         });
         return Content(xml!, "application/xml", Encoding.UTF8);
     }
 
+    /// <summary>Artículos publicados del blog (los programados no entran hasta su fecha), más la portada y sus categorías.</summary>
+    /// <param name="blog">Servicio del blog.</param>
+    /// <param name="status">Estado.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Respuesta HTTP de la acción.</returns>
+    [HttpGet("sitemaps/blog.xml")]
+    public async Task<IActionResult> BlogSitemap([FromServices] IBlogService blog, [FromServices] IBlogIndexStatus status, CancellationToken cancellationToken)
+    {
+        // La clave cambia con el día (programados que se publican) y con cada indexación de este proceso.
+        var xml = await _cache.GetOrCreateAsync($"sitemap:blog:{blog.Today:yyyyMMdd}:{status.Version}", async entry =>
+        {
+            entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(15);
+            var posts = await blog.GetSitemapAsync(cancellationToken);
+            var categories = (await blog.ListAsync(new BlogQuery(), 1, cancellationToken)).Categories;
+            var urls = new List<SitemapUrl> { new(BlogPaths.Home, posts.Count > 0 ? posts.Max(p => p.LastModified).ToDateTime(TimeOnly.MinValue) : null) };
+            urls.AddRange(categories.Select(c => new SitemapUrl(BlogPaths.Category(c.Slug), null)));
+            urls.AddRange(posts.Select(p => new SitemapUrl(p.Path, p.LastModified.ToDateTime(TimeOnly.MinValue))));
+            return UrlSet(urls);
+        });
+        return Content(xml!, "application/xml", Encoding.UTF8);
+    }
+
+    /// <summary>Mapa del sitio de negocios.</summary>
+    /// <param name="page">Número de página.</param>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("sitemaps/negocios-{page:int}.xml")]
     public async Task<IActionResult> BusinessSitemap(int page, CancellationToken cancellationToken)
     {
-        if (page < 1 || page > await seo.GetBusinessSitemapCountAsync(cancellationToken))
+        if (page < 1 || page > await _seo.GetBusinessSitemapCountAsync(cancellationToken))
         {
             return NotFound();
         }
 
-        var xml = await cache.GetOrCreateAsync($"sitemap:businesses:{page}", async entry =>
+        var xml = await _cache.GetOrCreateAsync($"sitemap:businesses:{page}", async entry =>
         {
             entry.AbsoluteExpirationRelativeToNow = CacheDuration;
-            return UrlSet(await seo.GetBusinessUrlsAsync(page, cancellationToken));
+            return UrlSet(await _seo.GetBusinessUrlsAsync(page, cancellationToken));
         });
         return Content(xml!, "application/xml", Encoding.UTF8);
     }
@@ -162,6 +220,11 @@ public sealed class SeoController(ISeoService seo, IOptions<AppOptions> options,
             if (url.LastModified is { } modified)
             {
                 w.WriteElementString("lastmod", Ns, modified.ToString("yyyy-MM-dd"));
+            }
+
+            if (url.Priority is { } priority)
+            {
+                w.WriteElementString("priority", Ns, priority.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
             }
 
             w.WriteEndElement();

@@ -11,12 +11,17 @@ public sealed class QueryMetrics
     private int _count;
     private long _ticks;
 
+    /// <summary>Valor actual.</summary>
     public static QueryMetrics? Current => CurrentHolder.Value;
 
+    /// <summary>Cantidad.</summary>
     public int Count => _count;
+
+    /// <summary>Duración en milisegundos.</summary>
     public double ElapsedMs => _ticks * 1000.0 / Stopwatch.Frequency;
 
     /// <summary>Empieza a medir el flujo asíncrono actual (una petición HTTP).</summary>
+    /// <returns>Los datos solicitados (<see cref="QueryMetrics"/>).</returns>
     public static QueryMetrics Begin() => CurrentHolder.Value = new QueryMetrics();
 
     internal void Record(long ticks)
@@ -29,24 +34,28 @@ public sealed class QueryMetrics
 /// <summary>Cuenta y cronometra cada comando enviado a PostgreSQL.</summary>
 public sealed class QueryMetricsInterceptor : DbCommandInterceptor
 {
+    /// <inheritdoc />
     public override DbDataReader ReaderExecuted(DbCommand command, CommandExecutedEventData eventData, DbDataReader result)
     {
         Track(eventData);
         return result;
     }
 
+    /// <inheritdoc />
     public override ValueTask<DbDataReader> ReaderExecutedAsync(DbCommand command, CommandExecutedEventData eventData, DbDataReader result, CancellationToken cancellationToken = default)
     {
         Track(eventData);
         return ValueTask.FromResult(result);
     }
 
+    /// <inheritdoc />
     public override ValueTask<int> NonQueryExecutedAsync(DbCommand command, CommandExecutedEventData eventData, int result, CancellationToken cancellationToken = default)
     {
         Track(eventData);
         return ValueTask.FromResult(result);
     }
 
+    /// <inheritdoc />
     public override ValueTask<object?> ScalarExecutedAsync(DbCommand command, CommandExecutedEventData eventData, object? result, CancellationToken cancellationToken = default)
     {
         Track(eventData);

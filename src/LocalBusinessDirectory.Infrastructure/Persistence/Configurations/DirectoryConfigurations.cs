@@ -87,6 +87,7 @@ internal sealed class BusinessConfiguration : IEntityTypeConfiguration<Business>
         b.Property(x => x.StatusReason).HasMaxLength(500);
         b.Property(x => x.RatingAverage).HasPrecision(3, 2);
         b.Property(x => x.Kind).HasConversion<int>().IsRequired();
+        b.Property(x => x.GalleryLayout).HasConversion<int>().HasDefaultValue(GalleryLayout.Grid);
         b.Ignore(x => x.Latitude);
         b.Ignore(x => x.Longitude);
         b.Ignore(x => x.IsPlace);
@@ -136,6 +137,7 @@ internal sealed class BusinessConfiguration : IEntityTypeConfiguration<Business>
         b.HasMany(x => x.Hours).WithOne().HasForeignKey(h => h.BusinessId).OnDelete(DeleteBehavior.Cascade);
         b.HasMany(x => x.HourExceptions).WithOne().HasForeignKey(h => h.BusinessId).OnDelete(DeleteBehavior.Cascade);
         b.HasMany(x => x.Services).WithOne().HasForeignKey(s => s.BusinessId).OnDelete(DeleteBehavior.Cascade);
+        b.HasMany(x => x.OfferingCategories).WithOne().HasForeignKey(c => c.BusinessId).OnDelete(DeleteBehavior.Cascade);
         b.HasMany(x => x.Images).WithOne().HasForeignKey(i => i.BusinessId).OnDelete(DeleteBehavior.Cascade);
     }
 }
@@ -190,6 +192,32 @@ internal sealed class BusinessOfferingConfiguration : IEntityTypeConfiguration<B
         b.Property(x => x.Name).HasMaxLength(100).IsRequired();
         b.Property(x => x.Description).HasMaxLength(500);
         b.HasIndex(x => x.BusinessId);
+        b.HasMany(x => x.Images).WithOne().HasForeignKey(i => i.OfferingId).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<OfferingCategory>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.SetNull);
+        b.HasIndex(x => x.CategoryId);
+    }
+}
+
+internal sealed class OfferingCategoryConfiguration : IEntityTypeConfiguration<OfferingCategory>
+{
+    public void Configure(EntityTypeBuilder<OfferingCategory> b)
+    {
+        b.ToTable("business_service_categories");
+        b.Property(x => x.Name).HasMaxLength(OfferingCategory.NameMaxLength).IsRequired();
+        b.HasIndex(x => new { x.BusinessId, x.SortOrder });
+    }
+}
+
+internal sealed class OfferingImageConfiguration : IEntityTypeConfiguration<OfferingImage>
+{
+    public void Configure(EntityTypeBuilder<OfferingImage> b)
+    {
+        b.ToTable("business_service_images");
+        b.Property(x => x.StorageKey).HasMaxLength(200).IsRequired();
+        b.Property(x => x.ContentType).HasMaxLength(40).IsRequired();
+        b.HasIndex(x => x.OfferingId);
+        b.HasIndex(x => x.BusinessId);
+        b.HasOne<Business>().WithMany().HasForeignKey(x => x.BusinessId).OnDelete(DeleteBehavior.Cascade);
     }
 }
 
@@ -201,6 +229,8 @@ internal sealed class BusinessImageConfiguration : IEntityTypeConfiguration<Busi
         b.Property(x => x.StorageKey).HasMaxLength(200).IsRequired();
         b.Property(x => x.ContentType).HasMaxLength(40).IsRequired();
         b.Property(x => x.Caption).HasMaxLength(150);
+        b.Property(x => x.Credit).HasMaxLength(BusinessImage.MaxCreditLength);
+        b.Property(x => x.SourceUrl).HasMaxLength(BusinessImage.MaxSourceUrlLength);
         b.HasIndex(x => new { x.BusinessId, x.Kind });
     }
 }

@@ -4,12 +4,19 @@
     Layout = "_BusinessLayout";
     ViewData["Business"] = (Model.BusinessId, Model.BusinessName, Model.Slug);
     ViewData["AccountHeading"] = "Fotos";
-    ViewData["AccountIntro"] = "Tu logo, la portada y las fotos de la galería son lo primero que ven tus clientes.";
+    ViewData["AccountIntro"] = Model.IsPlace
+        ? "La portada y la galería muestran el lugar a los visitantes. Puedes subir fotos propias o agregar fotos con licencia libre."
+        : "Tu logo, la portada y las fotos de la galería son lo primero que ven tus clientes.";
+    var freePhotos = ViewData["FreePhotos"] as LocalBusinessDirectory.Application.Businesses.FreePhotoSearchResult;
     var used = Model.Gallery.Count;
     var max = Model.MaxGalleryPhotos;
     var remaining = Math.Max(0, max - used);
     var percent = max == 0 ? 100 : Math.Min(100, used * 100 / max);
     var photos = Model.Gallery.OrderBy(p => p.SortOrder).ToList();
+    // Vista previa de las plantillas con las fotos del propio negocio (bloques grises si aún no hay fotos).
+    Microsoft.AspNetCore.Html.IHtmlContent PreviewImage(int index) => photos.Count == 0
+        ? Microsoft.AspNetCore.Html.HtmlString.Empty
+        : new Microsoft.AspNetCore.Html.HtmlString($"<img src=\"{System.Net.WebUtility.HtmlEncode(photos[index % photos.Count].Url)}\" alt=\"\" loading=\"lazy\" />");
     var brand = new[]
     {
         (Kind: ImageKind.Logo, Title: "Logo", Shape: "square", Image: Model.Logo, Hint: "Cuadrado, mínimo 400 × 400 px. JPEG, PNG o WebP hasta 5 MB.", Use: "Aparece en las tarjetas de búsqueda y en tu ficha."),
@@ -55,12 +62,12 @@
     <div class="flex flex-col gap-4 border-b border-gris-200 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div>
             <h2 id="h-gallery" class="font-display text-lg font-bold">Galería</h2>
-            <p class="mt-0.5 text-sm text-gris-600">Muestra tu local, tus productos y tu equipo. La primera foto es la principal.</p>
+            <p class="mt-0.5 text-sm text-gris-600">@(Model.IsPlace ? "Muestra el lugar, sus detalles y su entorno. La primera foto es la principal." : "Muestra tu local, tus productos y tu equipo. La primera foto es la principal.")</p>
         </div>
         <div class="w-full sm:w-64">
             <div class="flex items-baseline justify-between text-sm">
                 <span class="font-semibold">@used de @max fotos</span>
-                <span class="text-gris-600">Plan @Model.PlanName</span>
+                <span class="text-gris-600">@(Model.IsPlace ? Model.PlanName : $"Plan {Model.PlanName}")</span>
             </div>
             <div class="meter mt-2" role="meter" aria-valuemin="0" aria-valuemax="@max" aria-valuenow="@used" aria-label="Fotos usadas"><span style="width: @percent%"></span></div>
         </div>
@@ -84,8 +91,15 @@
         else
         {
             <div class="flex flex-col gap-3 rounded-2xl bg-amarillo-50 p-4 sm:flex-row sm:items-center sm:justify-between">
-                <p class="text-sm text-amarillo-900"><strong>Llegaste al límite de @max fotos de tu plan.</strong> Elimina alguna o mejora tu plan para mostrar más.</p>
-                <a href="/mis-negocios/@Model.BusinessId/plan" class="btn-dark btn-sm shrink-0"><partial name="UI/_Icon" model='"crown"' />Mejorar plan</a>
+                @if (Model.IsPlace)
+                {
+                    <p class="text-sm text-amarillo-900"><strong>La galería llegó a @max fotos.</strong> Elimina alguna para agregar otras.</p>
+                }
+                else
+                {
+                    <p class="text-sm text-amarillo-900"><strong>Llegaste al límite de @max fotos de tu plan.</strong> Elimina alguna o mejora tu plan para mostrar más.</p>
+                    <a href="/mis-negocios/@Model.BusinessId/plan" class="btn-dark btn-sm shrink-0"><partial name="UI/_Icon" model='"crown"' />Mejorar plan</a>
+                }
             </div>
         }
 
@@ -125,12 +139,162 @@
                             <input id="caption-@photo.Id" name="caption" value="@photo.Caption" maxlength="150" placeholder="Agrega una leyenda…" class="gallery-caption-input" />
                             <button type="submit" class="gallery-caption-save" aria-label="Guardar leyenda de la foto @(i + 1)" title="Guardar leyenda"><partial name="UI/_Icon" model='"check"' /></button>
                         </form>
+                        @if (photo.Credit is not null)
+                        {
+                            <p class="gallery-credit" title="@photo.Credit">
+                                @if (photo.SourceUrl is not null)
+                                {
+                                    <a href="@photo.SourceUrl" target="_blank" rel="noopener nofollow">Foto: @photo.Credit</a>
+                                }
+                                else
+                                {
+                                    <span>Foto: @photo.Credit</span>
+                                }
+                            </p>
+                        }
                     </li>
                 }
             </ul>
         }
     </div>
 </section>
+
+<section class="card mt-6 p-5 sm:p-6" aria-labelledby="h-layout">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+            <h2 id="h-layout" class="font-display text-lg font-bold">Plantilla de la galería</h2>
+            <p class="mt-0.5 text-sm text-gris-600">@(Model.IsPlace ? "Elige cómo se ven las fotos en la ficha del lugar. Los lugares de interés incluyen todas las plantillas." : $"Elige cómo se ven tus fotos en la ficha. Tu plan {Model.PlanName} incluye {Format.Plural(Model.AvailableLayouts.Count, "plantilla", "plantillas")}.")</p>
+        </div>
+    </div>
+    <form method="post" action="/mis-negocios/@Model.BusinessId/galeria/plantilla" class="mt-4">
+        <div class="grid gap-4 sm:grid-cols-2" role="radiogroup" aria-labelledby="h-layout">
+            @foreach (var layout in GalleryLayouts.All)
+            {
+                var available = Model.AvailableLayouts.Contains(layout);
+                var requiredPlan = Array.IndexOf(GalleryLayouts.All, layout) switch { 0 => "Gratis", 1 => "Profesional", _ => "Premium" };
+                var premium = requiredPlan == "Premium";
+                <label class="gl-option" aria-disabled="@(available ? null : "true")">
+                    <span class="gl-preview gl-preview-@layout.ToString().ToLowerInvariant()" aria-hidden="true">
+                        @switch (layout)
+                        {
+                            case GalleryLayout.Spotlight:
+                                <span>@PreviewImage(0)</span>
+                                <span class="flex flex-col justify-center gap-1.5 bg-transparent p-1 text-white"><span class="text-[10px] font-semibold tracking-[0.14em] text-amarillo-400">01 / @Math.Max(photos.Count, 1).ToString("00")</span><span class="font-display text-sm font-bold leading-tight">@(photos.FirstOrDefault()?.Caption ?? Model.BusinessName)</span></span>
+                                <span class="gl-preview-strip">@for (var c = 0; c < 6; c++) { <span>@PreviewImage(c)</span> }</span>
+                                break;
+                            case GalleryLayout.Carousel:
+                                <span class="gl-preview-segs">@for (var c = 0; c < 8; c++) { <span></span> }</span>
+                                <span>@PreviewImage(0)</span>
+                                <span>@PreviewImage(1)</span>
+                                break;
+                            default:
+                                var cells = layout == GalleryLayout.Mosaic ? 4 : 6;
+                                for (var c = 0; c < cells; c++)
+                                {
+                                    <span>@PreviewImage(c)</span>
+                                }
+                                break;
+                        }
+                    </span>
+                    <span class="flex items-start gap-3">
+                        @if (available)
+                        {
+                            <input type="radio" name="layout" value="@layout" class="mt-0.5 h-5 w-5 shrink-0 accent-carbon" checked="@(Model.Layout == layout)" onchange="this.form.requestSubmit()" />
+                        }
+                        else
+                        {
+                            <span class="mt-0.5 shrink-0 text-gris-500"><partial name="UI/_Icon" model='"crown"' /></span>
+                        }
+                        <span class="min-w-0 flex-1">
+                            <span class="flex items-center justify-between gap-2">
+                                <span class="font-semibold">@GalleryLayouts.Name(layout)</span>
+                                @if (Model.Layout == layout)
+                                {
+                                    <span class="badge-green"><partial name="UI/_Icon" model='"check"' />En uso</span>
+                                }
+                                else
+                                {
+                                    @if (!Model.IsPlace)
+                                    {
+                                        <span class="badge-slate @(premium ? "gl-badge-premium" : "")">@requiredPlan</span>
+                                    }
+                                }
+                            </span>
+                            <span class="mt-0.5 block text-sm text-gris-600">@GalleryLayouts.Description(layout)</span>
+                        </span>
+                    </span>
+                </label>
+            }
+        </div>
+        <noscript><button type="submit" class="btn-primary mt-4">Usar plantilla</button></noscript>
+    </form>
+    @if (!Model.IsPlace && Model.AvailableLayouts.Count < GalleryLayouts.All.Length)
+    {
+        var locked = GalleryLayouts.All.Where(l => !Model.AvailableLayouts.Contains(l)).Select(GalleryLayouts.Name).ToList();
+        <div class="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-carbon px-5 py-4 text-white">
+            <p class="text-[15px]"><strong>@string.Join(" y ", locked)</strong> @(locked.Count == 1 ? "viene" : "vienen") con un plan superior: tu galería con presencia de revista.</p>
+            <a href="/mis-negocios/@Model.BusinessId/plan" class="btn-accent shrink-0">Mejorar plan</a>
+        </div>
+    }
+</section>
+
+@if (Model.IsPlace)
+{
+    <section id="fotos-libres" class="card mt-6 overflow-hidden" aria-labelledby="h-free">
+        <div class="border-b border-gris-200 p-5 sm:p-6">
+            <h2 id="h-free" class="font-display text-lg font-bold">Fotos con licencia libre</h2>
+            <p class="mt-0.5 max-w-prose text-sm text-gris-600">Busca imágenes del lugar en Wikimedia Commons. Solo se muestran licencias que permiten publicarlas (dominio público, CC0, CC BY y CC BY-SA); al agregarlas se guardan su autor, licencia y enlace de origen, y la ficha los muestra como créditos.</p>
+            <form method="get" action="/mis-negocios/@Model.BusinessId/galeria#fotos-libres" class="mt-4 flex flex-col gap-2 sm:flex-row">
+                <input type="hidden" name="fotos-libres" value="true" />
+                <label for="free-q" class="sr-only">Buscar fotos</label>
+                <input id="free-q" name="q" value="@(freePhotos is not null && Context.Request.Query["q"].ToString().Length > 0 ? freePhotos.Query : null)" maxlength="120" class="input sm:flex-1" placeholder="@Model.BusinessName (y fotos tomadas en el lugar)" />
+                <button type="submit" class="btn-primary"><partial name="UI/_Icon" model='"search"' />Buscar fotos</button>
+            </form>
+        </div>
+        @if (freePhotos is not null)
+        {
+            <div class="p-5 sm:p-6">
+                @if (freePhotos.Error is not null)
+                {
+                    <div class="alert-warning"><span>@freePhotos.Error</span></div>
+                }
+                else if (freePhotos.Candidates.Count == 0)
+                {
+                    <partial name="Feedback/_EmptyState" model='new EmptyStateModel("photo", "Sin resultados", $"No encontramos fotos libres nuevas para «{freePhotos.Query}». Prueba con otro nombre o con la ciudad.")' />
+                }
+                else
+                {
+                    <form method="post" action="/mis-negocios/@Model.BusinessId/galeria/fotos-libres" data-free-photos>
+                        <input type="hidden" name="q" value="@Context.Request.Query["q"]" />
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <p class="text-sm text-gris-600">@Format.Plural(freePhotos.Candidates.Count, "resultado", "resultados") para «@freePhotos.Query». Elige hasta @LocalBusinessDirectory.Application.Businesses.FreePhotoText.MaxImportPerRequest (quedan @remaining espacios).</p>
+                            <button type="submit" class="btn-primary btn-sm" disabled="@(remaining == 0)"><partial name="UI/_Icon" model='"plus"' />Agregar seleccionadas</button>
+                        </div>
+                        <ul class="free-photos mt-4" aria-label="Fotos encontradas">
+                            @for (var f = 0; f < freePhotos.Candidates.Count; f++)
+                            {
+                                var c = freePhotos.Candidates[f];
+                                var inputId = $"free-{f}";
+                                <li>
+                                    <label for="@inputId" class="free-photo">
+                                        <input id="@inputId" type="checkbox" name="photo" value="@c.Id" class="free-photo-check" />
+                                        <img src="@c.ThumbnailUrl" alt="@c.Caption" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+                                        <span class="free-photo-info">
+                                            <span class="block truncate font-semibold text-carbon">@c.Caption</span>
+                                            <span class="block truncate">@c.Author</span>
+                                            <span class="block">@c.License · @c.Width × @c.Height</span>
+                                        </span>
+                                    </label>
+                                    <a href="@c.SourcePageUrl" target="_blank" rel="noopener nofollow" class="free-photo-source">Ver origen</a>
+                                </li>
+                            }
+                        </ul>
+                    </form>
+                }
+            </div>
+        }
+    </section>
+}
 
 <aside class="mt-6 rounded-2xl border border-gris-200 bg-gris-50 p-5 sm:p-6" aria-labelledby="h-tips">
     <h2 id="h-tips" class="font-display font-bold">Consejos para fotos que atraen clientes</h2>
@@ -140,3 +304,9 @@
         <li class="flex gap-2.5"><span class="tip-dot">3</span><span>Incluye tus productos o servicios más pedidos.</span></li>
     </ul>
 </aside>
+@section Styles {
+    <css-bundle files="~/css/features/uploads.css, ~/css/features/gallery-layouts.css" />
+}
+@section Scripts {
+    <js-modules files="~/js/features/uploads.js" />
+}

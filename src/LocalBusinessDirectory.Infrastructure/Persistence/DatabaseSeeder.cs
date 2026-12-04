@@ -7,36 +7,45 @@ using LocalBusinessDirectory.Domain.Catalog;
 using LocalBusinessDirectory.Domain.Common;
 using LocalBusinessDirectory.Domain.Geography;
 using LocalBusinessDirectory.Domain.Monetization;
+using LocalBusinessDirectory.Infrastructure.Resources;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace LocalBusinessDirectory.Infrastructure.Persistence;
 
 /// <summary>Semilla idempotente: geografía DIVIPOLA, categorías, planes y ofertas de destacados.</summary>
-public sealed class DatabaseSeeder(AppDbContext db, ILogger<DatabaseSeeder> logger)
+/// <param name="db">Contexto de base de datos.</param>
+/// <param name="logger">Registro de eventos.</param>
+public sealed class DatabaseSeeder(AppDbContext db, ILogger<DatabaseSeeder> logger) : IDatabaseSeeder
 {
+    private readonly AppDbContext _db = db ?? throw new ArgumentNullException(nameof(db));
+    private readonly ILogger<DatabaseSeeder> _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+
+    /// <inheritdoc />
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {
-        await SeedGeographyAsync(cancellationToken);
-        await SeedCategoriesAsync(cancellationToken);
-        await SeedPlansAsync(cancellationToken);
-        await SeedFeaturedOffersAsync(cancellationToken);
+        await SeedGeographyAsync(cancellationToken).ConfigureAwait(false);
+        await SeedCategoriesAsync(cancellationToken).ConfigureAwait(false);
+        await SeedPlansAsync(cancellationToken).ConfigureAwait(false);
+        await SeedFeaturedOffersAsync(cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Lugares de interés de ejemplo (solo entornos con <c>Database:SeedSamplePlaces</c>). Contenido editorial verificable,
     /// sin horarios ni tarifas inventadas: esos datos los completa un administrador desde la ficha.
     /// </summary>
+    /// <param name="cancellationToken">Señal de cancelación.</param>
+    /// <returns>Tarea que termina cuando la operación se completa.</returns>
     public async Task SeedSamplePlacesAsync(CancellationToken cancellationToken = default)
     {
         const string cartagena = "13001";
-        var municipality = await db.Municipalities.AsNoTracking().FirstOrDefaultAsync(m => m.Code == cartagena, cancellationToken);
+        var municipality = await _db.Municipalities.AsNoTracking().FirstOrDefaultAsync(m => m.Code == cartagena, cancellationToken).ConfigureAwait(false);
         if (municipality is null)
         {
             return;
         }
 
-        var categories = await db.Categories.AsNoTracking().ToDictionaryAsync(c => c.Slug, cancellationToken);
+        var categories = await _db.Categories.AsNoTracking().ToDictionaryAsync(c => c.Slug, cancellationToken).ConfigureAwait(false);
         var samples = new[]
         {
             new
@@ -88,7 +97,7 @@ public sealed class DatabaseSeeder(AppDbContext db, ILogger<DatabaseSeeder> logg
         foreach (var sample in samples)
         {
             var slug = TextUtils.Slugify($"{sample.Name} {municipality.Name}", 90);
-            if (!categories.TryGetValue(sample.Category, out var category) || await db.Businesses.IgnoreQueryFilters().AnyAsync(b => b.Slug == slug, cancellationToken))
+            if (!categories.TryGetValue(sample.Category, out var category) || await _db.Businesses.IgnoreQueryFilters().AnyAsync(b => b.Slug == slug, cancellationToken).ConfigureAwait(false))
             {
                 continue;
             }
@@ -111,11 +120,11 @@ public sealed class DatabaseSeeder(AppDbContext db, ILogger<DatabaseSeeder> logg
                 UpdatedAt = now
             };
             business.Publish(now);
-            db.Businesses.Add(business);
-            logger.LogInformation("Lugar de interés de ejemplo creado: {Name}", sample.Name);
+            _db.Businesses.Add(business);
+            _logger.LogInformation(LogMessages.LugarDeInteresDeEjemploCreado, sample.Name);
         }
 
-        await db.SaveChangesAsync(cancellationToken);
+        await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private sealed class DivipolaRow
@@ -131,18 +140,18 @@ public sealed class DatabaseSeeder(AppDbContext db, ILogger<DatabaseSeeder> logg
 
     private async Task SeedGeographyAsync(CancellationToken cancellationToken)
     {
-        var existingMunicipalities = await db.Municipalities.Select(m => m.Code).ToHashSetAsync(cancellationToken);
+        var existingMunicipalities = await _db.Municipalities.Select(m => m.Code).ToHashSetAsync(cancellationToken).ConfigureAwait(false);
         if (existingMunicipalities.Count >= 1122)
         {
             return;
         }
 
         await using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("divipola.json")
-                                 ?? throw new InvalidOperationException("No se encontró el recurso divipola.json.");
-        var rows = await JsonSerializer.DeserializeAsync<List<DivipolaRow>>(stream, cancellationToken: cancellationToken) ?? [];
+                                 ?? throw new InvalidOperationException(ErrorMessages.NoSeEncontroElRecursoDivipolaJson);
+        var rows = await JsonSerializer.DeserializeAsync<List<DivipolaRow>>(stream, cancellationToken: cancellationToken).ConfigureAwait(false) ?? [];
         static double Parse(string value) => double.Parse(value.Replace(',', '.'), CultureInfo.InvariantCulture);
 
-        var existingDepartments = await db.Departments.Select(d => d.Code).ToHashSetAsync(cancellationToken);
+        var existingDepartments = await _db.Departments.Select(d => d.Code).ToHashSetAsync(cancellationToken).ConfigureAwait(false);
         foreach (var group in rows.GroupBy(r => r.DepartmentCode).OrderBy(g => g.Key))
         {
             if (existingDepartments.Contains(group.Key))
@@ -154,7 +163,7 @@ public sealed class DatabaseSeeder(AppDbContext db, ILogger<DatabaseSeeder> logg
             var lat = capital is not null ? Parse(capital.Latitude) : group.Average(r => Parse(r.Latitude));
             var lng = capital is not null ? Parse(capital.Longitude) : group.Average(r => Parse(r.Longitude));
             var name = TextUtils.ToSpanishTitleCase(group.First().DepartmentName);
-            db.Departments.Add(new Department
+            _db.Departments.Add(new Department
             {
                 Code = group.Key,
                 Name = name,
@@ -165,7 +174,7 @@ public sealed class DatabaseSeeder(AppDbContext db, ILogger<DatabaseSeeder> logg
 
         foreach (var group in rows.Where(r => !existingMunicipalities.Contains(r.Code)).GroupBy(r => r.DepartmentCode))
         {
-            var usedSlugs = new HashSet<string>(await db.Municipalities.Where(m => m.DepartmentCode == group.Key).Select(m => m.Slug).ToListAsync(cancellationToken));
+            var usedSlugs = new HashSet<string>(await _db.Municipalities.Where(m => m.DepartmentCode == group.Key).Select(m => m.Slug).ToListAsync(cancellationToken).ConfigureAwait(false));
             foreach (var row in group.OrderBy(r => r.Code))
             {
                 var name = TextUtils.ToSpanishTitleCase(row.Name);
@@ -176,7 +185,7 @@ public sealed class DatabaseSeeder(AppDbContext db, ILogger<DatabaseSeeder> logg
                     usedSlugs.Add(slug);
                 }
 
-                db.Municipalities.Add(new Municipality
+                _db.Municipalities.Add(new Municipality
                 {
                     Code = row.Code,
                     DepartmentCode = row.DepartmentCode,
@@ -188,13 +197,15 @@ public sealed class DatabaseSeeder(AppDbContext db, ILogger<DatabaseSeeder> logg
             }
         }
 
-        await db.SaveChangesAsync(cancellationToken);
-        logger.LogInformation("Geografía DIVIPOLA cargada: {Count} municipios.", rows.Count);
+        await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        _logger.LogInformation(LogMessages.GeografiaDIVIPOLACargadaMunicipios, rows.Count);
     }
 
     private static readonly (string Name, string Icon, string[] Children)[] Categories =
     [
-        ("Restaurantes y comida", "utensils", ["Restaurantes", "Cafeterías y panaderías", "Comidas rápidas", "Bares y discotecas", "Heladerías y postres"]),
+        ("Restaurantes y comida", "utensils", ["Restaurantes", "Cafeterías y panaderías", "Comidas rápidas", "Bares y discotecas", "Heladerías y postres",
+            "Comida para llevar", "Domicilios", "Lugares de moda", "Restaurantes nuevos", "Desayunos y brunch", "Almuerzos", "Cenas",
+            "Pizzerías", "Comida china", "Comida mexicana", "Comida italiana", "Food trucks", "Bares deportivos y pubs"]),
         ("Salud", "heart", ["Médicos y clínicas", "Odontología", "Farmacias y droguerías", "Ópticas", "Psicología y terapias"]),
         ("Belleza y cuidado personal", "sparkles", ["Peluquerías y barberías", "Spa y estética", "Uñas y manicura"]),
         ("Hogar y construcción", "home", ["Ferreterías", "Plomería y electricidad", "Muebles y decoración", "Materiales de construcción"]),
@@ -213,7 +224,7 @@ public sealed class DatabaseSeeder(AppDbContext db, ILogger<DatabaseSeeder> logg
 
     private async Task SeedCategoriesAsync(CancellationToken cancellationToken)
     {
-        var existing = await db.Categories.ToDictionaryAsync(c => c.Slug, cancellationToken);
+        var existing = await _db.Categories.ToDictionaryAsync(c => c.Slug, cancellationToken).ConfigureAwait(false);
         var order = 0;
         foreach (var (name, icon, children) in Categories)
         {
@@ -222,7 +233,7 @@ public sealed class DatabaseSeeder(AppDbContext db, ILogger<DatabaseSeeder> logg
             if (!existing.TryGetValue(slug, out var parent))
             {
                 parent = new Category { Name = name, Slug = slug, Icon = icon, SortOrder = order };
-                db.Categories.Add(parent);
+                _db.Categories.Add(parent);
                 existing[slug] = parent;
             }
 
@@ -237,43 +248,43 @@ public sealed class DatabaseSeeder(AppDbContext db, ILogger<DatabaseSeeder> logg
                 }
 
                 var category = new Category { Name = child, Slug = childSlug, Icon = icon, SortOrder = childOrder, Parent = parent };
-                db.Categories.Add(category);
+                _db.Categories.Add(category);
                 existing[childSlug] = category;
             }
         }
 
-        await db.SaveChangesAsync(cancellationToken);
+        await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private async Task SeedPlansAsync(CancellationToken cancellationToken)
     {
         var plans = new[]
         {
-            new SubscriptionPlan { Code = "gratis", Name = "Gratis", Description = "Ficha básica con fotos y servicios limitados.", MonthlyPriceCop = 0, MaxGalleryPhotos = 5, MaxServices = 5, IncludesAnalytics = false, SearchBoost = 0, IsDefault = true, SortOrder = 1 },
-            new SubscriptionPlan { Code = "profesional", Name = "Profesional", Description = "Más fotos y servicios, estadísticas diarias e impulso en búsquedas.", MonthlyPriceCop = 49_900, MaxGalleryPhotos = 20, MaxServices = 30, IncludesAnalytics = true, SearchBoost = 1, SortOrder = 2 },
-            new SubscriptionPlan { Code = "premium", Name = "Premium", Description = "Máxima visibilidad: galería amplia, estadísticas avanzadas e impulso doble.", MonthlyPriceCop = 99_900, MaxGalleryPhotos = 50, MaxServices = 100, IncludesAnalytics = true, SearchBoost = 2, SortOrder = 3 }
+            new SubscriptionPlan { Code = "gratis", Name = "Gratis", Description = "Ficha básica con fotos y servicios limitados.", MonthlyPriceCop = 0, MaxGalleryPhotos = 5, MaxServices = 5, IncludesAnalytics = false, SearchBoost = 0, MaxProductImages = 0, AllowsReviewPhotos = false, GalleryLayouts = 1, MaxProductCategories = 0, SearchEngineVisibility = false, IsDefault = true, SortOrder = 1 },
+            new SubscriptionPlan { Code = "profesional", Name = "Profesional", Description = "Más fotos y servicios, estadísticas diarias e impulso en búsquedas.", MonthlyPriceCop = 49_900, MaxGalleryPhotos = 20, MaxServices = 30, IncludesAnalytics = true, SearchBoost = 1, MaxProductImages = 1, AllowsReviewPhotos = true, GalleryLayouts = 2, MaxProductCategories = 15, SearchEngineVisibility = true, SortOrder = 2 },
+            new SubscriptionPlan { Code = "premium", Name = "Premium", Description = "Máxima visibilidad: galería amplia, estadísticas avanzadas e impulso doble.", MonthlyPriceCop = 99_900, MaxGalleryPhotos = 50, MaxServices = 100, IncludesAnalytics = true, SearchBoost = 2, MaxProductImages = 5, AllowsReviewPhotos = true, GalleryLayouts = 4, MaxProductCategories = 50, SearchEngineVisibility = true, SortOrder = 3 }
         };
-        var codes = await db.SubscriptionPlans.Select(p => p.Code).ToHashSetAsync(cancellationToken);
+        var codes = await _db.SubscriptionPlans.Select(p => p.Code).ToHashSetAsync(cancellationToken).ConfigureAwait(false);
         foreach (var plan in plans.Where(p => !codes.Contains(p.Code)))
         {
-            db.SubscriptionPlans.Add(plan);
+            _db.SubscriptionPlans.Add(plan);
         }
 
-        await db.SaveChangesAsync(cancellationToken);
+        await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private async Task SeedFeaturedOffersAsync(CancellationToken cancellationToken)
     {
-        if (await db.FeaturedOffers.AnyAsync(cancellationToken))
+        if (await _db.FeaturedOffers.AnyAsync(cancellationToken).ConfigureAwait(false))
         {
             return;
         }
 
-        db.FeaturedOffers.AddRange(
+        _db.FeaturedOffers.AddRange(
             new FeaturedOffer { Name = "Destacado municipal 7 días", Scope = FeaturedScope.Municipality, DurationDays = 7, PriceCop = 19_900 },
             new FeaturedOffer { Name = "Destacado municipal 30 días", Scope = FeaturedScope.Municipality, DurationDays = 30, PriceCop = 59_900 },
             new FeaturedOffer { Name = "Destacado departamental 30 días", Scope = FeaturedScope.Department, DurationDays = 30, PriceCop = 149_900 },
             new FeaturedOffer { Name = "Destacado nacional 30 días", Scope = FeaturedScope.National, DurationDays = 30, PriceCop = 399_900 });
-        await db.SaveChangesAsync(cancellationToken);
+        await _db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }
