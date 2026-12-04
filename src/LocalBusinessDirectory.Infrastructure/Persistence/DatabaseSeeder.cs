@@ -1,3 +1,4 @@
+using LocalBusinessDirectory.Application.Common;
 using System.Globalization;
 using System.Reflection;
 using System.Text.Json;
@@ -15,10 +16,12 @@ namespace LocalBusinessDirectory.Infrastructure.Persistence;
 
 /// <summary>Semilla idempotente: geografía DIVIPOLA, categorías, planes y ofertas de destacados.</summary>
 /// <param name="db">Contexto de base de datos.</param>
+/// <param name="clock">Dependencia <see cref="IClock"/>.</param>
 /// <param name="logger">Registro de eventos.</param>
-public sealed class DatabaseSeeder(AppDbContext db, ILogger<DatabaseSeeder> logger) : IDatabaseSeeder
+public sealed class DatabaseSeeder(AppDbContext db, IClock clock, ILogger<DatabaseSeeder> logger) : IDatabaseSeeder
 {
     private readonly AppDbContext _db = db ?? throw new ArgumentNullException(nameof(db));
+    private readonly IClock _clock = clock ?? throw new ArgumentNullException(nameof(clock));
     private readonly ILogger<DatabaseSeeder> _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
     /// <inheritdoc />
@@ -93,7 +96,7 @@ public sealed class DatabaseSeeder(AppDbContext db, ILogger<DatabaseSeeder> logg
             }
         };
 
-        var now = DateTime.UtcNow;
+        var now = _clock.UtcNow;
         foreach (var sample in samples)
         {
             var slug = TextUtils.Slugify($"{sample.Name} {municipality.Name}", 90);

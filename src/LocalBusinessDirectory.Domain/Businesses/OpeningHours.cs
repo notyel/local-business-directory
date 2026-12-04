@@ -44,15 +44,6 @@ public static class OpeningHours
     /// <summary>Máximo de intervalos por día.</summary>
     public const int MaxIntervalsPerDay = 3;
 
-    /// <summary>Zona horaria de Colombia.</summary>
-    public static readonly TimeZoneInfo ColombiaTimeZone = ResolveColombiaTimeZone();
-
-    /// <summary>Convierte de UTC a hora de Colombia.</summary>
-    /// <param name="utc">Fecha en UTC.</param>
-    /// <returns>El valor calculado.</returns>
-    public static DateTime ToColombiaTime(DateTime utc) =>
-        TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), ColombiaTimeZone);
-
     /// <summary>
     /// Determina si el negocio está abierto. Si existe una excepción para la fecha, solo cuenta la excepción.
     /// Si no, cuentan los intervalos del día y los del día anterior que cruzan la medianoche.
@@ -200,18 +191,4 @@ public static class OpeningHours
     /// <summary>Días ordenados de lunes a domingo.</summary>
     public static readonly DayOfWeek[] WeekOrder =
         [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday];
-
-    private static TimeZoneInfo ResolveColombiaTimeZone()
-    {
-        foreach (var id in new[] { "America/Bogota", "SA Pacific Standard Time" })
-        {
-            if (TimeZoneInfo.TryFindSystemTimeZoneById(id, out var tz))
-            {
-                return tz;
-            }
-        }
-
-        // Colombia no tiene horario de verano: UTC-5 fijo.
-        return TimeZoneInfo.CreateCustomTimeZone("America/Bogota", TimeSpan.FromHours(-5), "Colombia", "COT");
-    }
 }

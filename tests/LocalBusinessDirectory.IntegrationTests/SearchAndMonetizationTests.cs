@@ -217,7 +217,7 @@ public sealed class SearchAndMonetizationTests : AppTestBase<TestApp>
 
         var subscription = await App.WithDbAsync(db => db.BusinessSubscriptions.SingleAsync(s => s.OrderId == orderEntity.Id));
         Assert.AreEqual(EntitlementStatus.Active, subscription.Status);
-        Assert.AreEqual(subscription.StartsAt!.Value.AddMonths(3), subscription.EndsAt);
+        Assert.AreEqual(LocalBusinessDirectory.Domain.Common.ColombiaTime.AddMonths(subscription.StartsAt!.Value, 3), subscription.EndsAt);
         var current = await limits.GetForBusinessAsync(business.Id);
         Assert.AreEqual("Profesional", current.PlanName);
         Assert.AreEqual(20, current.MaxGalleryPhotos);
@@ -322,7 +322,7 @@ public sealed class SearchAndMonetizationTests : AppTestBase<TestApp>
         var ads = scope.ServiceProvider.GetRequiredService<IAdvertisingService>();
         var actor = new Actor(adminId, true);
         var title = Samples.UniqueName("Anuncio Bolívar");
-        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-5));
+        var today = LocalBusinessDirectory.Domain.Common.ColombiaTime.DateOf(DateTime.UtcNow);
         var saved = await ads.SaveAsync(actor, null, new AdCampaignInput
         {
             AdvertiserName = "Anunciante QA",

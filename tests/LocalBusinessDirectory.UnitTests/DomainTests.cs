@@ -115,7 +115,7 @@ public sealed class OpeningHoursTests
 
     [TestMethod]
     public void Unknown_when_no_schedule() =>
-        Assert.AreEqual(OpenState.Unknown, OpeningHours.GetState([], NoExceptions, DateTime.Now));
+        Assert.AreEqual(OpenState.Unknown, OpeningHours.GetState([], NoExceptions, new DateTime(2026, 11, 30)));
 
     [TestMethod]
     public void Validation_detects_overlaps_equal_times_and_too_many_intervals()
@@ -126,10 +126,58 @@ public sealed class OpeningHoursTests
         Assert.IsNotEmpty(OpeningHours.Validate([new(DayOfWeek.Monday, new TimeOnly(20, 0), new TimeOnly(2, 0)), new(DayOfWeek.Monday, new TimeOnly(22, 0), new TimeOnly(23, 0))]));
         Assert.IsEmpty(OpeningHours.Validate([new(DayOfWeek.Monday, new TimeOnly(8, 0), new TimeOnly(12, 0)), new(DayOfWeek.Monday, new TimeOnly(14, 0), new TimeOnly(2, 0))]));
     }
+}
+
+[TestClass]
+public sealed class ColombiaTimeTests
+{
+    private static DateTime Utc(int year, int month, int day, int hour) => new(year, month, day, hour, 0, 0, DateTimeKind.Utc);
 
     [TestMethod]
     public void Colombia_time_is_utc_minus_five() =>
-        Assert.AreEqual(new DateTime(2026, 11, 27, 7, 0, 0), OpeningHours.ToColombiaTime(new DateTime(2026, 11, 27, 12, 0, 0, DateTimeKind.Utc)));
+        Assert.AreEqual(new DateTime(2026, 11, 27, 7, 0, 0), ColombiaTime.FromUtc(Utc(2026, 11, 27, 12)));
+
+    [TestMethod]
+    public void Iana_and_windows_ids_resolve_to_the_same_rules()
+    {
+        var iana = TimeZoneInfo.FindSystemTimeZoneById(ColombiaTime.IanaId);
+        var windows = TimeZoneInfo.FindSystemTimeZoneById(ColombiaTime.WindowsId);
+        Assert.AreEqual(iana.GetUtcOffset(Utc(2026, 7, 1, 0)), windows.GetUtcOffset(Utc(2026, 7, 1, 0)));
+    }
+
+    [TestMethod]
+    public void Date_changes_at_colombian_midnight()
+    {
+        Assert.AreEqual(new DateOnly(2026, 12, 31), ColombiaTime.DateOf(Utc(2027, 1, 1, 4)));
+        Assert.AreEqual(new DateOnly(2027, 1, 1), ColombiaTime.DateOf(Utc(2027, 1, 1, 5)));
+    }
+
+    [TestMethod]
+    public void Start_of_day_is_a_utc_instant()
+    {
+        var start = ColombiaTime.StartOfDayUtc(new DateOnly(2026, 12, 3));
+        Assert.AreEqual(Utc(2026, 12, 3, 5), start);
+        Assert.AreEqual(DateTimeKind.Utc, start.Kind);
+    }
+
+    [TestMethod]
+    public void Months_are_added_on_the_colombian_calendar()
+    {
+        // 31 de enero a las 8:00 p. m. en Colombia ya es 1 de febrero en UTC.
+        var end = ColombiaTime.AddMonths(Utc(2027, 2, 1, 1), 1);
+        Assert.AreEqual(new DateOnly(2027, 2, 28), ColombiaTime.DateOf(end));
+        Assert.AreEqual(DateTimeKind.Utc, end.Kind);
+    }
+
+    [TestMethod]
+    [DataRow(DateTimeKind.Unspecified)]
+    [DataRow(DateTimeKind.Local)]
+    public void Non_utc_instants_are_rejected(DateTimeKind kind)
+    {
+        var value = DateTime.SpecifyKind(Utc(2026, 12, 3, 12), kind);
+        Assert.ThrowsExactly<ArgumentException>(() => ColombiaTime.FromUtc(value));
+        Assert.ThrowsExactly<ArgumentException>(() => ColombiaTime.AddMonths(value, 1));
+    }
 }
 
 [TestClass]

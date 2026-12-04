@@ -7,6 +7,14 @@
       "skillPath": "skills/dotnet-best-practices/SKILL.md",
       "source": "github/awesome-copilot",
       "sourceType": "github"
+    },
+    "dotnet-timezone": {
+      "commit": "43a11657b19afaa96568f4736a14f80583b8f583",
+      "computedHash": "847e0f6931b959792c269f014ed6d3c9b2e70857461469319f6195c4599e4b60",
+      "installMode": "copy",
+      "skillPath": "skills/dotnet-timezone/SKILL.md",
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
     }
   },
   "version": 2

@@ -21,7 +21,7 @@
         (null, "Todos", Model.TotalCount), ("negocios", "Negocios", Model.BusinessCount), ("lugares", "Lugares", Model.PlaceCount)
     };
     var openNow = items.Items.Count(c => c.OpenState == OpenState.Open);
-    var nowCo = TimeOnly.FromDateTime(OpeningHours.ToColombiaTime(DateTime.UtcNow)).ToTimeSpan();
+    var nowCo = TimeOnly.FromDateTime(Clock.ColombiaNow()).ToTimeSpan();
 }
 @if (Model.TotalCount == 0)
 {
@@ -107,7 +107,7 @@ else
                                 else
                                 {
                                     <span class="fav-dot" aria-hidden="true"></span>
-                                    <span><strong class="font-semibold">@(closingSoon ? "Cierra pronto" : open ? "Abierto" : "Cerrado")</strong>@if (card.NextChange is { } change) { <span class="fav-status-next"> · @Format.NextChange(change)</span> }</span>
+                                    <span><strong class="font-semibold">@(closingSoon ? "Cierra pronto" : open ? "Abierto" : "Cerrado")</strong>@if (card.NextChange is { } change) { <span class="fav-status-next"> · @Format.NextChange(change, Clock.ColombiaToday())</span> }</span>
                                 }
                             </div>
                             <div class="fav-rating">

@@ -1,3 +1,4 @@
+using LocalBusinessDirectory.Domain.Common;
 using System.Globalization;
 using LocalBusinessDirectory.Application.Analytics;
 using LocalBusinessDirectory.Application.Businesses;
@@ -276,12 +277,17 @@ public static class Format
     /// <summary>Fecha en español.</summary>
     /// <param name="utc">Fecha en UTC.</param>
     /// <returns>El texto resultante.</returns>
-    public static string Date(DateTime utc) => OpeningHours.ToColombiaTime(utc).ToString("d 'de' MMMM 'de' yyyy", Co);
+    public static string Date(DateTime utc) => ColombiaTime.FromUtc(utc).ToString("d 'de' MMMM 'de' yyyy", Co);
 
     /// <summary>Fecha y hora en español.</summary>
     /// <param name="utc">Fecha en UTC.</param>
     /// <returns>El texto resultante.</returns>
-    public static string DateTime(DateTime utc) => OpeningHours.ToColombiaTime(utc).ToString("dd/MM/yyyy HH:mm", Co);
+    public static string DateTime(DateTime utc) => ColombiaTime.FromUtc(utc).ToString("dd/MM/yyyy HH:mm", Co);
+
+    /// <summary>Fecha de calendario en español, con año y sin día de la semana.</summary>
+    /// <param name="date">Fecha.</param>
+    /// <returns>El texto resultante.</returns>
+    public static string LongDate(DateOnly date) => date.ToString("d 'de' MMMM 'de' yyyy", Co);
 
     /// <summary>Fecha en español.</summary>
     /// <param name="date">Fecha.</param>
@@ -306,8 +312,9 @@ public static class Format
 
     /// <summary>«cierra a las 11:00 p. m.», «abre mañana a las 7:00 a. m.», «abre el lunes a las…».</summary>
     /// <param name="change">Próximo cambio de estado.</param>
+    /// <param name="today">Fecha actual en Colombia.</param>
     /// <returns>El texto resultante.</returns>
-    public static string NextChange(OpenChange change)
+    public static string NextChange(OpenChange change, DateOnly today)
     {
         var at = (change.Time.Hour is 1 or 13 ? "a la " : "a las ") + Time(change.Time);
         if (change.Closes)
@@ -319,7 +326,7 @@ public static class Format
         {
             <= 0 => $"abre hoy {at}",
             1 => $"abre mañana {at}",
-            _ => $"abre el {OpeningHours.DayName(DateOnly.FromDateTime(OpeningHours.ToColombiaTime(System.DateTime.UtcNow)).AddDays(change.DaysAhead).DayOfWeek).ToLowerInvariant()} {at}"
+            _ => $"abre el {OpeningHours.DayName(today.AddDays(change.DaysAhead).DayOfWeek).ToLowerInvariant()} {at}"
         };
     }
 

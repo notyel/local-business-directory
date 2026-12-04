@@ -241,7 +241,7 @@ public sealed class BusinessTests : AppTestBase<TestApp>
 
             // Excepción: el día está cerrado aunque el horario semanal diga lo contrario.
             App.Clock.Fixed = today.AddHours(15);
-            var localDate = DateOnly.FromDateTime(today.AddHours(15).AddHours(-5));
+            var localDate = LocalBusinessDirectory.Domain.Common.ColombiaTime.DateOf(today.AddHours(15));
             var exception = await service.AddExceptionAsync(actor, business.Id, new HourExceptionInput { Date = localDate, IsClosed = true, Note = "Festivo" });
             Assert.IsTrue(exception.Succeeded, exception.FirstError);
             var holiday = MainContent(await App.CreateBrowser().GetStringAsync($"/negocios/{business.Slug}"));

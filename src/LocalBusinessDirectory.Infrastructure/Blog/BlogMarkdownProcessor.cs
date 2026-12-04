@@ -273,8 +273,17 @@ public sealed partial class BlogMarkdownProcessor : IBlogMarkdownProcessor
             .DistinctBy(t => TextUtils.Slugify(t, 100)).ToList();
     }
 
-    private static DateOnly? ParseDate(string value) =>
-        DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? DateOnly.FromDateTime(date) : null;
+    // Con zona explícita («Z», «-05:00») es un instante y se toma su fecha en Colombia; sin zona, la fecha tal como está
+    // escrita. Nunca depende de la zona horaria del servidor.
+    private static DateOnly? ParseDate(string value)
+    {
+        if (!DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal, out var date))
+        {
+            return null;
+        }
+
+        return date.Kind == DateTimeKind.Utc ? ColombiaTime.DateOf(date) : DateOnly.FromDateTime(date);
+    }
 
     private static List<BlogHeading> ExtractToc(MarkdownDocument document) =>
         document.Descendants<HeadingBlock>()

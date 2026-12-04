@@ -20,3 +20,16 @@ Estas reglas prevalecen sobre la skill de `.claude/skills/dotnet-best-practices`
 
 - No usar FluentAssertions, aunque la skill lo recomiende: las pruebas usan MSTest con sus propias aserciones y Moq.
 - No usar el patrón mediador ni manejadores de comandos.
+
+## Fechas y zonas horarias (skill `dotnet-timezone`)
+
+- Los instantes se guardan, comparan y pasan entre capas como `DateTime` con `Kind = Utc` (`timestamptz`). Las fechas
+  de calendario van en `DateOnly` y las horas de atención en `TimeOnly`.
+- La hora actual sale de `IClock` (en Mailing, de `TimeProvider`), nunca de `DateTime.Now`, `DateTime.Today` ni
+  `DateTime.UtcNow`. En las vistas ya está inyectado como `Clock`.
+- «Hoy» es `clock.ColombiaToday()`: `DateOnly.FromDateTime(utcNow)` da el día equivocado desde las 7:00 p. m.
+- Toda conversión pasa por `ColombiaTime`; no se suman ni restan 5 horas a mano. Los meses se suman con
+  `ColombiaTime.AddMonths`.
+- No usar `DateTime.SpecifyKind` para tapar un `Unspecified`: es un error en el origen del dato.
+- Aunque la skill los recomiende, no agregar `TimeZoneConverter` ni `NodaTime`: `TimeZoneInfo` ya resuelve IDs IANA y
+  de Windows, y Colombia no tiene horario de verano.

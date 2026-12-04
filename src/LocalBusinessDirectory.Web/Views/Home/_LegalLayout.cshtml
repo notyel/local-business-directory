@@ -4,7 +4,7 @@
     Layout = "_Layout";
     var legal = LegalConfig.Value;
     var toc = ViewData["Toc"] as IReadOnlyList<(string Id, string Title)> ?? [];
-    var updated = DateOnly.TryParse(legal.LastUpdated, out var d) ? Format.Date(d.ToDateTime(new TimeOnly(12, 0), DateTimeKind.Utc)) : legal.LastUpdated;
+    var updated = DateOnly.TryParseExact(legal.LastUpdated, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d) ? Format.LongDate(d) : legal.LastUpdated;
 }
 <div class="border-b border-gris-200 bg-gris-50">
     <div class="container-page py-8 lg:py-10">

@@ -105,7 +105,7 @@ public sealed class ImageSignatureTests
 [TestClass]
 public sealed class EmailTemplateTests
 {
-    private static readonly TemplateRenderer Renderer = new(new MailFactory(), Options.Create(new MailingSettings { SiteUrl = "https://nayuba.test/" }));
+    private static readonly TemplateRenderer Renderer = new(new MailFactory(), Options.Create(new MailingSettings { SiteUrl = "https://nayuba.test/" }), TimeProvider.System);
 
     [TestMethod]
     public void Templates_encode_user_content_and_include_text_version()

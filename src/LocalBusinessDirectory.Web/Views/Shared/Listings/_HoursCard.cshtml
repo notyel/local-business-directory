@@ -2,7 +2,7 @@
 @using LocalBusinessDirectory.Domain.Common
 @{
     var b = Model.Data;
-    var today = OpeningHours.ToColombiaTime(DateTime.UtcNow).DayOfWeek;
+    var today = Clock.ColombiaToday().DayOfWeek;
     var title = b.IsPlace ? "Horario de visita" : "Horario";
 }
 <section class="card p-5" aria-labelledby="hours">

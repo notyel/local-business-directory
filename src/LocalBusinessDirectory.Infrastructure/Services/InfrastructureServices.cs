@@ -51,13 +51,15 @@ public sealed class EmailOptions
 /// <param name="smtp">Opciones <see cref="SmtpSettings"/>.</param>
 /// <param name="options">Opciones.</param>
 /// <param name="environment">Dependencia <see cref="IHostEnvironment"/>.</param>
+/// <param name="clock">Dependencia <see cref="IClock"/>.</param>
 /// <param name="logger">Registro de eventos.</param>
-public sealed class MailKitEmailTransport(IEmailSender sender, IOptions<SmtpSettings> smtp, IOptions<EmailOptions> options, IHostEnvironment environment, ILogger<MailKitEmailTransport> logger) : IEmailTransport
+public sealed class MailKitEmailTransport(IEmailSender sender, IOptions<SmtpSettings> smtp, IOptions<EmailOptions> options, IHostEnvironment environment, IClock clock, ILogger<MailKitEmailTransport> logger) : IEmailTransport
 {
     private readonly IEmailSender _sender = sender ?? throw new ArgumentNullException(nameof(sender));
     private readonly IOptions<SmtpSettings> _smtp = smtp ?? throw new ArgumentNullException(nameof(smtp));
     private readonly IOptions<EmailOptions> _options = options ?? throw new ArgumentNullException(nameof(options));
     private readonly IHostEnvironment _environment = environment ?? throw new ArgumentNullException(nameof(environment));
+    private readonly IClock _clock = clock ?? throw new ArgumentNullException(nameof(clock));
     private readonly ILogger<MailKitEmailTransport> _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
     /// <inheritdoc />
@@ -84,7 +86,7 @@ public sealed class MailKitEmailTransport(IEmailSender sender, IOptions<SmtpSett
             : Path.Combine(_environment.ContentRootPath, settings.PickupDirectory);
         Directory.CreateDirectory(directory);
         var mime = SmtpEmailSender.BuildMessage(WithDefaults(_smtp.Value), email);
-        await mime.WriteToAsync(Path.Combine(directory, $"{DateTime.UtcNow:yyyyMMddHHmmss}-{message.Id:N}.eml"), cancellationToken).ConfigureAwait(false);
+        await mime.WriteToAsync(Path.Combine(directory, $"{_clock.UtcNow:yyyyMMddHHmmss}-{message.Id:N}.eml"), cancellationToken).ConfigureAwait(false);
     }
 
     private static SmtpSettings WithDefaults(SmtpSettings s) => string.IsNullOrWhiteSpace(s.FromEmail) && string.IsNullOrWhiteSpace(s.User)

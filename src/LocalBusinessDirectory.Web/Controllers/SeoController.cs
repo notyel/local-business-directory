@@ -180,9 +180,9 @@ public sealed class SeoController(ISeoService seo, IOptions<AppOptions> options,
             entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(15);
             var posts = await blog.GetSitemapAsync(cancellationToken);
             var categories = (await blog.ListAsync(new BlogQuery(), 1, cancellationToken)).Categories;
-            var urls = new List<SitemapUrl> { new(BlogPaths.Home, posts.Count > 0 ? posts.Max(p => p.LastModified).ToDateTime(TimeOnly.MinValue) : null) };
+            var urls = new List<SitemapUrl> { new(BlogPaths.Home, posts.Count > 0 ? posts.Max(p => p.LastModified) : null) };
             urls.AddRange(categories.Select(c => new SitemapUrl(BlogPaths.Category(c.Slug), null)));
-            urls.AddRange(posts.Select(p => new SitemapUrl(p.Path, p.LastModified.ToDateTime(TimeOnly.MinValue))));
+            urls.AddRange(posts.Select(p => new SitemapUrl(p.Path, p.LastModified)));
             return UrlSet(urls);
         });
         return Content(xml!, "application/xml", Encoding.UTF8);
@@ -219,7 +219,7 @@ public sealed class SeoController(ISeoService seo, IOptions<AppOptions> options,
             w.WriteElementString("loc", Ns, BaseUrl + url.Path);
             if (url.LastModified is { } modified)
             {
-                w.WriteElementString("lastmod", Ns, modified.ToString("yyyy-MM-dd"));
+                w.WriteElementString("lastmod", Ns, modified.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
             }
 
             if (url.Priority is { } priority)

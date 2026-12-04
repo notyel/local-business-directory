@@ -111,7 +111,7 @@ public sealed class BlogService(IBlogRepository repository, IClock clock, IOptio
     public int PageSize => Math.Clamp(Options.PageSize, 1, 50);
 
     /// <inheritdoc />
-    public DateOnly Today => DateOnly.FromDateTime(_clock.ColombiaNow());
+    public DateOnly Today => _clock.ColombiaToday();
 
     /// <inheritdoc />
     public async Task<BlogHome> GetHomeAsync(int page, CancellationToken cancellationToken = default)

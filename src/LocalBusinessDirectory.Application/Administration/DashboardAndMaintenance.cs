@@ -5,6 +5,7 @@ using LocalBusinessDirectory.Application.Monetization;
 using LocalBusinessDirectory.Application.Notifications;
 using LocalBusinessDirectory.Application.Resources;
 using LocalBusinessDirectory.Domain.Businesses;
+using LocalBusinessDirectory.Domain.Common;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -157,7 +158,7 @@ public sealed class MaintenanceService(
             }
 
             _emailQueue.Enqueue(owner.Email, EmailTemplates.SubscriptionExpiring(
-                owner.DisplayName, subscription.Business.Name, subscription.Plan.Name, OpeningHours.ToColombiaTime(endsAt), _urls.ManageBusiness(subscription.BusinessId)));
+                owner.DisplayName, subscription.Business.Name, subscription.Plan.Name, ColombiaTime.FromUtc(endsAt), _urls.ManageBusiness(subscription.BusinessId)));
             notices++;
         }
 

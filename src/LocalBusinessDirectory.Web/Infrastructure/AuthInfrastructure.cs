@@ -141,7 +141,7 @@ public static class AuthCookie
         await context.SignInAsync(AuthSchemes.Cookie, principal, new AuthenticationProperties
         {
             IsPersistent = user.IsPersistent,
-            ExpiresUtc = user.ExpiresAt,
+            ExpiresUtc = new DateTimeOffset(user.ExpiresAt, TimeSpan.Zero),
             AllowRefresh = true,
             IssuedUtc = DateTimeOffset.UtcNow
         });

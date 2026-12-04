@@ -21,6 +21,7 @@ public static class MailingServiceCollectionExtensions
         services.AddOptions<SmtpSettings>().Bind(configuration.GetSection(SmtpSettings.SectionName)).ValidateDataAnnotations().ValidateOnStart();
         services.AddOptions<MailingSettings>().Bind(configuration.GetSection(MailingSettings.SectionName)).ValidateDataAnnotations().ValidateOnStart();
 
+        services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<IMailFactory, MailFactory>();
         services.TryAddSingleton<ITemplateRenderer, TemplateRenderer>();
         services.TryAddSingleton<IEmailSender, SmtpEmailSender>();

@@ -315,6 +315,26 @@ public sealed class BlogMarkdownProcessorTests
     }
 
     [TestMethod]
+    [DataRow("2026-10-03", 3)]
+    [DataRow("2026-10-03 23:30", 3)]
+    [DataRow("2026-10-04T02:00:00Z", 3)]
+    [DataRow("2026-10-03T23:30:00-05:00", 3)]
+    [DataRow("2026-10-04T05:00:00Z", 4)]
+    public void Date_never_depends_on_the_server_time_zone(string date, int expectedDay)
+    {
+        var post = _processor.ParsePost("posts/2026/10-03-fecha.md", $"""
+            ---
+            title: "T"
+            description: "D"
+            date: "{date}"
+            ---
+            Cuerpo
+            """, NoTokens);
+
+        Assert.AreEqual(new DateOnly(2026, 10, expectedDay), post.PublishedOn);
+    }
+
+    [TestMethod]
     public void Tokens_are_replaced_and_unknown_ones_are_left_visible()
     {
         var tokens = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["planes.desde"] = "$ 35.900" };

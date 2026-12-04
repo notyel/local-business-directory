@@ -20,7 +20,7 @@
         photos.Add(new GalleryPhoto(d.CoverUrl, null));
     }
     photos.AddRange(d.Gallery);
-    var todayIntervals = b.Hours.Where(h => h.Day == OpeningHours.ToColombiaTime(DateTime.UtcNow).DayOfWeek).ToList();
+    var todayIntervals = b.Hours.Where(h => h.Day == Clock.ColombiaToday().DayOfWeek).ToList();
     var todayText = b.Hours.Count == 0 ? "No publicado" : todayIntervals.Count == 0 ? "Cerrado hoy" : string.Join(", ", todayIntervals.Select(i => Format.Interval(i.OpensAt, i.ClosesAt)));
 
     var schemaDays = new Dictionary<DayOfWeek, string> {

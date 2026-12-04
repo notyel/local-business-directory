@@ -31,7 +31,9 @@ Regla de dependencias: los controladores nunca usan `AppDbContext` ni repositori
 - Las validaciones de entrada se declaran con DataAnnotations en los modelos de entrada y las reglas de
   negocio se validan en los servicios (duplicados, límites del plan, permisos de propiedad, etc.).
 - `IUnitOfWork.SaveChangesAsync` confirma los cambios; los repositorios solo agregan/consultan.
-- `IClock` abstrae la hora (UTC) y la zona horaria `America/Bogota`.
+- `IClock` da la hora actual en UTC (`ColombiaNow()`/`ColombiaToday()` la llevan a Colombia) y `ColombiaTime`
+  (Domain) es la única conversión entre UTC y `America/Bogota`. Todo instante se guarda en UTC (`timestamptz`).
+  El servidor debe tener datos de zona horaria (ICU en Windows, `tzdata` en Linux).
 
 ## 4. Capa Infrastructure
 - **EF Core 10 + Npgsql** con NetTopologySuite (`geography(Point,4326)`), índices GiST, búsqueda de texto

@@ -1,11 +1,11 @@
-using LocalBusinessDirectory.Domain.Businesses;
+using LocalBusinessDirectory.Domain.Common;
 
 namespace LocalBusinessDirectory.Application.Common;
 
 /// <summary>Reloj de la aplicación.</summary>
 public interface IClock
 {
-    /// <summary>Hora actual en UTC.</summary>
+    /// <summary>Hora actual en UTC (siempre <see cref="DateTimeKind.Utc"/>).</summary>
     DateTime UtcNow { get; }
 }
 
@@ -22,7 +22,12 @@ public static class ClockExtensions
     /// <summary>Hora actual en Colombia.</summary>
     /// <param name="clock">Reloj.</param>
     /// <returns>El valor calculado.</returns>
-    public static DateTime ColombiaNow(this IClock clock) => OpeningHours.ToColombiaTime(clock.UtcNow);
+    public static DateTime ColombiaNow(this IClock clock) => ColombiaTime.FromUtc(clock.UtcNow);
+
+    /// <summary>Fecha actual en Colombia.</summary>
+    /// <param name="clock">Reloj.</param>
+    /// <returns>El valor calculado.</returns>
+    public static DateOnly ColombiaToday(this IClock clock) => ColombiaTime.DateOf(clock.UtcNow);
 }
 
 /// <summary>Unidad de trabajo de un caso de uso.</summary>

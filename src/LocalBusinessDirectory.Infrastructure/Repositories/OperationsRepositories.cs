@@ -3,6 +3,7 @@ using LocalBusinessDirectory.Application.Analytics;
 using LocalBusinessDirectory.Application.Notifications;
 using LocalBusinessDirectory.Application.Seo;
 using LocalBusinessDirectory.Domain.Businesses;
+using LocalBusinessDirectory.Domain.Common;
 using LocalBusinessDirectory.Domain.Engagement;
 using LocalBusinessDirectory.Domain.Identity;
 using LocalBusinessDirectory.Domain.Monetization;
@@ -45,8 +46,6 @@ public sealed class AnalyticsRepository(AppDbContext db) : IAnalyticsRepository
 {
     private readonly AppDbContext _db = db ?? throw new ArgumentNullException(nameof(db));
 
-    private const string ColombiaTz = "America/Bogota";
-
     /// <inheritdoc />
     public void Add(BusinessEvent businessEvent) => _db.BusinessEvents.Add(businessEvent);
 
@@ -71,12 +70,12 @@ public sealed class AnalyticsRepository(AppDbContext db) : IAnalyticsRepository
         var typeValues = types.Select(t => (int)t).ToArray();
         return Daily(businessId is { } id
             ? _db.Database.SqlQuery<DayRow>($"""
-                SELECT (occurred_at AT TIME ZONE {ColombiaTz})::date AS "Day", count(*)::int AS "Count"
+                SELECT (occurred_at AT TIME ZONE {ColombiaTime.IanaId})::date AS "Day", count(*)::int AS "Count"
                 FROM business_events WHERE business_id = {id} AND type = ANY({typeValues}) AND occurred_at >= {fromUtc}
                 GROUP BY 1
                 """)
             : _db.Database.SqlQuery<DayRow>($"""
-                SELECT (occurred_at AT TIME ZONE {ColombiaTz})::date AS "Day", count(*)::int AS "Count"
+                SELECT (occurred_at AT TIME ZONE {ColombiaTime.IanaId})::date AS "Day", count(*)::int AS "Count"
                 FROM business_events WHERE type = ANY({typeValues}) AND occurred_at >= {fromUtc}
                 GROUP BY 1
                 """), cancellationToken);
@@ -85,21 +84,21 @@ public sealed class AnalyticsRepository(AppDbContext db) : IAnalyticsRepository
     /// <inheritdoc />
     public Task<IReadOnlyList<DailyCount>> GetDailyNewBusinessesAsync(DateTime fromUtc, CancellationToken cancellationToken = default) =>
         Daily(_db.Database.SqlQuery<DayRow>($"""
-            SELECT (created_at AT TIME ZONE {ColombiaTz})::date AS "Day", count(*)::int AS "Count"
+            SELECT (created_at AT TIME ZONE {ColombiaTime.IanaId})::date AS "Day", count(*)::int AS "Count"
             FROM businesses WHERE created_at >= {fromUtc} AND NOT is_deleted GROUP BY 1
             """), cancellationToken);
 
     /// <inheritdoc />
     public Task<IReadOnlyList<DailyCount>> GetDailyNewUsersAsync(DateTime fromUtc, CancellationToken cancellationToken = default) =>
         Daily(_db.Database.SqlQuery<DayRow>($"""
-            SELECT (created_at AT TIME ZONE {ColombiaTz})::date AS "Day", count(*)::int AS "Count"
+            SELECT (created_at AT TIME ZONE {ColombiaTime.IanaId})::date AS "Day", count(*)::int AS "Count"
             FROM users WHERE created_at >= {fromUtc} GROUP BY 1
             """), cancellationToken);
 
     /// <inheritdoc />
     public Task<IReadOnlyList<DailyCount>> GetDailyNewReviewsAsync(DateTime fromUtc, CancellationToken cancellationToken = default) =>
         Daily(_db.Database.SqlQuery<DayRow>($"""
-            SELECT (created_at AT TIME ZONE {ColombiaTz})::date AS "Day", count(*)::int AS "Count"
+            SELECT (created_at AT TIME ZONE {ColombiaTime.IanaId})::date AS "Day", count(*)::int AS "Count"
             FROM reviews WHERE created_at >= {fromUtc} GROUP BY 1
             """), cancellationToken);
 

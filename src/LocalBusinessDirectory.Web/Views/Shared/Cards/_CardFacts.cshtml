@@ -49,7 +49,7 @@
 @if (Model.OpenState != OpenState.Unknown)
 {
     var open = Model.OpenState == OpenState.Open;
-    var closingSoon = open && Model.NextChange is { DaysAhead: 0 } c && c.Time.ToTimeSpan() - TimeOnly.FromDateTime(OpeningHours.ToColombiaTime(DateTime.UtcNow)).ToTimeSpan() < TimeSpan.FromHours(1);
+    var closingSoon = open && Model.NextChange is { DaysAhead: 0 } c && c.Time.ToTimeSpan() - TimeOnly.FromDateTime(Clock.ColombiaNow()).ToTimeSpan() < TimeSpan.FromHours(1);
     var tone = closingSoon ? "text-amarillo-800" : open ? "text-exito-700" : "text-rojo-700";
     <p class="card-line">
         <span class="card-line-icon @tone"><partial name="UI/_Icon" model='"clock"' /></span>
@@ -57,7 +57,7 @@
             <strong class="font-semibold @tone">@(closingSoon ? "Cierra pronto" : open ? "Abierto" : "Cerrado")</strong>
             @if (Model.NextChange is { } change)
             {
-                <span class="text-gris-600">@Format.NextChange(change)</span>
+                <span class="text-gris-600">@Format.NextChange(change, Clock.ColombiaToday())</span>
             }
         </span>
     </p>

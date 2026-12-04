@@ -417,7 +417,7 @@ public sealed partial class BusinessService(
             return Result<ScheduleDto>.NotFound();
         }
 
-        var today = DateOnly.FromDateTime(_clock.ColombiaNow());
+        var today = _clock.ColombiaToday();
         return Result.Success(new ScheduleDto(
             business.Id,
             business.Name,
@@ -480,7 +480,7 @@ public sealed partial class BusinessService(
             return Result.NotFound();
         }
 
-        var today = DateOnly.FromDateTime(_clock.ColombiaNow());
+        var today = _clock.ColombiaToday();
         var errors = new ValidationErrors();
         if (input.Date is null)
         {

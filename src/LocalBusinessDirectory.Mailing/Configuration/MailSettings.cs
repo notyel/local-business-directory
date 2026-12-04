@@ -53,6 +53,10 @@ public sealed class MailingSettings
     /// <summary>Lema.</summary>
     public string Tagline { get; set; } = "Negocios, servicios y lugares de interés de Colombia";
 
+    /// <summary>Zona horaria (identificador IANA) de las fechas que muestra el correo.</summary>
+    [Required]
+    public string TimeZoneId { get; set; } = "America/Bogota";
+
     /// <summary>Correo de contacto.</summary>
     [Required, EmailAddress]
     public string ContactEmail { get; set; } = "contacto@nayuba.co";

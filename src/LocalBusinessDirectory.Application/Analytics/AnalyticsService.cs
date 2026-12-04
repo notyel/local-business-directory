@@ -1,4 +1,5 @@
 using LocalBusinessDirectory.Application.Common.Validation;
+using LocalBusinessDirectory.Domain.Common;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Cryptography;
 using System.Text;
@@ -304,15 +305,12 @@ public sealed class AnalyticsService(
         return Convert.ToHexString(HMACSHA256.HashData(Encoding.UTF8.GetBytes(key), Encoding.UTF8.GetBytes(visitorId)))[..32];
     }
 
-    private DateTime StartOfColombiaDayUtc(int days)
-    {
-        var localToday = DateOnly.FromDateTime(_clock.ColombiaNow()).AddDays(-(days - 1));
-        return TimeZoneInfo.ConvertTimeToUtc(localToday.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified), OpeningHours.ColombiaTimeZone);
-    }
+    private DateTime StartOfColombiaDayUtc(int days) =>
+        ColombiaTime.StartOfDayUtc(_clock.ColombiaToday().AddDays(-(days - 1)));
 
     private IReadOnlyList<DailyCount> Fill(IReadOnlyList<DailyCount> data, int days)
     {
-        var today = DateOnly.FromDateTime(_clock.ColombiaNow());
+        var today = _clock.ColombiaToday();
         var map = data.ToDictionary(d => d.Date, d => d.Count);
         return Enumerable.Range(0, days).Select(i => today.AddDays(-(days - 1 - i)))
             .Select(d => new DailyCount(d, map.GetValueOrDefault(d))).ToList();

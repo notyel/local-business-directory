@@ -23,7 +23,8 @@ namespace LocalBusinessDirectory.Mailing.Implementations;
 /// </summary>
 /// <param name="factory">Dependencia <see cref="IMailFactory"/>.</param>
 /// <param name="settings">Configuración.</param>
-public sealed partial class TemplateRenderer(IMailFactory factory, IOptions<MailingSettings> settings) : ITemplateRenderer
+/// <param name="timeProvider">Reloj.</param>
+public sealed partial class TemplateRenderer(IMailFactory factory, IOptions<MailingSettings> settings, TimeProvider timeProvider) : ITemplateRenderer
 {
     private const string ResourcePrefix = "Mailing.Templates.";
 
@@ -34,6 +35,7 @@ public sealed partial class TemplateRenderer(IMailFactory factory, IOptions<Mail
 
     private readonly ConcurrentDictionary<string, string> _templates = new(StringComparer.OrdinalIgnoreCase);
     private readonly IMailFactory _factory = factory ?? throw new ArgumentNullException(nameof(factory));
+    private readonly TimeProvider _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
     private readonly MailingSettings _settings = (settings ?? throw new ArgumentNullException(nameof(settings))).Value;
 
     /// <inheritdoc />
@@ -83,7 +85,7 @@ public sealed partial class TemplateRenderer(IMailFactory factory, IOptions<Mail
             ["PrivacyUrl"] = siteUrl + _settings.PrivacyPath,
             ["MadeBy"] = _settings.MadeBy,
             ["MadeByUrl"] = _settings.MadeByUrl,
-            ["Year"] = DateTime.UtcNow.Year.ToString(CultureInfo.InvariantCulture),
+            ["Year"] = TimeZoneInfo.ConvertTime(_timeProvider.GetUtcNow(), TimeZoneInfo.FindSystemTimeZoneById(_settings.TimeZoneId)).Year.ToString(CultureInfo.InvariantCulture),
             ["ToneColor"] = toneColor,
             ["ToneSoft"] = toneSoft,
             ["ToneIcon"] = toneLabel

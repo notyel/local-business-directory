@@ -1,3 +1,4 @@
+using LocalBusinessDirectory.Domain.Common;
 using System.ComponentModel.DataAnnotations;
 using LocalBusinessDirectory.Application.Administration;
 using LocalBusinessDirectory.Application.Businesses;
@@ -240,8 +241,8 @@ public sealed class AdvertisingService(
             Slot = ad.Slot,
             DepartmentCode = ad.DepartmentCode,
             CategoryId = ad.CategoryId,
-            StartsOn = DateOnly.FromDateTime(Domain.Businesses.OpeningHours.ToColombiaTime(ad.StartsAt)),
-            EndsOn = DateOnly.FromDateTime(Domain.Businesses.OpeningHours.ToColombiaTime(ad.EndsAt).AddSeconds(-1)),
+            StartsOn = ColombiaTime.DateOf(ad.StartsAt),
+            EndsOn = ColombiaTime.DateOf(ad.EndsAt.AddSeconds(-1)),
             PriceCop = ad.PriceCop
         };
     }
@@ -294,8 +295,8 @@ public sealed class AdvertisingService(
         ad.Slot = input.Slot;
         ad.DepartmentCode = string.IsNullOrWhiteSpace(input.DepartmentCode) ? null : input.DepartmentCode;
         ad.CategoryId = input.CategoryId;
-        ad.StartsAt = ColombiaStartOfDayUtc(input.StartsOn!.Value);
-        ad.EndsAt = ColombiaStartOfDayUtc(input.EndsOn!.Value.AddDays(1));
+        ad.StartsAt = ColombiaTime.StartOfDayUtc(input.StartsOn!.Value);
+        ad.EndsAt = ColombiaTime.StartOfDayUtc(input.EndsOn!.Value.AddDays(1));
 
         if (input.PriceCop is > 0 && ad.OrderId is null)
         {
@@ -398,7 +399,4 @@ public sealed class AdvertisingService(
     /// <inheritdoc />
     public Task<string?> ClickAsync(Guid id, CancellationToken cancellationToken = default) =>
         _ads.RegisterClickAsync(id, _clock.UtcNow, cancellationToken);
-
-    private static DateTime ColombiaStartOfDayUtc(DateOnly date) =>
-        TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified), Domain.Businesses.OpeningHours.ColombiaTimeZone);
 }

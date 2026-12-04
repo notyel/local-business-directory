@@ -604,12 +604,14 @@ public sealed class BillingController(IBillingService billing, IPlanAdminService
 /// <param name="ads">Dependencia <see cref="IAdvertisingService"/>.</param>
 /// <param name="geography">Dependencia <see cref="IGeographyService"/>.</param>
 /// <param name="categories">Dependencia <see cref="ICategoryService"/>.</param>
+/// <param name="clock">Dependencia <see cref="IClock"/>.</param>
 [Route("admin/anuncios")]
-public sealed class AdsController(IAdvertisingService ads, IGeographyService geography, ICategoryService categories) : AdminController
+public sealed class AdsController(IAdvertisingService ads, IGeographyService geography, ICategoryService categories, IClock clock) : AdminController
 {
     private readonly IAdvertisingService _ads = ads ?? throw new ArgumentNullException(nameof(ads));
     private readonly IGeographyService _geography = geography ?? throw new ArgumentNullException(nameof(geography));
     private readonly ICategoryService _categories = categories ?? throw new ArgumentNullException(nameof(categories));
+    private readonly IClock _clock = clock ?? throw new ArgumentNullException(nameof(clock));
 
     /// <summary>Lista las campañas.</summary>
     /// <param name="cancellationToken">Señal de cancelación.</param>
@@ -626,7 +628,7 @@ public sealed class AdsController(IAdvertisingService ads, IGeographyService geo
     /// <returns>Respuesta HTTP de la acción.</returns>
     [HttpGet("nuevo")]
     public Task<IActionResult> Create(CancellationToken cancellationToken) =>
-        FormAsync(new AdCampaignInput { StartsOn = DateOnly.FromDateTime(DateTime.UtcNow), EndsOn = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(30)) }, null, cancellationToken);
+        FormAsync(new AdCampaignInput { StartsOn = _clock.ColombiaToday(), EndsOn = _clock.ColombiaToday().AddDays(30) }, null, cancellationToken);
 
     /// <summary>Crea una campaña.</summary>
     /// <param name="input">Datos recibidos.</param>

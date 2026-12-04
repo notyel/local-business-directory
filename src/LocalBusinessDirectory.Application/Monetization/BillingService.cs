@@ -5,6 +5,7 @@ using LocalBusinessDirectory.Application.Identity;
 using LocalBusinessDirectory.Application.Notifications;
 using LocalBusinessDirectory.Application.Resources;
 using LocalBusinessDirectory.Domain.Businesses;
+using LocalBusinessDirectory.Domain.Common;
 using LocalBusinessDirectory.Domain.Monetization;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
@@ -306,7 +307,7 @@ public sealed class BillingService(
                     var latestEnd = await _billing.GetLatestActiveSubscriptionEndAsync(subscription.BusinessId, subscription.PlanId, now, cancellationToken).ConfigureAwait(false);
                     var start = latestEnd is { } end && end > now ? end : now;
                     subscription.StartsAt = start;
-                    subscription.EndsAt = start.AddMonths(subscription.Months);
+                    subscription.EndsAt = ColombiaTime.AddMonths(start, subscription.Months);
                     subscription.Status = EntitlementStatus.Active;
                 }
 

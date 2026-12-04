@@ -1,12 +1,13 @@
 using LocalBusinessDirectory.Application.Common;
+using LocalBusinessDirectory.Domain.Common;
 
 namespace LocalBusinessDirectory.Application.Seo;
 
 /// <summary>Dirección de un mapa del sitio.</summary>
 /// <param name="Path">Ruta.</param>
-/// <param name="LastModified">Última modificación (UTC).</param>
+/// <param name="LastModified">Fecha de la última modificación en Colombia.</param>
 /// <param name="Priority">Prioridad.</param>
-public sealed record SitemapUrl(string Path, DateTime? LastModified, decimal? Priority = null);
+public sealed record SitemapUrl(string Path, DateOnly? LastModified, decimal? Priority = null);
 
 /// <summary>Ficha para el sitemap; <see cref="Promoted"/> = lugar de interés o negocio con el beneficio de visibilidad en buscadores.</summary>
 /// <param name="Path">Ruta.</param>
@@ -115,7 +116,7 @@ public sealed class SeoService(ISeoRepository repository, IClock clock) : ISeoSe
         }
 
         return (await _repository.GetBusinessPageAsync(page, BusinessesPerSitemap, _clock.UtcNow, cancellationToken).ConfigureAwait(false))
-            .Select(b => new SitemapUrl(b.Path, b.UpdatedAt, b.Promoted ? PromotedPriority : StandardPriority)).ToList();
+            .Select(b => new SitemapUrl(b.Path, ColombiaTime.DateOf(b.UpdatedAt), b.Promoted ? PromotedPriority : StandardPriority)).ToList();
     }
 
     /// <inheritdoc />
@@ -127,11 +128,11 @@ public sealed class SeoService(ISeoRepository repository, IClock clock) : ISeoSe
             new("/", null), new("/categorias", null), new("/lugares", null), new("/directorio", null),
             new("/planes", null), new("/terminos", null), new("/privacidad", null)
         };
-        urls.AddRange((await _repository.GetCategoriesAsync(cancellationToken).ConfigureAwait(false)).Select(c => new SitemapUrl($"/categorias/{c.Slug}", c.LastModified)));
+        urls.AddRange((await _repository.GetCategoriesAsync(cancellationToken).ConfigureAwait(false)).Select(c => new SitemapUrl($"/categorias/{c.Slug}", ColombiaTime.DateOf(c.LastModified))));
         urls.AddRange((await _repository.GetLocationsAsync(cancellationToken).ConfigureAwait(false)).Select(l =>
-            new SitemapUrl(l.MunicipalitySlug is null ? $"/directorio/{l.DepartmentSlug}" : $"/directorio/{l.DepartmentSlug}/{l.MunicipalitySlug}", l.LastModified)));
+            new SitemapUrl(l.MunicipalitySlug is null ? $"/directorio/{l.DepartmentSlug}" : $"/directorio/{l.DepartmentSlug}/{l.MunicipalitySlug}", ColombiaTime.DateOf(l.LastModified))));
         urls.AddRange((await _repository.GetCategoryLocationsAsync(cancellationToken).ConfigureAwait(false)).Select(c =>
-            new SitemapUrl($"/directorio/{c.DepartmentSlug}/{c.MunicipalitySlug}/{c.CategorySlug}", c.LastModified)));
+            new SitemapUrl($"/directorio/{c.DepartmentSlug}/{c.MunicipalitySlug}/{c.CategorySlug}", ColombiaTime.DateOf(c.LastModified))));
         return urls;
     }
 }
